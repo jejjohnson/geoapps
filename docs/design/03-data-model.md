@@ -146,6 +146,8 @@ Persistence is the fraction of valid looks at a location that showed a plume:
 
 It needs observations, including the ones that found nothing. A detections-only dataset cannot supply them, so MARS plumes give sources and events but no persistence until a monitoring pipeline records looks.
 
+A source found by a detection is watched *because* of that detection, so counting it as an ordinary look biases P upward: one detection then ten empty looks is 1 in 11 if the discovery counts and 0 in 10 if it does not. The estimate conditions on the discovery, which needs the source to name it (planned, §13).
+
 ## 8. Tables
 
 ### core
@@ -294,3 +296,22 @@ A 30 m plume keeps the defaults and points at a well pad; a 5.5 km blob searches
 
 **What is in the schema now, and what waits.** Pixel size on observations and detections, the sensor's scale fields, the renamed `detection_limit`, `limit_mark` on kinds, `detection_relation` and the scaled attribution radius exist (migration 0003). Detection probability as a curve π_k(q) per sensor rather than a single limit, fusion across scales, and top-down inversions are science for analysis jobs and xtremax's thinned point process, not schema.
 
+## 13. Carried over from the campaign drafts
+
+In December 2026 two drafts in GeoStack designed a methane campaign schema and a data layer for it (a PostgreSQL schema with `lineage`, `obs`, `infra`, `attr` and `ops` schemas, and an SQLAlchemy package as its only writer). geoapps-db is now the base, so the drafts are retired; this section records where their ideas landed.
+
+Already here, in another form:
+
+| Draft | geoapps |
+| --- | --- |
+| acceptance test: the generated migration reproduces the tested SQL | gate A1, `test_a1_migrations_round_trip`: head → base → head, and the models match head |
+| optimistic locking (`lock_version`) on labels | labels are append-only; a verdict locks its detection (`with_for_update`) and refuses one that is no longer `predicted` |
+| `ops.watch_area`, `obs.overpass` | `monitor.location`, `monitor.observation` (with `valid_fraction` and `detection_id`) |
+| datasets and provider records | `core.dataset`, `core.assertion`, `ref.xref` |
+| recipes, runs, products, model versions | the lineage module, geoapps#2 onwards; evaluations and releases, geoapps#9 |
+
+Planned, not yet in the schema:
+
+- **The discovery detection of a source.** `ref.source.discovery_detection_id`, the validated detection that founded the source, null for sources imported with no founding look. Persistence (§7) conditions on it.
+- **Why a look was not valid.** `monitor.observation.invalid_reason` (cloud, outside swath, saturated, …) beside `valid_fraction`, so a cloudy look is recorded as no information, not as a clear zero, and the conditions that set detectability can be added later.
+- **The notification state machine** (§10). States `draft → ready → sent → acknowledged | responded | no_response → closed`; the allowed moves are rows of a transition table, and a trigger refuses any other move and writes one event row per move with who made it and why, so changing the process is an insert, not a deploy.
