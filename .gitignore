@@ -23,3 +23,8 @@ geoapps.toml
 .vscode/
 *.tsbuildinfo
 web/.ne-cache/
+
+# tooling
+.plans/
+coverage.xml
+.coverage

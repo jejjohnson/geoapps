@@ -6,7 +6,7 @@ configuration, ownership rule 16), e.g.
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from functools import lru_cache
 
@@ -31,7 +31,7 @@ def get_engine(url: str | None = None) -> Engine:
 
 
 @contextmanager
-def session_scope(url: str | None = None) -> Iterator[Session]:
+def session_scope(url: str | None = None) -> Generator[Session]:
     """One transaction: commit on success, roll back on any error."""
     factory = sessionmaker(bind=get_engine(url), expire_on_commit=False)
     session = factory()

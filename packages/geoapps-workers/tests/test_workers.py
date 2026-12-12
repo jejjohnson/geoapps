@@ -6,7 +6,7 @@ import os
 import pytest
 
 from geoapps_db.testing import reset_database
-from geoapps_workers import runner  # noqa: F401  (registers steps)
+from geoapps_workers import runner
 from geoapps_workers.registry import REGISTRY
 from geoapps_workers.steps.demo import plume_polygon
 

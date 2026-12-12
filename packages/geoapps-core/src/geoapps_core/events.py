@@ -30,7 +30,7 @@ def chain_by_gap(
     if np.any(np.diff(t) < 0):
         raise ValueError("detection times must be sorted")
     breaks = np.diff(t) > gap  # (K−1,)
-    if t_clear is not None and len(t_clear):
+    if t_clear is not None and np.size(t_clear):
         c = np.sort(np.asarray(t_clear, dtype=float))  # (C,)
         # number of clear looks strictly between consecutive detections
         between = np.searchsorted(c, t[1:], side="left") - np.searchsorted(c, t[:-1], side="right")
@@ -42,7 +42,7 @@ def bounds(
     t_first: float, t_last: float, t_clear: ArrayLike | None
 ) -> tuple[float | None, float | None]:
     """(t_a, t_d): the nearest clear looks before t_b and after t_c, or None when unobserved."""
-    if t_clear is None or not len(t_clear):
+    if t_clear is None or not np.size(t_clear):
         return None, None
     c = np.sort(np.asarray(t_clear, dtype=float))  # (C,)
     before, after = c[c < t_first], c[c > t_last]

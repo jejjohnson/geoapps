@@ -22,7 +22,7 @@ def upsert_sensor(session: Session, name: str, **fields: Any) -> int:
         set_={k: func.coalesce(getattr(Sensor, k), stmt.excluded[k]) for k in fields}
         or {"name": stmt.excluded.name},
     ).returning(Sensor.id)
-    return session.scalar(stmt)
+    return session.scalars(stmt).one()
 
 
 def list_sensors(session: Session) -> list[dict[str, Any]]:

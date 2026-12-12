@@ -1,0 +1,72 @@
+# PR auto-labeling rules.
+#
+# Applied by .github/workflows/label-pr.yml using actions/labeler.
+# Labels referenced here must exist — run `uv run poe gh-labels` to create them.
+#
+# area:* labels follow the workspace's packages and the web app
+# (docs/design/05-repository-layout.md); type:* is left to issue templates.
+
+"area:core":
+  - changed-files:
+    - any-glob-to-any-file: "packages/geoapps-core/**"
+
+"area:db":
+  - changed-files:
+    - any-glob-to-any-file: "packages/geoapps-db/**"
+
+"area:steps":
+  - changed-files:
+    - any-glob-to-any-file:
+      - "packages/geoapps-workers/**"
+      - "packages/geoapps-steps/**"
+
+"area:flows":
+  - changed-files:
+    - any-glob-to-any-file: "packages/geoapps-flows/**"
+
+"area:api":
+  - changed-files:
+    - any-glob-to-any-file: "packages/geoapps-api/**"
+
+"area:web":
+  - changed-files:
+    - any-glob-to-any-file: "web/**"
+
+"area:kinds":
+  - changed-files:
+    - any-glob-to-any-file: "kinds/**"
+
+"area:deploy":
+  - changed-files:
+    - any-glob-to-any-file:
+      - "deploy/**"
+      - "compose*.yml"
+      - "Dockerfile"
+
+"area:engineering":
+  - changed-files:
+    - any-glob-to-any-file:
+      - ".github/**"
+      - ".claude/**"
+      - "pyproject.toml"
+      - ".pre-commit-config.yaml"
+      - "uv.lock"
+      - "scripts/**"
+
+"area:docs":
+  - changed-files:
+    - any-glob-to-any-file:
+      - "docs/**"
+      - "*.md"
+
+"area:testing":
+  - changed-files:
+    - any-glob-to-any-file:
+      - "tests/**"
+      - "packages/*/tests/**"
+
+"dependencies":
+  - changed-files:
+    - any-glob-to-any-file:
+      - "uv.lock"
+      - "web/package-lock.json"

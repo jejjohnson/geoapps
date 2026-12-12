@@ -2,7 +2,7 @@
 name = "geoapps-workers"
 version = "0.0.1"
 description = "Registered steps and the job runner: every computation in geoapps runs here."
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "geoapps-core",
     "geoapps-db",

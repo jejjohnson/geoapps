@@ -134,4 +134,3 @@ export async function basemapStyle(id: BasemapId): Promise<string | StyleSpecifi
   if (id === "satellite") return IMAGERY;
   return offlineStyle();
 }
-

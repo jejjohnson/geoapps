@@ -191,11 +191,12 @@ Catalog previews need titiler on port 8001 (`docker compose -f compose.local.yml
 The pure tests run anywhere. The database tests need a throwaway PostGIS database, because they drop and recreate every geoapps schema.
 
 ```bash
-uv run pytest                                          # core only; database tests skip
-GEOAPPS_TEST_DATABASE_URL=postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps_test uv run pytest
-uv run ruff check packages && uv run ruff format --check packages
-cd web && npm run build                                # typecheck and bundle
+uv run poe test                                        # the database tests skip without the URL
+GEOAPPS_TEST_DATABASE_URL=postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps_test uv run poe test
+uv run poe check                                       # lint, format, types, tests and the web build, as CI runs them
 ```
+
+`uv run poe` lists every task. The rules for agents and contributors (the package map, the contracts, the checks before a commit, review and PR conventions) are in [`AGENTS.md`](AGENTS.md).
 
 Tests are named after the design plan's gates, so a failing test points at the decision it protects:
 

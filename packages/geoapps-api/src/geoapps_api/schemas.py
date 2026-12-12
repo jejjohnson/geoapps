@@ -25,9 +25,12 @@ class VerdictIn(BaseModel):
     note: str | None = None
 
 
+StatusName = Literal["predicted", "validated", "rejected"]
+
+
 class VerdictOut(BaseModel):
     label_id: int
-    status: Literal["predicted", "validated", "rejected"]
+    status: StatusName
     alerts_raised: int
 
 

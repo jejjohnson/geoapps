@@ -18,7 +18,7 @@ header, defaulting to "local". Sign-in arrives with the authentication design.
 import os
 from collections.abc import Iterator
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 import jsonschema
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -151,7 +151,8 @@ def verdict(detection_id: int, body: S.VerdictIn, session: DB, user: User):
         raise HTTPException(409, str(exc)) from None
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
-    return S.VerdictOut(label_id=res.label_id, status=res.status, alerts_raised=res.alerts_raised)
+    status = cast(S.StatusName, res.status)
+    return S.VerdictOut(label_id=res.label_id, status=status, alerts_raised=res.alerts_raised)
 
 
 @app.get("/api/detections/{detection_id}/relations", response_model=list[S.RelationOut])
