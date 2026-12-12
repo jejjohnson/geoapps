@@ -9,7 +9,7 @@ members = [
     "geoapps-ch4-plume",
     "geoapps-core",
     "geoapps-db",
-    "geoapps-workers",
+    "geoapps-steps",
 ]
 
 [[package]]
@@ -314,7 +314,7 @@ dependencies = [
     { name = "geoapps-ch4-plume", extra = ["compute"] },
     { name = "geoapps-core" },
     { name = "geoapps-db" },
-    { name = "geoapps-workers" },
+    { name = "geoapps-steps" },
 ]
 
 [package.dev-dependencies]
@@ -339,7 +339,7 @@ requires-dist = [
     { name = "geoapps-ch4-plume", extras = ["compute"], editable = "kinds/ch4-plume" },
     { name = "geoapps-core", editable = "packages/geoapps-core" },
     { name = "geoapps-db", editable = "packages/geoapps-db" },
-    { name = "geoapps-workers", editable = "packages/geoapps-workers" },
+    { name = "geoapps-steps", editable = "packages/geoapps-steps" },
 ]
 
 [package.metadata.requires-dev]
@@ -389,7 +389,7 @@ dependencies = [
 [package.optional-dependencies]
 compute = [
     { name = "geoapps-db" },
-    { name = "geoapps-workers" },
+    { name = "geoapps-steps" },
     { name = "httpx" },
     { name = "numpy" },
 ]
@@ -398,7 +398,7 @@ compute = [
 requires-dist = [
     { name = "geoapps-core", editable = "packages/geoapps-core" },
     { name = "geoapps-db", marker = "extra == 'compute'", editable = "packages/geoapps-db" },
-    { name = "geoapps-workers", marker = "extra == 'compute'", editable = "packages/geoapps-workers" },
+    { name = "geoapps-steps", marker = "extra == 'compute'", editable = "packages/geoapps-steps" },
     { name = "httpx", marker = "extra == 'compute'", specifier = ">=0.27" },
     { name = "numpy", marker = "extra == 'compute'", specifier = ">=1.26" },
     { name = "pydantic", specifier = ">=2.6" },
@@ -446,9 +446,9 @@ requires-dist = [
 ]
 
 [[package]]
-name = "geoapps-workers"
+name = "geoapps-steps"
 version = "0.0.1"
-source = { editable = "packages/geoapps-workers" }
+source = { editable = "packages/geoapps-steps" }
 dependencies = [
     { name = "geoapps-core" },
     { name = "geoapps-db" },
@@ -463,7 +463,6 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "pydantic", specifier = ">=2.6" },
 ]
-provides-extras = ["geostack"]
 
 [[package]]
 name = "h11"

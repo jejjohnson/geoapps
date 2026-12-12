@@ -20,7 +20,7 @@ geoapps/
 │   ├── geoapps-db/         the only writer: models, repository functions,
 │   │                       migrations, the lineage schema and its bridges  today
 │   ├── geoapps-steps/      the step registry and the kind-agnostic steps
-│   │                       (import_detections)                             today, as geoapps-workers
+│   │                       (import_detections)                             today
 │   ├── geoapps-flows/      Prefect flows and deployments: discover,
 │   │                       monitor, reanalyse, backfill, and one flow per
 │   │                       user-run step                                   new

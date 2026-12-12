@@ -65,7 +65,7 @@ def _packages() -> list[str]:
         for member in sorted(ROOT.glob(pattern))
         if (member / "pyproject.toml").is_file()
     ]
-    order = ["geoapps_core", "geoapps_db", "geoapps_workers", "geoapps_api"]
+    order = ["geoapps_core", "geoapps_db", "geoapps_steps", "geoapps_api"]
     return sorted(names, key=lambda n: (order.index(n) if n in order else len(order), n))
 
 
@@ -84,7 +84,7 @@ UPSTREAM_BLURB: dict[str, str] = {}
 ALLOWED_SHARED_NAMES: dict[str, str] = {
     "Xref": "geoapps_api.schemas.Xref is the response model of the table geoapps_db.models.Xref",
     "create_watch": "the API's route handler and the repository function it calls",
-    "main": "the entry points of two CLIs, geoapps-db and geoapps-worker",
+    "main": "the entry points of two CLIs, geoapps-db and geoapps-steps",
 }
 
 _AUTOREF = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")

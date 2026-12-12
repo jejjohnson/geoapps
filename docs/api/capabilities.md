@@ -431,9 +431,9 @@ current).
 |---|---|---|
 | `reset_database` | function | Drop every geoapps schema and replay the migrations, so tests exercise Alembic too. |
 
-## `geoapps_workers`
+## `geoapps_steps`
 
-### The step registry (workstream H1). (`geoapps_workers.registry`)
+### The step registry (workstream H1). (`geoapps_steps.registry`)
 
 | Name | Kind | What it does |
 |---|---|---|
@@ -446,27 +446,27 @@ current).
 |---|---|---|
 | `REGISTRY` | constant | Re-exported from `builtins`. |
 
-## `geoapps_workers.cli`
+## `geoapps_steps.cli`
 
 | Name | Kind | What it does |
 |---|---|---|
 | `main` | function |  |
 
-## `geoapps_workers.registry`
+## `geoapps_steps.registry`
 
 | Name | Kind | What it does |
 |---|---|---|
 | `Step` | class | Step(name: str, version: str, params: type[pydantic.main.BaseModel], writes: tuple[str, ...], fn: collections.abc.Callable[[pydantic.main.BaseModel, geoapps_... |
 | `sync_registry` | function | Mirror registered steps into core.etl so the API and shell can list them. |
 
-## `geoapps_workers.runner`
+## `geoapps_steps.runner`
 
 | Name | Kind | What it does |
 |---|---|---|
 | `run_forever` | function |  |
 | `run_once` | function | Claim and run one job; returns its id, or None when the queue is empty. |
 
-## `geoapps_workers.steps.importer`
+## `geoapps_steps.steps.importer`
 
 | Name | Kind | What it does |
 |---|---|---|

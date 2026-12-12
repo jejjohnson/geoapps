@@ -46,7 +46,7 @@ services:
 
   worker:
     <<: *python
-    command: ["geoapps-worker", "run"]
+    command: ["geoapps-steps", "run"]
     depends_on:
       migrate: { condition: service_completed_successfully }
 

@@ -10,8 +10,8 @@ import time
 import traceback
 
 from geoapps_db import repo, session_scope
-from geoapps_workers import steps  # noqa: F401  (registers every step)
-from geoapps_workers.registry import REGISTRY, StepContext, sync_registry
+from geoapps_steps import steps  # noqa: F401  (registers every step)
+from geoapps_steps.registry import REGISTRY, StepContext, sync_registry
 
 log = logging.getLogger("geoapps.worker")
 

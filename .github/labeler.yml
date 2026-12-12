@@ -17,7 +17,6 @@
 "area:steps":
   - changed-files:
     - any-glob-to-any-file:
-      - "packages/geoapps-workers/**"
       - "packages/geoapps-steps/**"
 
 "area:flows":

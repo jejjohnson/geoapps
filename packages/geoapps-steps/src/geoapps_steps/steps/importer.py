@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from geoapps_core import get_kind
 from geoapps_db import repo
-from geoapps_workers.registry import StepContext, etl
+from geoapps_steps.registry import StepContext, etl
 
 
 class ImportParams(BaseModel):

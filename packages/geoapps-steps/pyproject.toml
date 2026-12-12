@@ -1,0 +1,21 @@
+[project]
+name = "geoapps-steps"
+version = "0.0.1"
+description = "The step registry and the kind-agnostic steps: every computation in geoapps is a registered step."
+requires-python = ">=3.12"
+dependencies = [
+    "geoapps-core",
+    "geoapps-db",
+    "pydantic>=2.6",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+geoapps-steps = "geoapps_steps.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geoapps_steps"]

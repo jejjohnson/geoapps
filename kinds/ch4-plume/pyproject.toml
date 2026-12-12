@@ -12,7 +12,7 @@ dependencies = [
 # What the steps need: they run in the workers, never in the API. radtrax and
 # plumax join here with the EMIT monitoring steps (#8).
 compute = [
-    "geoapps-workers",
+    "geoapps-steps",
     "geoapps-db",
     "numpy>=1.26",
     "httpx>=0.27",
