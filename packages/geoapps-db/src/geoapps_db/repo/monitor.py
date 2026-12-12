@@ -1,10 +1,12 @@
 """Locations, observations, events and persistence (data model §6 and §7)."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import numpy as np
-from sqlalchemy import delete, select, update
+from geoalchemy2 import Geometry
+from sqlalchemy import cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, persistence_posterior
@@ -15,8 +17,10 @@ from geoapps_db.models import (
     LocationStatus,
     Observation,
     PersistenceEstimate,
+    Recipe,
+    Run,
 )
-from geoapps_db.repo._util import geom, iso
+from geoapps_db.repo._util import geography_at, geom, iso
 
 EVENT_GAP_DAYS = 30.0
 
@@ -119,9 +123,18 @@ def persistence(
     Without a threshold, every valid look counts, which mixes sensors of very different
     sensitivity; with one, a look counts only if its detection limit L ≤ q (in the kind's
     limit mark), so a site watched by a coarse sensor does not look less persistent.
+
+    Only review decides what a look saw (E4): a look counts as a detection when its plume was
+    validated, as clear when it had none or its plume was rejected, and not at all while its
+    plume is still predicted (``n_pending``).
     """
-    stmt = select(Observation.detection_id, Observation.detection_limit).where(
-        Observation.location_id == location_id, Observation.valid_fraction >= min_valid_fraction
+    stmt = (
+        select(Observation.detection_limit, Detection.status)
+        .outerjoin(Detection, Detection.id == Observation.detection_id)
+        .where(
+            Observation.location_id == location_id,
+            Observation.valid_fraction >= min_valid_fraction,
+        )
     )
     if start:
         stmt = stmt.where(Observation.observed_at >= start)
@@ -133,14 +146,17 @@ def persistence(
         looks = [
             lk for lk in looks if lk.detection_limit is not None and lk.detection_limit <= threshold
         ]
+    n_pending = sum(1 for lk in looks if lk.status == "predicted")
+    looks = [lk for lk in looks if lk.status != "predicted"]
     n_valid = len(looks)
-    n_det = sum(1 for lk in looks if lk.detection_id is not None)
+    n_det = sum(1 for lk in looks if lk.status == "validated")
     post = persistence_posterior(n_det, n_valid)
     lo, hi = post.ppf([0.05, 0.95])
     return {
         "location_id": location_id,
         "n_valid": n_valid,
         "n_det": n_det,
+        "n_pending": n_pending,
         "mean": float(post.mean()),
         "p05": float(lo),
         "p95": float(hi),
@@ -167,13 +183,16 @@ def rechain_events(
         .where(Detection.source_id == source_id, Detection.status == "validated")
         .order_by(Detection.observed_at, Detection.id)
     ).all()
+    # a clear look found nothing, or found a plume that review rejected; a look whose
+    # plume is still predicted is undecided and bounds nothing (E4)
     clear = session.scalars(
         select(Observation.observed_at)
         .join(Location, Location.id == Observation.location_id)
+        .outerjoin(Detection, Detection.id == Observation.detection_id)
         .where(
             Location.source_id == source_id,
-            Observation.detection_id.is_(None),
             Observation.valid_fraction >= 0.5,
+            or_(Observation.detection_id.is_(None), Detection.status == "rejected"),
         )
     ).all()
     session.execute(delete(Event).where(Event.source_id == source_id))
@@ -240,6 +259,25 @@ def list_events(
     return [
         {**event_dict(e), "source_id": e.source_id, "kind": e.kind} for e in session.scalars(stmt)
     ]
+
+
+def area_around(session: Session, *, lon: float, lat: float, radius_m: float) -> dict[str, Any]:
+    """A polygon of radius ``radius_m`` metres around (lon, lat), as GeoJSON, for a new location."""
+    here = geography_at(lon, lat)
+    area = func.ST_AsGeoJSON(cast(func.ST_Buffer(here, radius_m), Geometry))
+    return json.loads(session.scalar(select(area)))
+
+
+def scene_recorded(session: Session, *, scene_id: str, recipe_hash: str) -> bool:
+    """Whether a run of this recipe already recorded this scene (``versions["scene_id"]``),
+    looks or none, so a rerun is a no-op."""
+    stmt = (
+        select(Run.id)
+        .join(Recipe, Recipe.id == Run.recipe_id)
+        .where(Run.versions["scene_id"].astext == scene_id, Recipe.content_hash == recipe_hash)
+        .limit(1)
+    )
+    return session.scalar(stmt) is not None
 
 
 # ── persistence fits (monitor.persistence_estimate) ───────────────────────────

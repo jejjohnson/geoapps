@@ -39,7 +39,7 @@ SQUARE = {
 
 
 def test_registry_has_steps_with_schemas():
-    assert "import_detections" in REGISTRY
+    assert {"import_detections", "attach_sources"} <= set(REGISTRY)
     for step in REGISTRY.values():
         schema = step.params.model_json_schema()
         assert schema["type"] == "object"
@@ -126,3 +126,53 @@ def test_cli_runs_a_step_here(db, tmp_path):
         app(
             ["run", "import_detections", json.dumps({"source": "/nope.geojson", "kind": BLOB.name})]
         )
+
+
+def test_attach_sources_founds_joins_and_waits_for_review(db):
+    """Validated detections join the nearest source or found one (naming its discovery, with a
+    candidate watch area); predicted and rejected ones wait (E4)."""
+    from datetime import UTC, datetime
+
+    from geoapps_db import repo, session_scope
+    from geoapps_db.models import Detection, Location, Source
+
+    def blob(s, lon, lat, day, verdict=None):
+        det = repo.add_detection(
+            s,
+            kind=BLOB.name,
+            geometry={"type": "Point", "coordinates": [lon, lat]},
+            marks={"p": 0.9},
+            observed_at=datetime(2026, 8, day, tzinfo=UTC),
+        )
+        if verdict is not None:
+            repo.record_verdict(s, det.id, verdict=verdict, analyst="eman")
+        return det.id
+
+    with session_scope() as s:
+        near = repo.add_source(s, "near", -103.0, 31.5, event_kind=BLOB.name)
+        repo.add_source(s, "farther", -103.003, 31.5, event_kind=BLOB.name)  # ~280 m away
+        joins_near = blob(s, -103.0005, 31.5, 20, "confirm")  # 50 m from near, 240 m from farther
+        earlier = blob(s, -103.5003, 31.9002, 2)  # predicted: waits for review
+        rejected = blob(s, -103.5004, 31.9001, 3, "reject")
+        founder = blob(s, -103.5, 31.9, 10, "confirm")
+        follower = blob(s, -103.5001, 31.9001, 25, "confirm")
+
+    out = run_job(submit("attach_sources", {"kind": BLOB.name, "radius_m": 500.0}))["result"]
+    assert (out["attached"], len(out["founded"])) == (3, 1)
+    with session_scope() as s:
+        source_of = {d.id: d.source_id for d in s.query(Detection).all()}
+        assert source_of[joins_near] == near.id  # the nearer of two sources in range
+        new = s.get(Source, source_of[founder])
+        assert new.discovery_detection_id == founder and source_of[follower] == new.id
+        assert source_of[earlier] is None and source_of[rejected] is None
+        assert s.query(Location).filter(Location.source_id == new.id).one().status == "candidate"
+        with pytest.raises(ValueError, match="already belongs"):
+            repo.attach_detection(s, founder, near.id)  # attached once, never moved
+
+    # the earlier plume joins once review confirms it
+    with session_scope() as s:
+        repo.record_verdict(s, earlier, verdict="confirm", analyst="eman")
+    again = run_job(submit("attach_sources", {"kind": BLOB.name}))["result"]
+    assert (again["attached"], again["founded"]) == (1, [])
+    with session_scope() as s:
+        assert s.get(Detection, earlier).source_id == source_of[founder]

@@ -3,13 +3,14 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, func, select, update
+from geoalchemy2 import Geography
+from sqlalchemy import case, cast, func, select, update
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from geoapps_db.models import Detection, Event, Facility, Sensor, Source
-from geoapps_db.repo._util import as_geojson, collection, geom, iso, point
+from geoapps_db.repo._util import as_geojson, collection, geography_at, geom, iso, point
 from geoapps_db.repo.core import add_xref, xref_lookup
 
 
@@ -303,3 +304,20 @@ def facilities_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
         }
         for f, g in rows
     )
+
+
+def nearest_source(
+    session: Session, *, event_kind: str, lon: float, lat: float, radius_m: float
+) -> int | None:
+    """The id of the closest source of ``event_kind`` within ``radius_m`` metres of (lon, lat), if any."""
+    here = geography_at(lon, lat)
+    stmt = (
+        select(Source.id)
+        .where(
+            Source.event_kind == event_kind,
+            func.ST_DWithin(cast(Source.geom, Geography), here, radius_m),
+        )
+        .order_by(func.ST_Distance(cast(Source.geom, Geography), here))
+        .limit(1)
+    )
+    return session.scalar(stmt)

@@ -45,6 +45,7 @@ The same in every repository of the stack; the plugin's reviewers hold the full 
 
 - Only `geoapps_db.repo` writes: a query, an `INSERT` or an `UPDATE` in a route or a step is a finding, whatever it does.
 - A status change on a detection goes through `repo.record_verdict`, and anything downstream (alerts, events, attribution, exports, persistence counts) reads only `validated` rows.
+- A look's `detection_id` names a plume, not an outcome: a query that counts looks with a plume, or clear looks, joins the detection and reads its status (validated is a detection, rejected is clear, predicted is undecided).
 - History is new rows: a fact that changes over time closes its `valid` range and opens a new row; an update in place loses the as-of answer.
 - A shipped migration is never edited; a schema change is a new revision, and the models match head.
 - An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/shell/api/schema.d.ts`).

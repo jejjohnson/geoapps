@@ -19,7 +19,7 @@ def test_s3_run_recorded_through_the_tracker(session):
     tracker.log_snapshot(daily, repo_uri="s3://emit-scenes", snapshot_id="SNAP1")
     scene = tracker.start_run(
         etl="emit_scene",
-        parent=daily,
+        parent_id=daily.id,
         recipe_hash="c" * 64,
         definition={"pre": "matched_filter", "post": "ime"},
         params={"tau": 3.0},

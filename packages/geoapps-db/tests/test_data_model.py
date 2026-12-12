@@ -447,6 +447,9 @@ def test_persistence_threshold_with_mixed_sensors(session):
     # fine sensor (limit 100 kg/h): 2 detections in 4 looks; coarse sensor (limit 5 t/h): 6 clear looks
     for d in range(4):
         det = plume(session, src.id, day(d), q=800) if d < 2 else None
+        if det is not None:
+            # only a reviewed plume counts toward persistence (E4)
+            repo.record_verdict(session, det.id, verdict="confirm", analyst="t")
         repo.add_observation(
             session,
             location_id=loc.id,
