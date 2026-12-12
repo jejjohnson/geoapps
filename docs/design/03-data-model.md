@@ -201,7 +201,7 @@ A source found by a detection is watched *because* of that detection, so countin
 - `product`: href (`repo#group`, unique), stac_item_id
 - `run_io`: run_id, product_id, role (input, output)
 
-From a detection, `repo.detection_lineage` gives its run, recipe hash, model hash and the snapshots pinned by its run or the runs above it (gate S3).
+From a detection, `repo.detection_lineage` gives its run, recipe hash, model hash and the snapshots pinned by its run or the runs above it (gate S3). Flows write these rows through `geoapps_db.lineage.LineageTracker`, in the step's own transaction, and a pipekit model registry keeps its tags here through `PostgresTagStore` (`LocalModelRegistry(root, tags=PostgresTagStore("detector"))`): the bytes stay in the registry, and promotion keeps its history.
 
 ### notify
 

@@ -61,6 +61,14 @@ def get_or_create_recipe(
     return recipe
 
 
+def model_version_hash(session: Session, model_version_id: int) -> str:
+    """The registry hash of a model version."""
+    model = session.get(ModelVersion, model_version_id)
+    if model is None:
+        raise LookupError(f"model version {model_version_id} not found")
+    return model.registry_hash
+
+
 def current_model_tag(session: Session, *, kind: str, name: str) -> ModelTag | None:
     """The open binding of tag ``name`` (the one with no end), if any."""
     return session.scalar(

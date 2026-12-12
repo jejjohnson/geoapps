@@ -20,6 +20,8 @@ dev = [
     "pre-commit>=4.0",
     "cyclopts>=3.0",
     "loguru>=0.7",
+    # the TagStore protocol and a registry to test PostgresTagStore against (#7)
+    "pipekit-experiment",
 ]
 lint = ["ruff>=0.17"]
 typecheck = ["ty>=0.0.32"]
@@ -38,6 +40,9 @@ geoapps-api = { workspace = true }
 geoapps-steps = { workspace = true }
 geoapps-flows = { workspace = true }
 geoapps-ch4-plume = { workspace = true }
+# not on PyPI: the tags pipekit releases them under
+pipekit-experiment = { git = "https://github.com/jejjohnson/pipekit", tag = "pipekit-experiment-v0.2.4", subdirectory = "packages/pipekit-experiment" }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", tag = "pipekit-ops-v0.4.3", subdirectory = "packages/pipekit-ops" }
 
 [tool.ruff]
 target-version = "py312"

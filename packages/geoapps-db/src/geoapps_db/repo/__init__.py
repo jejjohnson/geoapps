@@ -48,6 +48,7 @@ from geoapps_db.repo.lineage import (
     get_or_create_recipe,
     link_run_product,
     model_tag_names,
+    model_version_hash,
     record_snapshot,
     run_products,
 )
@@ -152,6 +153,7 @@ __all__ = [
     "list_feedback",
     "list_sensors",
     "model_tag_names",
+    "model_version_hash",
     "persistence",
     "persistence_estimates",
     "propose_source_facilities",
