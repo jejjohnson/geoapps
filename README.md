@@ -137,7 +137,8 @@ kinds/
                     Methane import and the demo plumes, found through entry points
 web/                React + TypeScript + Vite + MapLibre shell; types generated from the OpenAPI schema
 docs/design/        the design documents
-compose.local.yml   PostGIS, migrations, api, Prefect and its flows, titiler and web on one machine
+deploy/             compose.local.yml: PostGIS, migrations, api, Prefect and its flows, titiler
+                    and web on one machine
 ```
 
 Working end to end today: detections arrive from an import step as `predicted`; an analyst confirms or rejects each one; confirmed detections chain into events at their source; a source can be attributed to a facility and through it to an asset, an operator and a government, each valid over time; a confirmed detection on a watched area raises an alert, and a dismissal comes back as feedback. Every import records where its data came from and under which licence, and the map credits it.
@@ -160,7 +161,7 @@ Not built yet, in the order the design plan's roadmap takes them: redrawing a de
 
 ```bash
 cp geoapps.toml.example geoapps.toml
-docker compose -f compose.local.yml up --build
+docker compose -f deploy/compose.local.yml up --build
 ```
 
 Open http://localhost:5173, go to **Jobs** and submit an import step; the **Validate** tab fills with what it brought in. The API docs are at http://localhost:8000/api/docs, and every job is a flow run in Prefect's UI at http://localhost:4200. For a first run on public data, follow [the running example](docs/design/04-running-example-methane.md#4-try-it).
@@ -189,7 +190,7 @@ uv run prefect server start &                                         # http://l
 uv run geoapps-flows serve &                                          # one deployment per step
 ```
 
-Catalog previews need titiler on port 8001 (`docker compose -f compose.local.yml up titiler` runs just that).
+Catalog previews need titiler on port 8001 (`docker compose -f deploy/compose.local.yml up titiler` runs just that).
 
 ### Bring your own detections
 
