@@ -130,8 +130,8 @@ packages/
                     and the Alembic migrations
   geoapps-steps     registered steps (ETLs) with typed parameters, and running one job
   geoapps-flows     Prefect: one deployment per step, so every job is a flow run
-  geoapps-api       FastAPI: queue, verdicts, sources, events, attribution, watches, alerts,
-                    feedback, datasets, jobs, catalog search
+  geoapps-api       FastAPI, one router per app (explore, label, watch, attribute) beside the
+                    shell's routes, reference layers and job submission
 kinds/
   ch4-plume         the methane plume kind: its marks, link rule and entities, the Eye on
                     Methane import and the demo plumes, found through entry points

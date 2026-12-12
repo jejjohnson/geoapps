@@ -16,7 +16,7 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 | `packages/geoapps-db` | The only code that writes to Postgres: SQLAlchemy models and repository functions, one module per schema (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`), re-exported from `geoapps_db.models` and `geoapps_db.repo`; the Alembic migrations |
 | `packages/geoapps-steps` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`) here and each kind's in its package; the registry mirrored into `core.etl`; running one job (`geoapps_steps.jobs`), whoever calls it |
 | `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and the scheduled flows to come (`05`, "Jobs run on Prefect") |
-| `packages/geoapps-api` | FastAPI: the HTTP contract, job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
+| `packages/geoapps-api` | FastAPI: the HTTP contract, one router per app in `geoapps_api.routers` (plus `shell`, `reference` and `jobs`, which every app shares), job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
 | `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
 | `web/` | The shell (MapLibre map, layers, panels) and the apps; types generated from the OpenAPI schema |
 | `docs/design/` | The design documents |

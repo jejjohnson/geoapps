@@ -8,6 +8,9 @@
   "paths": {
     "/api/health": {
       "get": {
+        "tags": [
+          "shell"
+        ],
         "summary": "Health",
         "operationId": "health_api_health_get",
         "responses": {
@@ -28,6 +31,9 @@
     },
     "/api/stats": {
       "get": {
+        "tags": [
+          "shell"
+        ],
         "summary": "Stats",
         "operationId": "stats_api_stats_get",
         "responses": {
@@ -46,6 +52,9 @@
     },
     "/api/config": {
       "get": {
+        "tags": [
+          "shell"
+        ],
         "summary": "Client Config",
         "operationId": "client_config_api_config_get",
         "responses": {
@@ -64,6 +73,9 @@
     },
     "/api/kinds": {
       "get": {
+        "tags": [
+          "shell"
+        ],
         "summary": "List Kinds",
         "operationId": "list_kinds_api_kinds_get",
         "responses": {
@@ -84,8 +96,463 @@
         }
       }
     },
+    "/api/sensors": {
+      "get": {
+        "tags": [
+          "shell"
+        ],
+        "summary": "Sensors",
+        "operationId": "sensors_api_sensors_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SensorOut"
+                  },
+                  "type": "array",
+                  "title": "Response Sensors Api Sensors Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets": {
+      "get": {
+        "tags": [
+          "shell"
+        ],
+        "summary": "Datasets",
+        "operationId": "datasets_api_datasets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DatasetOut"
+                  },
+                  "type": "array",
+                  "title": "Response Datasets Api Datasets Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Sources",
+        "operationId": "sources_api_sources_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureCollection"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Source",
+        "operationId": "source_api_sources__source_id__get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/facilities": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Facilities",
+        "operationId": "facilities_api_facilities_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureCollection"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Events",
+        "operationId": "events_api_events_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(open|closed)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventOut"
+                  },
+                  "title": "Response Events Api Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/etl": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Etls",
+        "operationId": "etls_api_etl_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EtlOut"
+                  },
+                  "type": "array",
+                  "title": "Response Etls Api Etl Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/etl/{name}/jobs": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Submit Job",
+        "description": "Validate parameters against the step's schema before any job exists (gate H1), then hand\nthe job to Prefect as a flow run of the step's deployment.",
+        "operationId": "submit_job_api_etl__name__jobs_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Prefect could not take the job; it is recorded as failed"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Job",
+        "operationId": "job_api_jobs__job_id__get",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/search": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Search",
+        "operationId": "explore_search_api_explore_search_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bbox"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeatureCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/detections": {
       "get": {
+        "tags": [
+          "label"
+        ],
         "summary": "Detections",
         "operationId": "detections_api_detections_get",
         "parameters": [
@@ -193,6 +660,9 @@
     },
     "/api/queue": {
       "get": {
+        "tags": [
+          "label"
+        ],
         "summary": "Validation Queue",
         "operationId": "validation_queue_api_queue_get",
         "parameters": [
@@ -251,6 +721,9 @@
     },
     "/api/detections/{detection_id}/verdict": {
       "post": {
+        "tags": [
+          "label"
+        ],
         "summary": "Verdict",
         "operationId": "verdict_api_detections__detection_id__verdict_post",
         "parameters": [
@@ -316,6 +789,9 @@
     },
     "/api/detections/{detection_id}/relations": {
       "get": {
+        "tags": [
+          "label"
+        ],
         "summary": "Detection Relations",
         "description": "Detections of the same thing at other scales or by other sensors, kept as separate rows.",
         "operationId": "detection_relations_api_detections__detection_id__relations_get",
@@ -358,310 +834,11 @@
         }
       }
     },
-    "/api/sources": {
-      "get": {
-        "summary": "Sources",
-        "operationId": "sources_api_sources_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeatureCollection"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sources/{source_id}": {
-      "get": {
-        "summary": "Source",
-        "operationId": "source_api_sources__source_id__get",
-        "parameters": [
-          {
-            "name": "source_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Source Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SourceDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/facilities": {
-      "get": {
-        "summary": "Facilities",
-        "operationId": "facilities_api_facilities_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeatureCollection"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sensors": {
-      "get": {
-        "summary": "Sensors",
-        "operationId": "sensors_api_sensors_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SensorOut"
-                  },
-                  "type": "array",
-                  "title": "Response Sensors Api Sensors Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/events": {
-      "get": {
-        "summary": "Events",
-        "operationId": "events_api_events_get",
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^(open|closed)$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 5000,
-              "minimum": 1,
-              "default": 500,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EventOut"
-                  },
-                  "title": "Response Events Api Events Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/datasets": {
-      "get": {
-        "summary": "Datasets",
-        "operationId": "datasets_api_datasets_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DatasetOut"
-                  },
-                  "type": "array",
-                  "title": "Response Datasets Api Datasets Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/sources/{source_id}/propose": {
-      "post": {
-        "summary": "Propose",
-        "operationId": "propose_api_sources__source_id__propose_post",
-        "parameters": [
-          {
-            "name": "source_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Source Id"
-            }
-          },
-          {
-            "name": "radius_m",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "number",
-              "maximum": 20000,
-              "exclusiveMinimum": 0,
-              "default": 2000,
-              "title": "Radius M"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Proposal"
-                  },
-                  "title": "Response Propose Api Sources  Source Id  Propose Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/attributions/{link_id}": {
-      "post": {
-        "summary": "Decide",
-        "operationId": "decide_api_attributions__link_id__post",
-        "parameters": [
-          {
-            "name": "link_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Link Id"
-            }
-          },
-          {
-            "name": "x-geoapps-user",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Geoapps-User"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AttributionLink"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/watches": {
       "get": {
+        "tags": [
+          "watch"
+        ],
         "summary": "Watches",
         "operationId": "watches_api_watches_get",
         "parameters": [
@@ -716,6 +893,9 @@
         }
       },
       "post": {
+        "tags": [
+          "watch"
+        ],
         "summary": "Create Watch",
         "operationId": "create_watch_api_watches_post",
         "parameters": [
@@ -772,6 +952,9 @@
     },
     "/api/alerts": {
       "get": {
+        "tags": [
+          "watch"
+        ],
         "summary": "Alerts",
         "operationId": "alerts_api_alerts_get",
         "parameters": [
@@ -832,6 +1015,9 @@
     },
     "/api/alerts/{alert_id}": {
       "patch": {
+        "tags": [
+          "watch"
+        ],
         "summary": "Patch Alert",
         "operationId": "patch_alert_api_alerts__alert_id__patch",
         "parameters": [
@@ -897,6 +1083,9 @@
     },
     "/api/feedback": {
       "get": {
+        "tags": [
+          "watch"
+        ],
         "summary": "Feedback",
         "operationId": "feedback_api_feedback_get",
         "responses": {
@@ -917,21 +1106,57 @@
         }
       }
     },
-    "/api/etl": {
-      "get": {
-        "summary": "Etls",
-        "operationId": "etls_api_etl_get",
+    "/api/sources/{source_id}/propose": {
+      "post": {
+        "tags": [
+          "attribute"
+        ],
+        "summary": "Propose",
+        "operationId": "propose_api_sources__source_id__propose_post",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "radius_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 20000,
+              "exclusiveMinimum": 0,
+              "default": 2000,
+              "title": "Radius M"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/EtlOut"
-                  },
                   "type": "array",
-                  "title": "Response Etls Api Etl Get"
+                  "items": {
+                    "$ref": "#/components/schemas/Proposal"
+                  },
+                  "title": "Response Propose Api Sources  Source Id  Propose Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -939,19 +1164,21 @@
         }
       }
     },
-    "/api/etl/{name}/jobs": {
+    "/api/attributions/{link_id}": {
       "post": {
-        "summary": "Submit Job",
-        "description": "Validate parameters against the step's schema before any job exists (gate H1), then hand\nthe job to Prefect as a flow run of the step's deployment.",
-        "operationId": "submit_job_api_etl__name__jobs_post",
+        "tags": [
+          "attribute"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_api_attributions__link_id__post",
         "parameters": [
           {
-            "name": "name",
+            "name": "link_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "title": "Name"
+              "type": "integer",
+              "title": "Link Id"
             }
           },
           {
@@ -976,170 +1203,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JobIn"
+                "$ref": "#/components/schemas/DecisionIn"
               }
             }
           }
         },
         "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobOut"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Prefect could not take the job; it is recorded as failed"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/jobs/{job_id}": {
-      "get": {
-        "summary": "Job",
-        "operationId": "job_api_jobs__job_id__get",
-        "parameters": [
-          {
-            "name": "job_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Job Id"
-            }
-          }
-        ],
-        "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/explore/search": {
-      "get": {
-        "summary": "Explore Search",
-        "operationId": "explore_search_api_explore_search_get",
-        "parameters": [
-          {
-            "name": "source",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Source"
-            }
-          },
-          {
-            "name": "bbox",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Bbox"
-            }
-          },
-          {
-            "name": "collection",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Collection"
-            }
-          },
-          {
-            "name": "start",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Start"
-            }
-          },
-          {
-            "name": "end",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "End"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 200,
-              "minimum": 1,
-              "default": 50,
-              "title": "Limit"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeatureCollection"
+                  "$ref": "#/components/schemas/AttributionLink"
                 }
               }
             }

@@ -515,49 +515,29 @@ current).
 |---|---|---|
 | `FLOW_NAME` | constant | Re-exported from `builtins`. |
 
-## `geoapps_api.main`
+## `geoapps_api.deps`
 
-### FastAPI application: the contract the shell and geoapps-client both use. (`geoapps_api.main`)
+### What every router depends on: a session per request, the instance config, the user. (`geoapps_api.deps`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `alerts` | function |  |
-| `client_config` | function |  |
-| `create_watch` | function |  |
 | `current_user` | function |  |
-| `datasets` | function |  |
-| `decide` | function |  |
-| `detection_relations` | function | Detections of the same thing at other scales or by other sensors, kept as separate rows. |
-| `detections` | function |  |
-| `dump_openapi` | function | Write the OpenAPI schema the web client's types are generated from. |
-| `etls` | function |  |
-| `events` | function |  |
-| `explore_search` | function |  |
-| `facilities` | function |  |
-| `feedback` | function |  |
 | `get_config` | function |  |
 | `get_session` | function |  |
-| `health` | function |  |
-| `job` | function |  |
-| `list_kinds` | function |  |
 | `parse_bbox` | function |  |
-| `patch_alert` | function |  |
-| `propose` | function |  |
-| `sensors` | function |  |
-| `serve` | function |  |
-| `source` | function |  |
-| `sources` | function |  |
-| `stats` | function |  |
-| `submit_job` | function | Validate parameters against the step's schema before any job exists (gate H1), then hand the job to Prefect as a flow run of the step's deployment. |
-| `validation_queue` | function |  |
-| `verdict` | function |  |
-| `watches` | function |  |
 
 ### Re-exported from other libraries
 
 | Name | Kind | What it does |
 |---|---|---|
 | `DB` | function | Re-exported from `typing`. |
+
+## `geoapps_api.main`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `dump_openapi` | function | Write the OpenAPI schema the web client's types are generated from. |
+| `serve` | function |  |
 
 ## `geoapps_api.prefect`
 
@@ -566,6 +546,66 @@ current).
 | `PrefectUnavailable` | class | Prefect could not take the job: no server configured, unreachable, or no deployment. |
 | `create_flow_run` | function | Create a flow run of ``run-step/<step>`` for one job; returns the flow run's id. |
 | `prefect_api_url` | function | Prefect's own setting, so the API, the flows and the Prefect CLI read the same one. |
+
+## `geoapps_api.routers.attribute`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `decide` | function |  |
+| `propose` | function |  |
+
+## `geoapps_api.routers.explore`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `explore_search` | function |  |
+
+## `geoapps_api.routers.jobs`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `etls` | function |  |
+| `job` | function |  |
+| `submit_job` | function | Validate parameters against the step's schema before any job exists (gate H1), then hand the job to Prefect as a flow run of the step's deployment. |
+
+## `geoapps_api.routers.label`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `detection_relations` | function | Detections of the same thing at other scales or by other sensors, kept as separate rows. |
+| `detections` | function |  |
+| `validation_queue` | function |  |
+| `verdict` | function |  |
+
+## `geoapps_api.routers.reference`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `events` | function |  |
+| `facilities` | function |  |
+| `source` | function |  |
+| `sources` | function |  |
+
+## `geoapps_api.routers.shell`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `client_config` | function |  |
+| `datasets` | function |  |
+| `health` | function |  |
+| `list_kinds` | function |  |
+| `sensors` | function |  |
+| `stats` | function |  |
+
+## `geoapps_api.routers.watch`
+
+| Name | Kind | What it does |
+|---|---|---|
+| `alerts` | function |  |
+| `create_watch` | function |  |
+| `feedback` | function |  |
+| `patch_alert` | function |  |
+| `watches` | function |  |
 
 ## `geoapps_api.schemas`
 
