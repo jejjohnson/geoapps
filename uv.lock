@@ -708,6 +708,7 @@ dev = [
     { name = "cyclopts" },
     { name = "httpx" },
     { name = "loguru" },
+    { name = "pipekit-experiment" },
     { name = "poethepoet" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -734,6 +735,7 @@ dev = [
     { name = "cyclopts", specifier = ">=3.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "loguru", specifier = ">=0.7" },
+    { name = "pipekit-experiment", git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-experiment&tag=pipekit-experiment-v0.2.4" },
     { name = "poethepoet", specifier = ">=0.30" },
     { name = "pre-commit", specifier = ">=4.0" },
     { name = "pytest", specifier = ">=8.0" },
@@ -1610,6 +1612,19 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/e2/d1/c73c5eb59c7b404d068e58ee9b067165da645b1ebe77c17846064452a294/pendulum-3.3.0-cp315-cp315t-win_arm64.whl", hash = "sha256:9a4c7da841666c50e9c70e363d7d94c61e32558255ca282ba66bef48fbf5c16f", size = 252245, upload-time = "2026-10-12T20:53:56.216Z" },
     { url = "https://files.pythonhosted.org/packages/af/d8/2733a7d2533a61bd3f94a996f5ce2a0784d6ed3636dc2d4adb0c1f9fbb0f/pendulum-3.3.0-py3-none-any.whl", hash = "sha256:3a89816a1aaa6f068fe17f30ddd6c5d9a4a8dad62f8612da28c29a8810773fd4", size = 116287, upload-time = "2026-10-12T20:54:10.052Z" },
 ]
+
+[[package]]
+name = "pipekit-experiment"
+version = "0.2.4"
+source = { git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-experiment&tag=pipekit-experiment-v0.2.4#a19f7ffc12a44473bb54b7d6625da82f274a2403" }
+dependencies = [
+    { name = "pipekit-ops" },
+]
+
+[[package]]
+name = "pipekit-ops"
+version = "0.4.3"
+source = { git = "https://github.com/jejjohnson/pipekit?subdirectory=packages%2Fpipekit-ops&tag=pipekit-experiment-v0.2.4#a19f7ffc12a44473bb54b7d6625da82f274a2403" }
 
 [[package]]
 name = "platformdirs"
