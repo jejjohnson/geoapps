@@ -136,7 +136,11 @@ def test_s2_daily_run_records_every_look(session):
     )  # fmt: skip
     session.expire_all()
     assert (cloudy.invalid_reason, cloudy.conditions) == ("cloud", {"cloud_fraction": 0.9})
-    assert repo.persistence(session, tuned.id)["n_valid"] == 2
+    pending = repo.persistence(session, tuned.id)  # the plume is not reviewed yet (E4)
+    assert (pending["n_valid"], pending["n_pending"]) == (1, 1)
+    repo.record_verdict(session, det.id, verdict="confirm", analyst="eman")
+    confirmed = repo.persistence(session, tuned.id)
+    assert (confirmed["n_valid"], confirmed["n_det"]) == (2, 1)
     assert tuned.params == {"tau": 4.0, "min_pixels": 6} and default.params is None
 
 

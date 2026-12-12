@@ -35,10 +35,10 @@ class LineageTracker:
         params: dict[str, Any] | None = None,
         model_kind: str | None = None,
         model_hash: str | None = None,
-        parent: Run | None = None,
+        parent_id: int | None = None,
         stream: str = "nrt",
     ) -> Run:
-        """A run of ``etl`` under ``parent``, executing the recipe ``recipe_hash`` and its model, if given.
+        """A run of ``etl`` under the run ``parent_id``, executing the recipe ``recipe_hash`` and its model, if given.
 
         The recipe and the model version are found by their hashes and created on first sight.
         """
@@ -67,7 +67,7 @@ class LineageTracker:
             etl=etl,
             versions=versions or {},
             stream=stream,
-            parent_id=parent.id if parent is not None else None,
+            parent_id=parent_id,
             recipe_id=recipe_id,
         )
 

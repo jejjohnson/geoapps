@@ -14,10 +14,10 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 |---|---|
 | `packages/geoapps-core` | Science and rules with no I/O: the event-kind registry, queue priority, persistence, event chaining, attribution weights, label carry-over, the instance config |
 | `packages/geoapps-db` | The only code that writes to Postgres: SQLAlchemy models and repository functions, one module per schema (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`), re-exported from `geoapps_db.models` and `geoapps_db.repo`; the lineage bridges (`geoapps_db.lineage`: `LineageTracker`, and `PostgresTagStore`, pipekit's `TagStore` over `lineage.model_tag`); the Alembic migrations |
-| `packages/geoapps-steps` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`) here and each kind's in its package; the registry mirrored into `core.etl`; running one job (`geoapps_steps.jobs`), whoever calls it |
+| `packages/geoapps-steps` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`, `attach_sources`) here and each kind's in its package; the registry mirrored into `core.etl`; running one job (`geoapps_steps.jobs`), whoever calls it |
 | `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and the scheduled flows to come (`05`, "Jobs run on Prefect") |
 | `packages/geoapps-api` | FastAPI: the HTTP contract, one router per app in `geoapps_api.routers` (plus `shell`, `reference` and `jobs`, which every app shares), job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
-| `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
+| `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`, `record_emit_scene`) and the `SceneResult` contract the EMIT chain hands to geoapps (`scene.py`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
 | `web/` | `src/shell/` (the MapLibre map, tabs, the generated API client in `shell/api/`, the Jobs panel) and `src/apps/<app>/` (one folder per app, which imports the shell and never another app); types generated from the OpenAPI schema |
 | `docs/design/` | The design documents |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
@@ -231,6 +231,7 @@ The same in every repository of the stack; the plugin's reviewers hold the full 
 
 - Only `geoapps_db.repo` writes: a query, an `INSERT` or an `UPDATE` in a route or a step is a finding, whatever it does.
 - A status change on a detection goes through `repo.record_verdict`, and anything downstream (alerts, events, attribution, exports, persistence counts) reads only `validated` rows.
+- A look's `detection_id` names a plume, not an outcome: a query that counts looks with a plume, or clear looks, joins the detection and reads its status (validated is a detection, rejected is clear, predicted is undecided).
 - History is new rows: a fact that changes over time closes its `valid` range and opens a new row; an update in place loses the as-of answer.
 - A shipped migration is never edited; a schema change is a new revision, and the models match head.
 - An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/shell/api/schema.d.ts`).

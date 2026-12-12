@@ -384,3 +384,33 @@ def relations_for(session: Session, detection_id: int) -> list[dict[str, Any]]:
         }
         for r in rows
     ]
+
+
+# ── attaching detections to sources (#8) ─────────────────────────────────────
+def _location(detection: type[Detection] = Detection):
+    """Where a detection is: its origin when known, else the centre of its outline."""
+    return func.coalesce(detection.origin, func.ST_PointOnSurface(detection.geom))
+
+
+def unattached_detections(
+    session: Session, *, kind: str, status: str = "validated"
+) -> list[dict[str, Any]]:
+    """Detections of ``kind`` with ``status`` and no source yet, oldest first, with where each one is."""
+    loc = _location()
+    rows = session.execute(
+        select(Detection.id, Detection.observed_at, func.ST_X(loc), func.ST_Y(loc))
+        .where(Detection.kind == kind, Detection.status == status, Detection.source_id.is_(None))
+        .order_by(Detection.observed_at, Detection.id)
+    ).all()
+    return [{"id": i, "observed_at": t, "lon": x, "lat": y} for i, t, x, y in rows]
+
+
+def attach_detection(session: Session, detection_id: int, source_id: int) -> None:
+    """Give a detection its source; one already attached elsewhere is refused, never moved."""
+    det = session.get(Detection, detection_id, with_for_update=True)
+    if det is None:
+        raise LookupError(f"detection {detection_id} not found")
+    if det.source_id not in (None, source_id):
+        raise ValueError(f"detection {detection_id} already belongs to source {det.source_id}")
+    det.source_id = source_id
+    session.flush()

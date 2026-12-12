@@ -4,8 +4,9 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
+from geoalchemy2 import Geography
 from geoalchemy2 import functions as gf
-from sqlalchemy import func
+from sqlalchemy import cast, func
 from sqlalchemy.dialects.postgresql import JSON
 
 
@@ -21,6 +22,11 @@ def as_geojson(column):
 
 def point(lon: float, lat: float) -> dict[str, Any]:
     return {"type": "Point", "coordinates": [float(lon), float(lat)]}
+
+
+def geography_at(lon: float, lat: float):
+    """(lon, lat) as a PostGIS geography, for distances and buffers in metres."""
+    return cast(geom(point(lon, lat)), Geography)
 
 
 def iso(t: datetime | None) -> str | None:

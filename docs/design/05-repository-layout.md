@@ -20,7 +20,7 @@ geoapps/
 │   ├── geoapps-db/         the only writer: models, repository functions,
 │   │                       migrations, the lineage schema and its bridges  today
 │   ├── geoapps-steps/      the step registry and the kind-agnostic steps
-│   │                       (import_detections)                             today
+│   │                       (import_detections, attach_sources)             today
 │   ├── geoapps-flows/      Prefect flows and deployments: discover,
 │   │                       monitor, reanalyse, backfill, and one flow per
 │   │                       user-run step                                   today, the user-run flow
@@ -90,10 +90,11 @@ kinds/ch4-plume/
 ├── pyproject.toml          geoapps-ch4-plume; extra "compute" = radtrax, plumax
 └── src/geoapps_ch4_plume/
     ├── kind.py             CH4_PLUME, PlumeMarks           from geoapps_core.kinds
+    ├── scene.py            SceneResult: what the EMIT chain hands to geoapps
     ├── steps/
     │   ├── demo.py         seed_demo                       from geoapps_workers.steps
     │   ├── mars.py         import_mars_plumes              from geoapps_workers.steps
-    │   └── emit.py         the EMIT monitoring steps        #8
+    │   └── monitor.py      record_emit_scene               #8; the chain is plumax#503
     └── flows.py            the daily EMIT flow and the weekly persistence fit   #8
 ```
 
