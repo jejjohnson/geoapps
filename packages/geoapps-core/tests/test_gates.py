@@ -1,5 +1,6 @@
 """Closed-form gates from docs/design/01-design-plan.md, "Testing and validation gates"."""
 
+import importlib
 import math
 
 import numpy as np
@@ -7,7 +8,7 @@ import pydantic
 import pytest
 
 from geoapps_core import (
-    CH4_PLUME,
+    EventKind,
     Status,
     Verdict,
     alert_mask,
@@ -109,14 +110,59 @@ def test_stage4_persistence_rule():
         persistence_posterior(3, 2)
 
 
+class _BlobMarks(pydantic.BaseModel):
+    area_km2: float | None = pydantic.Field(default=None, ge=0)
+    p: float = pydantic.Field(ge=0, le=1)
+    viability: float = pydantic.Field(default=1.0, ge=0, le=1)
+
+
+# a kind made up for the core's tests, never registered: the real kinds live under kinds/
+_BLOB = EventKind(
+    name="test_blob",
+    title="Blob",
+    geometry="Polygon",
+    marks=_BlobMarks,
+    link="overlap",
+    entities=(),
+)
+
+
 def test_l2_marks_validated():
     """L2: marks that fail their kind's schema are refused."""
-    ok = CH4_PLUME.validate_marks({"q_kg_h": 850, "q_sigma_kg_h": 210, "p": 0.9})
+    ok = _BLOB.validate_marks({"area_km2": 2.5, "p": 0.9})
     assert ok["viability"] == 1.0
-    for bad in (
-        {"q_kg_h": -1, "q_sigma_kg_h": 1, "p": 0.5},
-        {"q_kg_h": 1, "q_sigma_kg_h": 1, "p": 1.5},
-        {},
-    ):
+    for bad in ({"area_km2": -1, "p": 0.5}, {"area_km2": 1, "p": 1.5}, {}):
         with pytest.raises(pydantic.ValidationError):
-            CH4_PLUME.validate_marks(bad)
+            _BLOB.validate_marks(bad)
+
+
+def test_l2_unset_marks_are_dropped_and_points_allowed():
+    """A detection may carry only some marks, and a point when only its location is known."""
+    assert _BLOB.validate_marks({"p": 0.9}) == {"p": 0.9, "viability": 1.0}
+    assert _BLOB.accepts_geometry("Point")
+    assert _BLOB.accepts_geometry("MultiPolygon")
+    assert not _BLOB.accepts_geometry("LineString")
+
+
+def test_l_kinds_are_found_through_their_entry_point(monkeypatch):
+    """Rule 15: the registry learns a kind from its entry point, never from an import by name."""
+    # the package re-exports the function kinds(), which hides the submodule's name
+    kinds_module = importlib.import_module("geoapps_core.kinds")
+
+    class _EntryPoint:
+        def load(self):
+            kinds_module.register_kind(_BLOB)
+
+    monkeypatch.setattr(kinds_module, "_REGISTRY", {})
+    monkeypatch.setattr(kinds_module, "_DISCOVERED", False)
+    monkeypatch.setattr(
+        kinds_module,
+        "entry_points",
+        lambda group: [_EntryPoint()] if group == kinds_module.ENTRY_POINT_GROUP else [],
+    )
+    assert kinds_module.get_kind("test_blob") is _BLOB
+    assert kinds_module.kinds() == [_BLOB]  # loaded once, not again
+    with pytest.raises(KeyError, match="test_blob"):
+        kinds_module.get_kind("oil_spill")
+    with pytest.raises(ValueError, match="already registered"):
+        kinds_module.register_kind(EventKind(**{**_BLOB.__dict__}))

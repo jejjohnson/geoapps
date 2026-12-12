@@ -61,8 +61,8 @@ def add_source(
     lon: float,
     lat: float,
     *,
+    event_kind: str,
     source_type: str = "unknown",
-    event_kind: str = "ch4_plume",
     sector: str | None = None,
     country: str | None = None,
     status: str = "active",
@@ -84,13 +84,22 @@ def add_source(
 
 
 def source_for_record(
-    session: Session, *, provider: str, record_id: str, lon: float, lat: float, **fields: Any
+    session: Session,
+    *,
+    provider: str,
+    record_id: str,
+    lon: float,
+    lat: float,
+    event_kind: str,
+    **fields: Any,
 ) -> tuple[int, bool]:
     """Our source for a provider's source id, created and cross-referenced on first sight."""
     sid = xref_lookup(session, provider, "source", record_id)
     if sid is not None:
         return sid, False
-    src = add_source(session, fields.pop("name", record_id), lon, lat, **fields)
+    src = add_source(
+        session, fields.pop("name", record_id), lon, lat, event_kind=event_kind, **fields
+    )
     add_xref(session, provider=provider, entity="source", record_id=record_id, entity_id=src.id)
     return src.id, True
 

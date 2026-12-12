@@ -27,7 +27,7 @@ from geoapps_workers.registry import StepContext, etl
 
 class ImportParams(BaseModel):
     source: str = Field(description="Path or http(s) URL of a GeoJSON FeatureCollection")
-    kind: str = Field(default="ch4_plume", description="Event kind of every feature")
+    kind: str = Field(description="Event kind of every feature, one of those /api/kinds lists")
     scene_prefix: str = Field(default="import", description="Prefix for scene ids that are missing")
 
 

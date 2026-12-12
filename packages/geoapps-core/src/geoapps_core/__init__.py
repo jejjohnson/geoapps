@@ -12,7 +12,7 @@ from geoapps_core.attribution import (
     wind_to_deg,
 )
 from geoapps_core.events import RateEstimate, bounds, chain_by_gap, inverse_variance_mean
-from geoapps_core.kinds import CH4_PLUME, EventKind, PlumeMarks, get_kind, kinds, register_kind
+from geoapps_core.kinds import EventKind, get_kind, kinds, register_kind
 from geoapps_core.masks import iou, label_carries_over
 from geoapps_core.persistence import (
     overpasses_needed,
@@ -23,9 +23,7 @@ from geoapps_core.priority import alert_mask, priority
 from geoapps_core.status import Status, Verdict, status_after
 
 __all__ = [
-    "CH4_PLUME",
     "EventKind",
-    "PlumeMarks",
     "RateEstimate",
     "Status",
     "Verdict",

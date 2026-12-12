@@ -5,42 +5,21 @@ measure. Each phenomenon plugs in as an ``EventKind``: its marks schema, how
 detections join into events, which entities it may be attributed to, and its
 publication policy. Core tables and apps never branch on a kind's name.
 
-Science (retrieval, detection, quantification) lives in the kind's registered
-steps in geoapps-workers, not here.
+Each kind is a package of its own under ``kinds/`` that registers itself
+through the ``geoapps.kinds`` entry point; the registry loads every installed
+kind the first time it is asked (docs/design/05-repository-layout.md). Science
+(retrieval, detection, quantification) lives in the kind's steps, not here.
 """
 
 from dataclasses import dataclass, field
+from importlib.metadata import entry_points
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 Geometry = Literal["Point", "Polygon"]
 Linker = Literal["same_source", "overlap", "overlap_drift", "contiguous", "tracker"]
 Validation = Literal["per_snapshot", "per_event", "trusted_source"]
-
-
-class PlumeMarks(BaseModel):
-    """What one trace-gas plume detection measures.
-
-    A plume can be detected before it is quantified, so the flux is optional;
-    an unquantified plume ranks as if Q̂ = Q_ref in the queue.
-    """
-
-    q_kg_h: float | None = Field(default=None, ge=0, description="Flux estimate Q̂, kg h⁻¹")
-    q_sigma_kg_h: float | None = Field(
-        default=None, ge=0, description="Flux uncertainty σ_Q, kg h⁻¹"
-    )
-    p: float = Field(ge=0, le=1, description="Calibrated probability the plume is real")
-    viability: float = Field(default=1.0, ge=0, le=1, description="Scene viability v_d")
-    wind_u_m_s: float | None = Field(default=None, description="Eastward wind u₁₀, m s⁻¹")
-    wind_v_m_s: float | None = Field(default=None, description="Northward wind v₁₀, m s⁻¹")
-    wind_speed_m_s: float | None = Field(default=None, ge=0, description="Wind speed |u₁₀|, m s⁻¹")
-    total_emission_t: float | None = Field(
-        default=None, ge=0, description="Total mass of a transient event, t"
-    )
-    total_emission_sigma_t: float | None = Field(
-        default=None, ge=0, description="Its uncertainty, t"
-    )
 
 
 @dataclass(frozen=True)
@@ -77,6 +56,19 @@ class EventKind:
 
 
 _REGISTRY: dict[str, EventKind] = {}
+_DISCOVERED = False
+ENTRY_POINT_GROUP = "geoapps.kinds"
+
+
+def _discover() -> None:
+    """Import every installed kind's module once; importing it calls ``register_kind``."""
+    global _DISCOVERED
+    if _DISCOVERED:
+        return
+    # set first: a kind module that asks the registry while it loads must not recurse
+    _DISCOVERED = True
+    for ep in entry_points(group=ENTRY_POINT_GROUP):
+        ep.load()
 
 
 def register_kind(kind: EventKind) -> EventKind:
@@ -87,6 +79,7 @@ def register_kind(kind: EventKind) -> EventKind:
 
 
 def get_kind(name: str) -> EventKind:
+    _discover()
     try:
         return _REGISTRY[name]
     except KeyError:
@@ -94,17 +87,5 @@ def get_kind(name: str) -> EventKind:
 
 
 def kinds() -> list[EventKind]:
+    _discover()
     return list(_REGISTRY.values())
-
-
-CH4_PLUME = register_kind(
-    EventKind(
-        name="ch4_plume",
-        title="Methane plume",
-        geometry="Polygon",
-        marks=PlumeMarks,
-        link="same_source",
-        entities=("source", "facility", "asset", "operator", "government"),
-        limit_mark="q_kg_h",
-    )
-)

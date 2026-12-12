@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 members = [
     "geoapps",
     "geoapps-api",
+    "geoapps-ch4-plume",
     "geoapps-core",
     "geoapps-db",
     "geoapps-workers",
@@ -310,6 +311,7 @@ version = "0.0.1"
 source = { virtual = "." }
 dependencies = [
     { name = "geoapps-api" },
+    { name = "geoapps-ch4-plume", extra = ["compute"] },
     { name = "geoapps-core" },
     { name = "geoapps-db" },
     { name = "geoapps-workers" },
@@ -334,6 +336,7 @@ typecheck = [
 [package.metadata]
 requires-dist = [
     { name = "geoapps-api", editable = "packages/geoapps-api" },
+    { name = "geoapps-ch4-plume", extras = ["compute"], editable = "kinds/ch4-plume" },
     { name = "geoapps-core", editable = "packages/geoapps-core" },
     { name = "geoapps-db", editable = "packages/geoapps-db" },
     { name = "geoapps-workers", editable = "packages/geoapps-workers" },
@@ -373,6 +376,34 @@ requires-dist = [
     { name = "pystac-client", specifier = ">=0.8" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
+
+[[package]]
+name = "geoapps-ch4-plume"
+version = "0.0.1"
+source = { editable = "kinds/ch4-plume" }
+dependencies = [
+    { name = "geoapps-core" },
+    { name = "pydantic" },
+]
+
+[package.optional-dependencies]
+compute = [
+    { name = "geoapps-db" },
+    { name = "geoapps-workers" },
+    { name = "httpx" },
+    { name = "numpy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "geoapps-core", editable = "packages/geoapps-core" },
+    { name = "geoapps-db", marker = "extra == 'compute'", editable = "packages/geoapps-db" },
+    { name = "geoapps-workers", marker = "extra == 'compute'", editable = "packages/geoapps-workers" },
+    { name = "httpx", marker = "extra == 'compute'", specifier = ">=0.27" },
+    { name = "numpy", marker = "extra == 'compute'", specifier = ">=1.26" },
+    { name = "pydantic", specifier = ">=2.6" },
+]
+provides-extras = ["compute"]
 
 [[package]]
 name = "geoapps-core"

@@ -33,7 +33,7 @@ def plume(session, source_id, t, q=1000.0, s=300.0, **kw):
 
 
 def test_point_detection_allowed_line_refused(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     det = plume(session, src.id, day(0))
     assert det.status == "predicted"
     with pytest.raises(ValueError, match="LineString"):
@@ -56,10 +56,16 @@ def test_dataset_same_bytes_registered_once(session):
 
 def test_source_for_record_uses_xref(session):
     sid, created = repo.source_for_record(
-        session, provider="p", record_id="USA123", lon=-103.5, lat=31.9, sector="Oil and Gas"
+        session,
+        provider="p",
+        record_id="USA123",
+        lon=-103.5,
+        lat=31.9,
+        event_kind="ch4_plume",
+        sector="Oil and Gas",
     )
     again, created2 = repo.source_for_record(
-        session, provider="p", record_id="USA123", lon=0, lat=0
+        session, provider="p", record_id="USA123", lon=0, lat=0, event_kind="ch4_plume"
     )
     assert created and not created2 and sid == again
     assert repo.xrefs_for(session, "source", sid) == [
@@ -69,7 +75,7 @@ def test_source_for_record_uses_xref(session):
 
 def test_events_chain_by_gap_and_close(session):
     """Validated detections on days 0, 5, 9 and 60 make two events; rejected ones never count."""
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     dets = [
         plume(session, src.id, day(d), q=q, s=s)
         for d, q, s in [
@@ -101,7 +107,7 @@ def test_events_chain_by_gap_and_close(session):
 
 
 def test_clear_look_bounds_and_splits_events(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     loc = repo.add_location(
         session,
         name="L-231",
@@ -183,7 +189,7 @@ def test_location_lifecycle_is_history(session):
 
 
 def test_one_confirmed_facility_per_source_at_a_time(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     f1 = repo.add_facility(session, name="Well Pad 17-B", lon=-103.481, lat=31.871)
     f2 = repo.add_facility(session, name="Well Pad 17-C", lon=-103.49, lat=31.87)
     repo.link_source_facility(
@@ -208,7 +214,7 @@ def test_one_confirmed_facility_per_source_at_a_time(session):
 
 def test_who_operated_on_a_date(session):
     """Framework page 4: Lease 45-1123 sold on 1 August; who operated on 14 July and 14 September?"""
-    src = repo.add_source(session, "S-0931", -103.48, 31.87)
+    src = repo.add_source(session, "S-0931", -103.48, 31.87, event_kind="ch4_plume")
     fac = repo.add_facility(session, name="Well Pad 17-B", lon=-103.481, lat=31.871)
     texas = repo.add_org(
         session, name="Railroad Commission of Texas", org_type="regulator", country="US"
@@ -292,7 +298,7 @@ def test_two_operators_refused_by_database(session):
 
 def test_propose_scores_downwind_facility_low(session):
     """F1 through the database: with wind blowing east, the facility upwind (west) wins."""
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     upwind = repo.add_facility(session, name="west", lon=-103.484, lat=31.87)
     downwind = repo.add_facility(session, name="east", lon=-103.476, lat=31.87)
     repo.add_facility(session, name="far", lon=-103.0, lat=31.87)  # outside the radius
@@ -307,7 +313,7 @@ def test_propose_scores_downwind_facility_low(session):
 
 
 def test_dismissal_becomes_feedback(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     repo.create_watch(
         session,
         owner="eman",
@@ -326,7 +332,7 @@ def test_dismissal_becomes_feedback(session):
 
 
 def test_label_set_freezes_membership(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     for d in range(3):
         det = plume(session, src.id, day(d))
         repo.record_verdict(
@@ -349,7 +355,7 @@ def test_label_set_freezes_membership(session):
 
 
 def test_verdict_rechains_source_events(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     det = plume(session, src.id, day(0))
     assert session.scalar(select(func.count(Event.id))) == 0
     repo.record_verdict(session, det.id, verdict="confirm", analyst="eman")
@@ -401,7 +407,7 @@ def test_a3_as_of_oracle(session):
     import numpy as np
 
     rng = np.random.default_rng(1)
-    src = repo.add_source(session, "S", -103.48, 31.87)
+    src = repo.add_source(session, "S", -103.48, 31.87, event_kind="ch4_plume")
     fac = repo.add_facility(session, name="F", lon=-103.48, lat=31.87)
     lease = repo.add_asset(session, name="L", asset_type="lease")
     repo.link_facility_asset(session, facility_id=fac.id, asset_id=lease.id, valid_from=day(0))
@@ -425,7 +431,7 @@ def test_a3_as_of_oracle(session):
 
 def test_persistence_threshold_with_mixed_sensors(session):
     """A coarse sensor's clear looks say nothing about plumes below its limit."""
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     loc = repo.add_location(
         session,
         name="L",
@@ -470,8 +476,8 @@ def test_persistence_threshold_with_mixed_sensors(session):
 
 def test_coarse_detection_searches_wider(session):
     """A source seen only at km scale proposes facilities km away; a fine one does not."""
-    fine = repo.add_source(session, "fine", -103.48, 31.87)
-    coarse = repo.add_source(session, "coarse", -103.30, 31.87)
+    fine = repo.add_source(session, "fine", -103.48, 31.87, event_kind="ch4_plume")
+    coarse = repo.add_source(session, "coarse", -103.30, 31.87, event_kind="ch4_plume")
     near_fine = repo.add_facility(session, name="near fine", lon=-103.481, lat=31.871)
     repo.add_facility(session, name="5 km from fine", lon=-103.427, lat=31.87)
     near_coarse = repo.add_facility(session, name="8 km from coarse", lon=-103.215, lat=31.87)
@@ -502,7 +508,7 @@ def test_coarse_detection_searches_wider(session):
 
 
 def test_detections_relate_across_scales_without_merging(session):
-    src = repo.add_source(session, "S-1", -103.48, 31.87)
+    src = repo.add_source(session, "S-1", -103.48, 31.87, event_kind="ch4_plume")
     blob = plume(session, src.id, day(0), q=9000)
     fine_a = plume(session, src.id, day(0), q=5000)
     fine_b = plume(session, src.id, day(0), q=3500)

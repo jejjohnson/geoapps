@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from geoapps_workers.steps.mars import read_records, to_detection
+from geoapps_ch4_plume.steps.mars import read_records, to_detection
 
 FIXTURE = Path(__file__).parent / "data" / "mars_fixture.csv"
 

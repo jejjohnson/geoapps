@@ -8,27 +8,29 @@ The house style (Python, maths notation, prose, pseudocode, reports) comes from 
 
 geoapps is a platform for events that remote sensing sees intermittently (trace-gas plumes first, then oil spills, floods, heavy rain and tropical cyclones): six apps, one per phase of the methane campaign, as views over one PostgreSQL database, with bring-your-own data and one codebase from a single researcher to a small team. Read [`docs/design/01-design-plan.md`](docs/design/01-design-plan.md) before changing behaviour; the workstream letters (A to M) and gate ids (E4, H1, …) used in code and tests come from it. [`docs/design/03-data-model.md`](docs/design/03-data-model.md) is the reference for tables, and [`docs/design/05-repository-layout.md`](docs/design/05-repository-layout.md) says how the repository is laid out and where it is going.
 
-It is a uv workspace of Python packages under `packages/` and a React + TypeScript app under `web/`. Packages are split by who may write what, and imports only point down this table:
+It is a uv workspace of Python packages under `packages/`, one package per event kind under `kinds/`, and a React + TypeScript app under `web/`. Packages are split by who may write what, and imports only point down this table:
 
 | Path | Owns |
 |---|---|
 | `packages/geoapps-core` | Science and rules with no I/O: the event-kind registry, queue priority, persistence, event chaining, attribution weights, label carry-over, the instance config |
 | `packages/geoapps-db` | The only code that writes to Postgres: SQLAlchemy models and repository functions, one module per schema (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`), re-exported from `geoapps_db.models` and `geoapps_db.repo`; the Alembic migrations |
-| `packages/geoapps-workers` | Registered steps (`@etl`) with typed parameters; the registry mirrored into `core.etl`; today also the Postgres job queue, which retires when Prefect arrives (`05`, "Jobs run on Prefect") |
+| `packages/geoapps-workers` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`) here and each kind's in its package; the registry mirrored into `core.etl`; today also the Postgres job queue, which retires when Prefect arrives (`05`, "Jobs run on Prefect") |
 | `packages/geoapps-api` | FastAPI: the HTTP contract, job submission, the OpenAPI schema the web app's types are generated from |
+| `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
 | `web/` | The shell (MapLibre map, layers, panels) and the apps; types generated from the OpenAPI schema |
 | `docs/design/` | The design documents |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
 | `compose.local.yml`, `Dockerfile` | PostGIS, migrations, api, worker, titiler and web on one machine |
 
-Each package keeps its own tests in `packages/<package>/tests/`.
+Each package keeps its own tests in `packages/<package>/tests/` or `kinds/<kind>/tests/`.
 
 ### Boundaries
 
 - **`geoapps-db` is the only writer.** API routes and steps call `geoapps_db.repo`; they never build their own queries.
 - **`geoapps-core` has no I/O**: no database, no HTTP, no files. Science and rules go there so they can be tested without Postgres.
-- **GeoStack enters through the steps** (and, after the layout's second move, through the kind packages), never through the API, so no request runs JAX.
+- **GeoStack enters through a kind's steps**, behind its `compute` extra, never through the API, so no request runs JAX.
+- **Nothing imports a kind by name.** The registry loads kinds through the `geoapps.kinds` entry point and the workers load their steps through `geoapps.steps`; the API loads only the first.
 - **No sensitive event kinds**, such as conflict events.
 
 ## What it is built on
@@ -73,7 +75,7 @@ Each foundation brings a rule. Breaking one runs fine on a laptop and fails with
 
 ### 3. Event kinds plug in
 
-- A kind registers its geometry, marks, link rule, entities and policies (`geoapps_core.kinds.register_kind`); core code and apps never branch on a kind's name. The layout page moves each kind into a package of its own.
+- A kind is a package under `kinds/` that registers its geometry, marks, link rule, entities and policies (`geoapps_core.register_kind`) in a light module, and its steps in another; core code, the schema and apps never branch on a kind's name or default to one. A second kind is a second folder, with no change to `core`, `db` or the apps.
 
 ### 4. Steps are registered and typed
 

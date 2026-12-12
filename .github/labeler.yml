@@ -64,6 +64,7 @@
     - any-glob-to-any-file:
       - "tests/**"
       - "packages/*/tests/**"
+      - "kinds/*/tests/**"
 
 "dependencies":
   - changed-files:

@@ -1,0 +1,33 @@
+[project]
+name = "geoapps-ch4-plume"
+version = "0.0.1"
+description = "The methane plume event kind: its marks, link rule and entities, and the steps that import and find plumes."
+requires-python = ">=3.12"
+dependencies = [
+    "geoapps-core",
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+# What the steps need: they run in the workers, never in the API. radtrax and
+# plumax join here with the EMIT monitoring steps (#8).
+compute = [
+    "geoapps-workers",
+    "geoapps-db",
+    "numpy>=1.26",
+    "httpx>=0.27",
+]
+
+# Found by entry point, never imported by name (docs/design/05-repository-layout.md).
+[project.entry-points."geoapps.kinds"]
+ch4_plume = "geoapps_ch4_plume.kind"
+
+[project.entry-points."geoapps.steps"]
+ch4_plume = "geoapps_ch4_plume.steps"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geoapps_ch4_plume"]
