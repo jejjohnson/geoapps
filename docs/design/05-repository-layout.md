@@ -23,7 +23,7 @@ geoapps/
 │   │                       (import_detections)                             today
 │   ├── geoapps-flows/      Prefect flows and deployments: discover,
 │   │                       monitor, reanalyse, backfill, and one flow per
-│   │                       user-run step                                   new
+│   │                       user-run step                                   today, the user-run flow
 │   ├── geoapps-api/        FastAPI: one router per app, sign-in through
 │   │                       Keycloak, job submission to Prefect            today, one module
 │   └── geoapps-client/     the notebook client: search, open, push
@@ -110,7 +110,7 @@ Two job systems were on the table: the Postgres queue the workers drain today (`
 | That a run happened, its version tuple, what it read and wrote | `core.run` and the lineage tables | Written by the steps through `geoapps-db`, as before. |
 | Which steps exist and their parameter schemas | the step registry, mirrored into `core.etl` | Unchanged: the shell still renders a form from each schema. |
 
-A user-run step becomes a Prefect deployment of a one-step flow; the API validates the parameters, writes the `core.job` row and calls `run_deployment`. The scheduled families of workstream K (discovery, monitoring, reanalysis, backfill) are flows with schedules or triggers over the same steps. Locally, `deploy/compose.local.yml` runs a Prefect server and one process worker beside Postgres, so a one-person instance still needs nothing outside Docker. The runner and `repo.claim_job` retire when the first flow ships.
+A user-run step becomes a Prefect deployment of a one-step flow (`run-step/<step>`); the API validates the parameters, writes the `core.job` row and creates a flow run of that deployment through Prefect's REST API, so it imports neither Prefect nor the steps. A job runs once: the flow run marks it running only from queued, so a retried flow run never runs it twice. The scheduled families of workstream K (discovery, monitoring, reanalysis, backfill) are flows with schedules or triggers over the same steps. Locally, `deploy/compose.local.yml` runs a Prefect server and one process worker beside Postgres, so a one-person instance still needs nothing outside Docker. The runner and `repo.claim_job` retire when the first flow ships.
 
 This supersedes the design plan's recommendation in workstream K (a Postgres job table now, Dagster for reanalysis), which named Prefect as the alternative if pipelines turned out event-driven; the EMIT monitoring flow is.
 
@@ -134,7 +134,7 @@ Each move is one pull request, small enough to review on its own, and none chang
 
 1. **This page**, with the README and the design plan brought in line (done, #11).
 2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME`, `mars.py` and the demo plumes, and a migration dropping the `ch4_plume` default (done, #29).
-3. **`geoapps-workers` becomes `geoapps-steps`**, and `geoapps-flows` arrives with the first flows; the runner retires.
+3. **`geoapps-workers` becomes `geoapps-steps`** (done, #30), and `geoapps-flows` arrives with the first flows; the runner retires (done, #31).
 4. **The API splits into routers**, one per app, from today's single `main.py`.
 5. **The web splits into `shell/` and `apps/`**, moving today's five panels to their apps.
 6. **`deploy/`** gathers the compose files and adds Keycloak, eoAPI, the Prefect server and MLflow.

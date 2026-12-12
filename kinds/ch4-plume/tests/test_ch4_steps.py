@@ -11,7 +11,7 @@ import pytest
 
 from geoapps_ch4_plume.steps.demo import plume_polygon
 from geoapps_db.testing import reset_database
-from geoapps_steps import runner
+from geoapps_steps.jobs import run_job, submit
 
 URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
 FIXTURE = Path(__file__).parent / "data" / "mars_fixture.csv"
@@ -37,13 +37,7 @@ def db(monkeypatch):
 
 
 def _run(step: str, params: dict) -> dict:
-    from geoapps_db import repo, session_scope
-    from geoapps_steps.cli import main
-
-    main(["submit", step, json.dumps(params)])
-    job_id = runner.run_once()
-    with session_scope() as s:
-        job = repo.get_job(s, job_id)
+    job = run_job(submit(step, params))
     assert job["state"] == "done", job["error"]
     return job["result"]
 

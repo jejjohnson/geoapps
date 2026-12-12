@@ -4,7 +4,7 @@ Read [`AGENTS.md`](../AGENTS.md) at the repository root first: it is the single 
 
 The essentials, in case you only read this file:
 
-- A uv workspace: `geoapps-core` (rules, no I/O) → `geoapps-db` (the only writer to Postgres) → `geoapps-steps` (registered steps) and `geoapps-api` (FastAPI); a React + TypeScript app in `web/`. Search [`docs/api/capabilities.md`](../docs/api/capabilities.md) before writing a helper, and read [`docs/design/01-design-plan.md`](../docs/design/01-design-plan.md) before changing behaviour.
+- A uv workspace: `geoapps-core` (rules, no I/O) → `geoapps-db` (the only writer to Postgres) → `geoapps-steps` (registered steps) → `geoapps-flows` (Prefect runs every job) and `geoapps-api` (FastAPI); event kinds as packages under `kinds/`; a React + TypeScript app in `web/`. Search [`docs/api/capabilities.md`](../docs/api/capabilities.md) before writing a helper, and read [`docs/design/01-design-plan.md`](../docs/design/01-design-plan.md) before changing behaviour.
 - Keep the contracts in `AGENTS.md`:
   - **writes** go through `geoapps_db.repo`; routes and steps never build their own queries;
   - **every detection is born `predicted`**; only `repo.record_verdict` changes its status, and only validated rows go downstream (gate E4);

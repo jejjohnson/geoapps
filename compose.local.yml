@@ -2,6 +2,7 @@
 #   cp geoapps.toml.example geoapps.toml
 #   docker compose -f compose.local.yml up --build
 # web http://localhost:5173 · api http://localhost:8000/api/docs · titiler http://localhost:8001
+# prefect http://localhost:4200 (every job is a flow run there)
 name: geoapps
 
 x-python: &python
@@ -11,6 +12,8 @@ x-python: &python
     GEOAPPS_CONFIG: /config/geoapps.toml
     # the browser fetches tiles from titiler directly, so this is the host-side URL
     GEOAPPS_TITILER_URL: http://localhost:8001
+    # the API submits jobs here and geoapps-flows serves the deployments that run them
+    PREFECT_API_URL: http://prefect:4200/api
   volumes:
     - ./geoapps.toml:/config/geoapps.toml:ro
     - ./data:/data/geoapps
@@ -43,12 +46,29 @@ services:
     ports: ["8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      prefect: { condition: service_healthy }
 
-  worker:
+  prefect:
+    image: prefecthq/prefect:3.9.5-python3.12
+    command: ["prefect", "server", "start", "--host", "0.0.0.0"]
+    environment:
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    ports: ["4200:4200"]
+    volumes: [prefect:/root/.prefect]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # the process worker: one deployment per registered step, each flow run in a subprocess
+  flows:
     <<: *python
-    command: ["geoapps-steps", "run"]
+    command: ["geoapps-flows", "serve"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      prefect: { condition: service_healthy }
 
   titiler:
     image: ghcr.io/developmentseed/titiler:0.19.1
@@ -69,3 +89,4 @@ services:
 
 volumes:
   pgdata:
+  prefect:

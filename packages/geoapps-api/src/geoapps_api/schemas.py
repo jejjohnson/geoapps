@@ -79,6 +79,7 @@ class JobOut(BaseModel):
     result: dict[str, Any] | None = None
     error: str | None = None
     run_id: int | None = None
+    flow_run_id: str | None = None
     submitted_by: str
     created_at: str | None = None
     finished_at: str | None = None

@@ -376,7 +376,8 @@ export interface paths {
         put?: never;
         /**
          * Submit Job
-         * @description Validate parameters against the step's schema before any job exists (gate H1).
+         * @description Validate parameters against the step's schema before any job exists (gate H1), then hand
+         *     the job to Prefect as a flow run of the step's deployment.
          */
         post: operations["submit_job_api_etl__name__jobs_post"];
         delete?: never;
@@ -674,6 +675,8 @@ export interface components {
             error?: string | null;
             /** Run Id */
             run_id?: number | null;
+            /** Flow Run Id */
+            flow_run_id?: string | null;
             /** Submitted By */
             submitted_by: string;
             /** Created At */
@@ -1582,6 +1585,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Prefect could not take the job; it is recorded as failed */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,14 +1,15 @@
-"""Registry and runner tests; the database ones need GEOAPPS_TEST_DATABASE_URL."""
+"""Registry and job tests; the database ones need GEOAPPS_TEST_DATABASE_URL."""
 
 import json
 import os
 
+import pydantic
 import pytest
 from pydantic import BaseModel, Field
 
 from geoapps_core import EventKind, register_kind
 from geoapps_db.testing import reset_database
-from geoapps_steps import runner
+from geoapps_steps.jobs import run_job, submit
 from geoapps_steps.registry import REGISTRY
 
 URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
@@ -63,9 +64,8 @@ def db(monkeypatch):
     get_engine.cache_clear()
 
 
-def test_import_through_queue(db, tmp_path):
+def test_import_as_a_job(db, tmp_path):
     from geoapps_db import repo, session_scope
-    from geoapps_steps.cli import main
 
     good = {
         "type": "Feature",
@@ -79,12 +79,13 @@ def test_import_through_queue(db, tmp_path):
         json.dumps({"type": "FeatureCollection", "features": [good, bad_marks, no_time]})
     )
 
-    main(["submit", "import_detections", json.dumps({"source": str(path), "kind": BLOB.name})])
-    job_id = runner.run_once()
-    assert runner.run_once() is None  # queue drained
+    job_id = submit("import_detections", {"source": str(path), "kind": BLOB.name})
+    assert run_job(job_id, flow_run_id="flow-run-1")["state"] == "done"
+    with pytest.raises(ValueError, match="not queued"):
+        run_job(job_id)  # a job runs once, even if its flow run is retried
     with session_scope() as s:
         job = repo.get_job(s, job_id)
-        assert job["state"] == "done", job
+        assert job["flow_run_id"] == "flow-run-1"
         assert job["result"]["imported"] == 1
         assert job["result"]["skipped_total"] == 2
         assert repo.counts(s)["predicted"] == 1
@@ -92,13 +93,36 @@ def test_import_through_queue(db, tmp_path):
 
 def test_failed_step_rolls_back(db):
     from geoapps_db import repo, session_scope
-    from geoapps_steps.cli import main
 
     params = {"source": "/nonexistent.geojson", "kind": BLOB.name}
-    main(["submit", "import_detections", json.dumps(params)])
-    job_id = runner.run_once()
+    job_id = submit("import_detections", params)
+    run_job(job_id)
     with session_scope() as s:
         job = repo.get_job(s, job_id)
         assert job["state"] == "failed"
         assert "nonexistent" in job["error"]
         assert repo.counts(s)["predicted"] == 0
+
+
+def test_h1_invalid_parameters_never_make_a_job(db):
+    from geoapps_db import repo, session_scope
+
+    with pytest.raises(pydantic.ValidationError):
+        submit("import_detections", {"source": "x.geojson"})  # no kind
+    with pytest.raises(KeyError):
+        submit("no_such_step", {})
+    with session_scope() as s:
+        assert repo.counts(s)["queued_jobs"] == 0
+
+
+def test_cli_runs_a_step_here(db, tmp_path):
+    from geoapps_steps.cli import app
+
+    path = tmp_path / "empty.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+    job = app(["run", "import_detections", json.dumps({"source": str(path), "kind": BLOB.name})])
+    assert (job["state"], job["result"]["imported"]) == ("done", 0)
+    with pytest.raises(SystemExit):
+        app(
+            ["run", "import_detections", json.dumps({"source": "/nope.geojson", "kind": BLOB.name})]
+        )

@@ -49,7 +49,7 @@ class Etl(Base):
 
 
 class Job(IdMixin, CreatedMixin, Base):
-    """One submission of a registered step, claimed by a worker with SKIP LOCKED."""
+    """One submission of a registered step: what a person asked for, run as a Prefect flow run."""
 
     __tablename__ = "job"
     __table_args__ = (CheckConstraint(_in("state", JOB_STATES), name="state"), {"schema": "core"})
@@ -66,6 +66,8 @@ class Job(IdMixin, CreatedMixin, Base):
         String(128), default="system", server_default="system"
     )
     run_id: Mapped[int | None] = mapped_column(ForeignKey("core.run.id"))
+    # the Prefect flow run that executes it; Prefect's history is pruned, this row is the record
+    flow_run_id: Mapped[str | None] = mapped_column(String(64))
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime | None] = mapped_column(Timestamp)

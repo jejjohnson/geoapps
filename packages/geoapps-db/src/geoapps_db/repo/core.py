@@ -207,19 +207,27 @@ def enqueue_job(
     return job
 
 
-def claim_job(session: Session) -> Job | None:
-    """Take the oldest queued job; concurrent workers never claim the same one."""
-    job = session.scalar(
-        select(Job)
-        .where(Job.state == "queued")
-        .order_by(Job.id)
-        .with_for_update(skip_locked=True)
-        .limit(1)
-    )
-    if job is not None:
-        job.state = "running"
-        job.started_at = datetime.now(UTC)
-        session.flush()
+def set_job_flow_run(session: Session, job_id: int, flow_run_id: str) -> None:
+    """Record the Prefect flow run that will execute a queued job."""
+    job = session.get(Job, job_id)
+    if job is None:
+        raise LookupError(f"job {job_id} not found")
+    job.flow_run_id = flow_run_id
+    session.flush()
+
+
+def start_job(session: Session, job_id: int, *, flow_run_id: str | None = None) -> Job:
+    """Mark a queued job running; a job runs once, so any other state is refused."""
+    job = session.scalar(select(Job).where(Job.id == job_id).with_for_update())
+    if job is None:
+        raise LookupError(f"job {job_id} not found")
+    if job.state != "queued":
+        raise ValueError(f"job {job_id} is {job.state}, not queued")
+    job.state = "running"
+    job.started_at = datetime.now(UTC)
+    if flow_run_id is not None:
+        job.flow_run_id = flow_run_id
+    session.flush()
     return job
 
 
@@ -256,6 +264,7 @@ def get_job(session: Session, job_id: int) -> dict[str, Any] | None:
         "result": j.result,
         "error": j.error,
         "run_id": j.run_id,
+        "flow_run_id": j.flow_run_id,
         "submitted_by": j.submitted_by,
         "created_at": iso(j.created_at),
         "finished_at": iso(j.finished_at),

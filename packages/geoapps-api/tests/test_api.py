@@ -45,9 +45,25 @@ def client(monkeypatch, tmp_path):
     get_engine.cache_clear()
 
 
-def test_full_loop(client):
+@pytest.fixture()
+def flow_runs(monkeypatch):
+    """Prefect stands in: record each flow run asked for; the test runs the job itself."""
+    from geoapps_api import prefect
+
+    asked: list[tuple[str, int]] = []
+
+    def create_flow_run(api_url: str, step: str, job_id: int) -> str:
+        asked.append((step, job_id))
+        return f"flow-run-{job_id}"
+
+    monkeypatch.setenv("PREFECT_API_URL", "http://prefect.test/api")
+    monkeypatch.setattr(prefect, "create_flow_run", create_flow_run)
+    return asked
+
+
+def test_full_loop(client, flow_runs):
     from geoapps_db import session_scope
-    from geoapps_steps import runner
+    from geoapps_steps.jobs import run_job
     from geoapps_steps.registry import sync_registry
 
     with session_scope() as s:
@@ -61,7 +77,9 @@ def test_full_loop(client):
     r = client.post("/api/etl/seed_demo/jobs", json={"params": {"n": 6, "seed": 2}})
     assert r.status_code == 202
     job_id = r.json()["id"]
-    assert runner.run_once() == job_id
+    assert (r.json()["state"], r.json()["flow_run_id"]) == ("queued", f"flow-run-{job_id}")
+    assert flow_runs == [("seed_demo", job_id)]
+    run_job(job_id)  # what the flow run does
     assert client.get(f"/api/jobs/{job_id}").json()["state"] == "done"
 
     queue = client.get("/api/queue").json()["features"]
@@ -165,11 +183,11 @@ def test_attribution_through_the_api(client):
     assert who["facility"]["name"] == "Well Pad 17-B" and who["operator"] is None
 
 
-def test_mars_import_through_the_api(client):
+def test_mars_import_through_the_api(client, flow_runs):
     from pathlib import Path
 
     from geoapps_db import session_scope
-    from geoapps_steps import runner
+    from geoapps_steps.jobs import run_job
     from geoapps_steps.registry import sync_registry
 
     with session_scope() as s:
@@ -179,7 +197,7 @@ def test_mars_import_through_the_api(client):
     )
     r = client.post("/api/etl/import_mars_plumes/jobs", json={"params": {"path": str(fixture)}})
     assert r.status_code == 202
-    runner.run_once()
+    run_job(r.json()["id"])
     (ds,) = client.get("/api/datasets").json()
     assert ds["licence"] == "CC BY-NC-SA 4.0" and ds["n_detections"] == 4
     assert {s["name"] for s in client.get("/api/sensors").json()} == {
@@ -189,3 +207,44 @@ def test_mars_import_through_the_api(client):
     feats = client.get("/api/detections").json()["features"]
     assert {f["geometry"]["type"] for f in feats} == {"Point"}
     assert {f["properties"]["sensor"] for f in feats} == {"EMIT (NASA)", "Sentinel-2 (ESA)"}
+
+
+def test_k_job_without_prefect_is_recorded_failed(client, monkeypatch):
+    """No Prefect server: the request is refused, and the job says why rather than waiting."""
+    from geoapps_db import session_scope
+    from geoapps_steps.registry import sync_registry
+
+    monkeypatch.delenv("PREFECT_API_URL", raising=False)
+    with session_scope() as s:
+        sync_registry(s)
+    r = client.post("/api/etl/seed_demo/jobs", json={"params": {"n": 1}})
+    assert r.status_code == 503 and "PREFECT_API_URL" in r.json()["detail"]
+    assert client.get("/api/jobs/1").json()["state"] == "failed"
+    assert client.get("/api/stats").json()["queued_jobs"] == 0
+
+
+def test_k_create_flow_run_talks_to_prefect():
+    """The REST calls the API makes: find run-step/<step>, then create a flow run for the job."""
+    import httpx
+
+    from geoapps_api.prefect import PrefectUnavailable, create_flow_run
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path, request.content))
+        if request.url.path.endswith("/deployments/name/run-step/seed_demo"):
+            return httpx.Response(200, json={"id": "dep-1"})
+        if request.url.path.endswith("/deployments/dep-1/create_flow_run"):
+            return httpx.Response(201, json={"id": "run-7"})
+        return httpx.Response(404, json={"detail": "not found"})
+
+    transport = httpx.MockTransport(handler)
+    assert create_flow_run("http://p/api/", "seed_demo", 3, transport=transport) == "run-7"
+    assert [(m, p) for m, p, _ in seen] == [
+        ("GET", "/api/deployments/name/run-step/seed_demo"),
+        ("POST", "/api/deployments/dep-1/create_flow_run"),
+    ]
+    assert b'"job_id":3' in seen[1][2].replace(b" ", b"")
+    with pytest.raises(PrefectUnavailable, match="geoapps-flows serve"):
+        create_flow_run("http://p/api", "no_such_step", 3, transport=transport)

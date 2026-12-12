@@ -128,8 +128,8 @@ packages/
   geoapps-db        the only code that writes to Postgres: models and repository functions,
                     one module per schema (core, ref, review, attribution, monitor, notify),
                     and the Alembic migrations
-  geoapps-steps     registered steps (ETLs) with typed parameters, and a Postgres job queue
-                    (FOR UPDATE SKIP LOCKED) that workers drain
+  geoapps-steps     registered steps (ETLs) with typed parameters, and running one job
+  geoapps-flows     Prefect: one deployment per step, so every job is a flow run
   geoapps-api       FastAPI: queue, verdicts, sources, events, attribution, watches, alerts,
                     feedback, datasets, jobs, catalog search
 kinds/
@@ -137,7 +137,7 @@ kinds/
                     Methane import and the demo plumes, found through entry points
 web/                React + TypeScript + Vite + MapLibre shell; types generated from the OpenAPI schema
 docs/design/        the design documents
-compose.local.yml   PostGIS, migrations, api, worker, titiler and web on one machine
+compose.local.yml   PostGIS, migrations, api, Prefect and its flows, titiler and web on one machine
 ```
 
 Working end to end today: detections arrive from an import step as `predicted`; an analyst confirms or rejects each one; confirmed detections chain into events at their source; a source can be attributed to a facility and through it to an asset, an operator and a government, each valid over time; a confirmed detection on a watched area raises an alert, and a dismissal comes back as feedback. Every import records where its data came from and under which licence, and the map credits it.
@@ -163,7 +163,7 @@ cp geoapps.toml.example geoapps.toml
 docker compose -f compose.local.yml up --build
 ```
 
-Open http://localhost:5173, go to **Jobs** and submit an import step; the **Validate** tab fills with what it brought in. The API docs are at http://localhost:8000/api/docs. For a first run on public data, follow [the running example](docs/design/04-running-example-methane.md#4-try-it).
+Open http://localhost:5173, go to **Jobs** and submit an import step; the **Validate** tab fills with what it brought in. The API docs are at http://localhost:8000/api/docs, and every job is a flow run in Prefect's UI at http://localhost:4200. For a first run on public data, follow [the running example](docs/design/04-running-example-methane.md#4-try-it).
 
 ## Quickstart without Docker
 
@@ -175,12 +175,18 @@ cp geoapps.toml.example geoapps.toml
 export GEOAPPS_DATABASE_URL=postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps
 
 uv run geoapps-db upgrade                                             # create schemas and tables
-uv run geoapps-steps sync                                             # register the steps
-uv run geoapps-steps submit import_detections '{"source": "my.geojson", "kind": "ch4_plume"}'
-uv run geoapps-steps run &                                            # drain the queue
+uv run geoapps-steps run import_detections '{"source": "my.geojson", "kind": "ch4_plume"}'
 uv run geoapps-api &                                                  # http://localhost:8000/api/docs
 
 cd web && npm install && npm run dev                                  # http://localhost:5173
+```
+
+`geoapps-steps run` records the job and runs it in that process. For the **Jobs** panel to launch jobs too, run a Prefect server and the flows beside the API:
+
+```bash
+export PREFECT_API_URL=http://127.0.0.1:4200/api                     # the API reads it too
+uv run prefect server start &                                         # http://localhost:4200
+uv run geoapps-flows serve &                                          # one deployment per step
 ```
 
 Catalog previews need titiler on port 8001 (`docker compose -f compose.local.yml up titiler` runs just that).

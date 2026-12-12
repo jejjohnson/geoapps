@@ -942,7 +942,7 @@
     "/api/etl/{name}/jobs": {
       "post": {
         "summary": "Submit Job",
-        "description": "Validate parameters against the step's schema before any job exists (gate H1).",
+        "description": "Validate parameters against the step's schema before any job exists (gate H1), then hand\nthe job to Prefect as a flow run of the step's deployment.",
         "operationId": "submit_job_api_etl__name__jobs_post",
         "parameters": [
           {
@@ -991,6 +991,9 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Prefect could not take the job; it is recorded as failed"
           },
           "422": {
             "description": "Validation Error",
@@ -1866,6 +1869,17 @@
               }
             ],
             "title": "Run Id"
+          },
+          "flow_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flow Run Id"
           },
           "submitted_by": {
             "type": "string",

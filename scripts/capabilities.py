@@ -65,7 +65,7 @@ def _packages() -> list[str]:
         for member in sorted(ROOT.glob(pattern))
         if (member / "pyproject.toml").is_file()
     ]
-    order = ["geoapps_core", "geoapps_db", "geoapps_steps", "geoapps_api"]
+    order = ["geoapps_core", "geoapps_db", "geoapps_steps", "geoapps_flows", "geoapps_api"]
     return sorted(names, key=lambda n: (order.index(n) if n in order else len(order), n))
 
 
