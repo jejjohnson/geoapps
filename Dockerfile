@@ -1,4 +1,4 @@
-# One image for the API, the worker and migrations; compose picks the command.
+# One image for the API, the flows and migrations; compose picks the command.
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 WORKDIR /app
@@ -10,6 +10,7 @@ COPY packages/geoapps-core/pyproject.toml packages/geoapps-core/
 COPY packages/geoapps-db/pyproject.toml packages/geoapps-db/
 COPY packages/geoapps-api/pyproject.toml packages/geoapps-api/
 COPY packages/geoapps-steps/pyproject.toml packages/geoapps-steps/
+COPY packages/geoapps-flows/pyproject.toml packages/geoapps-flows/
 COPY kinds/ch4-plume/pyproject.toml kinds/ch4-plume/
 RUN uv sync --frozen --no-dev --no-install-workspace
 

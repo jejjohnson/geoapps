@@ -14,14 +14,15 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 |---|---|
 | `packages/geoapps-core` | Science and rules with no I/O: the event-kind registry, queue priority, persistence, event chaining, attribution weights, label carry-over, the instance config |
 | `packages/geoapps-db` | The only code that writes to Postgres: SQLAlchemy models and repository functions, one module per schema (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`), re-exported from `geoapps_db.models` and `geoapps_db.repo`; the Alembic migrations |
-| `packages/geoapps-steps` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`) here and each kind's in its package; the registry mirrored into `core.etl`; today also the Postgres job queue, which retires when Prefect arrives (`05`, "Jobs run on Prefect") |
-| `packages/geoapps-api` | FastAPI: the HTTP contract, job submission, the OpenAPI schema the web app's types are generated from |
+| `packages/geoapps-steps` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`) here and each kind's in its package; the registry mirrored into `core.etl`; running one job (`geoapps_steps.jobs`), whoever calls it |
+| `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and the scheduled flows to come (`05`, "Jobs run on Prefect") |
+| `packages/geoapps-api` | FastAPI: the HTTP contract, job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
 | `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
 | `web/` | The shell (MapLibre map, layers, panels) and the apps; types generated from the OpenAPI schema |
 | `docs/design/` | The design documents |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
-| `compose.local.yml`, `Dockerfile` | PostGIS, migrations, api, worker, titiler and web on one machine |
+| `compose.local.yml`, `Dockerfile` | PostGIS, migrations, api, the Prefect server and `geoapps-flows serve`, titiler and web on one machine |
 
 Each package keeps its own tests in `packages/<package>/tests/` or `kinds/<kind>/tests/`.
 
@@ -30,7 +31,7 @@ Each package keeps its own tests in `packages/<package>/tests/` or `kinds/<kind>
 - **`geoapps-db` is the only writer.** API routes and steps call `geoapps_db.repo`; they never build their own queries.
 - **`geoapps-core` has no I/O**: no database, no HTTP, no files. Science and rules go there so they can be tested without Postgres.
 - **GeoStack enters through a kind's steps**, behind its `compute` extra, never through the API, so no request runs JAX.
-- **Nothing imports a kind by name.** The registry loads kinds through the `geoapps.kinds` entry point and the workers load their steps through `geoapps.steps`; the API loads only the first.
+- **Nothing imports a kind by name.** The registry loads kinds through the `geoapps.kinds` entry point and `geoapps-steps` loads their steps through `geoapps.steps`; the API loads only the first.
 - **No sensitive event kinds**, such as conflict events.
 
 ## What it is built on
@@ -49,7 +50,7 @@ Each foundation brings a rule. Breaking one runs fine on a laptop and fails with
 
 1. **Search the capability index.** [`docs/api/capabilities.md`](docs/api/capabilities.md) lists every public name in the workspace's packages once, with a one-line summary. It is generated (`uv run poe capabilities`) and checked by `tests/test_capabilities.py`.
 2. **Search the design documents** for the gate or workstream the change belongs to, and the walkthroughs for what an event kind plugs in.
-3. **If it is missing, add it where it belongs**: a rule or formula to `geoapps-core`, a query to `geoapps-db`'s repository module for its schema, a pipeline step to the workers' registry; never inline in the one route or step that needs it today.
+3. **If it is missing, add it where it belongs**: a rule or formula to `geoapps-core`, a query to `geoapps-db`'s repository module for its schema, a pipeline step to the step registry (`@etl`); never inline in the one route or step that needs it today.
 4. **One object, one name.** A name means one thing across the workspace (`tests/test_capabilities.py`); a deliberate exception is listed with its reason in `ALLOWED_SHARED_NAMES` in `scripts/capabilities.py`.
 
 | You are about to write… | Use instead |
@@ -80,6 +81,7 @@ Each foundation brings a rule. Breaking one runs fine on a laptop and fails with
 ### 4. Steps are registered and typed
 
 - Steps are registered with `@etl(name=..., params=SomePydanticModel)`. Parameters are validated before a job exists (gate H1), and a failed step rolls back everything it wrote.
+- A job is a `core.job` row and runs once, as a Prefect flow run of `run-step/<step>` (or in-process with `geoapps-steps run`); the row, not Prefect's pruned history, is the record.
 
 ## What enforces them
 
@@ -95,6 +97,7 @@ Tests are named after the design plan's gates, so a failing test points at the d
 | `test_f1_scoring_oracle` | A candidate directly downwind scores zero (F1) |
 | `test_l2_*` | Marks are validated against the event kind before a row exists (L2) |
 | `test_k1_idempotent_jobs` | Resubmitting a job with the same key returns the same job (K1) |
+| `test_k_job_runs_once`, `test_k_*` (API, flows) | A job starts only from queued; the API records a flow run, or a failed job when Prefect cannot take it; a failed step fails its flow run |
 | `test_openapi_contract_lists_routes` | The API's routes are in its OpenAPI schema |
 | `tests/test_capabilities.py` | `docs/api/capabilities.md` is current; no name bound to two objects |
 | `tests/test_review_guidelines.py` | Copilot's review instructions carry the current "Review guidelines" of this file |

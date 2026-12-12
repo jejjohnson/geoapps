@@ -1,12 +1,11 @@
 """Database gates: E4 (nothing unvalidated downstream), G5 (watch rules fire exactly),
-K1 (idempotent jobs), L2 (marks validated) and the SKIP LOCKED job claim."""
+K1 (idempotent jobs), L2 (marks validated) and a job running once."""
 
 from datetime import UTC, datetime, timedelta
 
 import pydantic
 import pytest
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import Session
 
 from geoapps_db import repo
 from geoapps_db.models import Alert, Detection, Label, Outbox
@@ -123,23 +122,23 @@ def test_k1_idempotent_jobs(session):
     assert j1.id == j2.id
 
 
-def test_claim_job_skip_locked(db_url):
-    engine = create_engine(db_url)
-    with Session(engine) as s:
-        repo.upsert_etl(
-            s, name="seed_demo", version="0.0.1", description="", params_schema={}, writes=[]
-        )
-        repo.enqueue_job(s, etl="seed_demo", params={"n": 1})
-        repo.enqueue_job(s, etl="seed_demo", params={"n": 2})
-        s.commit()
-    with Session(engine) as w1, Session(engine) as w2:
-        first = repo.claim_job(w1)  # holds its row lock until commit
-        second = repo.claim_job(w2)  # must skip the locked row
-        assert first is not None and second is not None
-        assert first.id != second.id
-        w1.commit()
-        w2.commit()
-    engine.dispose()
+def test_k_job_runs_once(session):
+    """A job starts only from queued, so a flow run retried by Prefect never runs it twice."""
+    repo.upsert_etl(
+        session, name="seed_demo", version="0.0.1", description="", params_schema={}, writes=[]
+    )
+    job = repo.enqueue_job(session, etl="seed_demo", params={"n": 1})
+    repo.set_job_flow_run(session, job.id, "flow-run-1")
+    started = repo.start_job(session, job.id)
+    assert started.state == "running" and started.started_at is not None
+    with pytest.raises(ValueError, match="running, not queued"):
+        repo.start_job(session, job.id)
+    with pytest.raises(LookupError):
+        repo.start_job(session, job.id + 1)
+    repo.finish_job(session, job.id, result={"ok": True})
+    session.expire_all()
+    out = repo.get_job(session, job.id)
+    assert (out["state"], out["flow_run_id"]) == ("done", "flow-run-1")
 
 
 def test_a1_migrations_round_trip(db_url):

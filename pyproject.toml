@@ -8,6 +8,7 @@ dependencies = [
     "geoapps-db",
     "geoapps-api",
     "geoapps-steps",
+    "geoapps-flows",
     "geoapps-ch4-plume[compute]",
 ]
 
@@ -35,6 +36,7 @@ geoapps-core = { workspace = true }
 geoapps-db = { workspace = true }
 geoapps-api = { workspace = true }
 geoapps-steps = { workspace = true }
+geoapps-flows = { workspace = true }
 geoapps-ch4-plume = { workspace = true }
 
 [tool.ruff]
@@ -63,6 +65,7 @@ known-first-party = [
     "geoapps_db",
     "geoapps_api",
     "geoapps_steps",
+    "geoapps_flows",
     "geoapps_ch4_plume",
 ]
 
