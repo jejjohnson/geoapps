@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, type Feature } from "../api/client";
+import { api, ApiError, type Feature } from "../../shell/api/client";
 
 type Props = {
   queue: Feature[];
@@ -17,7 +17,7 @@ function ageHours(iso: unknown): string {
   return h < 48 ? `${h.toFixed(0)} h` : `${(h / 24).toFixed(1)} d`;
 }
 
-/** App 1: the analyst's validation queue, highest priority first. A human verdict is final. */
+/** Labeller: the analyst's validation queue, highest priority first. A human verdict is final. */
 export function QueuePanel({ queue, selectedId, onSelect, onOpenSource, onChanged }: Props) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);

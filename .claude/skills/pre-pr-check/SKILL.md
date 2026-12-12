@@ -29,7 +29,7 @@ uv run pytest tests/test_capabilities.py
 ## When the API's schema changed
 
 ```bash
-uv run poe openapi        # web/openapi.json and web/src/api/schema.d.ts
+uv run poe openapi        # web/openapi.json and web/src/shell/api/schema.d.ts
 uv run poe web
 ```
 

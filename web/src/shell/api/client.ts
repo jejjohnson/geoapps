@@ -90,7 +90,7 @@ export const api = {
   stats: () => call<Stats>("GET", "/api/stats"),
   kinds: () => call<KindOut[]>("GET", "/api/kinds"),
 
-  // app 1: validation
+  // Labeller (label): the queue and verdicts
   detections: (o: { status?: string; kind?: string; source_id?: number; bbox?: BBox; limit?: number } = {}) =>
     call<FeatureCollection>("GET", `/api/detections${qs({ ...o, bbox: bboxParam(o.bbox) })}`),
   queue: (o: { kind?: string; limit?: number } = {}) => call<FeatureCollection>("GET", `/api/queue${qs(o)}`),
@@ -102,19 +102,19 @@ export const api = {
   events: (o: { status?: string; limit?: number } = {}) => call<EventOut[]>("GET", `/api/events${qs(o)}`),
   datasets: () => call<DatasetOut[]>("GET", "/api/datasets"),
 
-  // app 2: attribution
+  // Attribution (attribute): proposals and decisions
   propose: (sourceId: number, radiusM = 2000) =>
     call<Proposal[]>("POST", `/api/sources/${sourceId}/propose${qs({ radius_m: radiusM })}`),
   decide: (linkId: number, confirm: boolean, validFrom?: string) =>
     call<AttributionLink>("POST", `/api/attributions/${linkId}`, { confirm, valid_from: validFrom ?? null }),
 
-  // app 3: watchlists and alerts
+  // Watchlist (watch): watches and alerts
   watches: () => call<FeatureCollection>("GET", "/api/watches"),
   createWatch: (body: WatchIn) => call<{ id: number }>("POST", "/api/watches", body),
   alerts: () => call<AlertOut[]>("GET", "/api/alerts"),
   patchAlert: (id: number, body: AlertPatch) => call<AlertOut>("PATCH", `/api/alerts/${id}`, body),
 
-  // app 4: callable ETLs and the catalog explorer
+  // jobs (shell) and the Explorer (explore)
   etls: () => call<EtlOut[]>("GET", "/api/etl"),
   submitJob: (name: string, params: Record<string, unknown>) =>
     call<JobOut>("POST", `/api/etl/${encodeURIComponent(name)}/jobs`, { params }),

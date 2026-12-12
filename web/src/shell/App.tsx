@@ -11,11 +11,11 @@ import {
   type FeatureCollection,
   type Stats,
 } from "./api/client";
-import { AlertsPanel } from "./components/AlertsPanel";
-import { ExplorerPanel } from "./components/ExplorerPanel";
-import { JobsPanel } from "./components/JobsPanel";
-import { QueuePanel } from "./components/QueuePanel";
-import { SourcePanel } from "./components/SourcePanel";
+import { AlertsPanel } from "../apps/watch/AlertsPanel";
+import { ExplorerPanel } from "../apps/explore/ExplorerPanel";
+import { JobsPanel } from "./JobsPanel";
+import { QueuePanel } from "../apps/label/QueuePanel";
+import { SourcePanel } from "../apps/attribute/SourcePanel";
 import { BASEMAPS, type BasemapId } from "./map/basemaps";
 import { geometryBounds, MapView, STATUS_COLOR } from "./map/MapView";
 

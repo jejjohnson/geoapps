@@ -18,7 +18,7 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 | `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and the scheduled flows to come (`05`, "Jobs run on Prefect") |
 | `packages/geoapps-api` | FastAPI: the HTTP contract, one router per app in `geoapps_api.routers` (plus `shell`, `reference` and `jobs`, which every app shares), job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
 | `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
-| `web/` | The shell (MapLibre map, layers, panels) and the apps; types generated from the OpenAPI schema |
+| `web/` | `src/shell/` (the MapLibre map, tabs, the generated API client in `shell/api/`, the Jobs panel) and `src/apps/<app>/` (one folder per app, which imports the shell and never another app); types generated from the OpenAPI schema |
 | `docs/design/` | The design documents |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
@@ -233,7 +233,7 @@ The same in every repository of the stack; the plugin's reviewers hold the full 
 - A status change on a detection goes through `repo.record_verdict`, and anything downstream (alerts, events, attribution, exports, persistence counts) reads only `validated` rows.
 - History is new rows: a fact that changes over time closes its `valid` range and opens a new row; an update in place loses the as-of answer.
 - A shipped migration is never edited; a schema change is a new revision, and the models match head.
-- An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/api/schema.d.ts`).
+- An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/shell/api/schema.d.ts`).
 
 ### Known traps
 

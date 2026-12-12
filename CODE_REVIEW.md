@@ -52,7 +52,7 @@ Skip anything ruff, ty, the web build or the gate tests already enforce (formatt
 
 ### 3. API, web and documentation
 
-- An API schema change comes with regenerated `web/openapi.json` and `web/src/api/schema.d.ts` (`uv run poe openapi`), and the web build passes.
+- An API schema change comes with regenerated `web/openapi.json` and `web/src/shell/api/schema.d.ts` (`uv run poe openapi`), and the web build passes.
 - A new public name is in `docs/api/capabilities.md` (`uv run poe capabilities`).
 - A behaviour change is reflected in the design document that describes it, as a dated note or a decisions row, not a silent rewrite.
 - Maths in code and docstrings is Unicode (`eman-style-math`); prose is not hard-wrapped and has no em dashes.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type EtlOut, type JobOut } from "../api/client";
+import { api, type EtlOut, type JobOut } from "./api/client";
 
 type Props = { onChanged: (message: string) => void };
 

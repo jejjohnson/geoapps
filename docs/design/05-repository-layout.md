@@ -35,9 +35,9 @@ geoapps/
 ├── web/
 │   └── src/
 │       ├── shell/          map, layer panel, time slider, attribute table,
-│       │                   sign-in, the generated API client              today, flat
+│       │                   sign-in, the generated API client, Jobs        today, map, tabs, client, Jobs
 │       └── apps/           explore · label · lab · watch · attribute ·
-│                           research                                       today, five panels
+│                           research                                       today, four panels
 ├── deploy/                 compose for one person and for a team; eoAPI,
 │                           Keycloak, Prefect server, MLflow               today, compose.local.yml only
 └── docs/design/
@@ -136,7 +136,7 @@ Each move is one pull request, small enough to review on its own, and none chang
 2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME`, `mars.py` and the demo plumes, and a migration dropping the `ch4_plume` default (done, #29).
 3. **`geoapps-workers` becomes `geoapps-steps`** (done, #30), and `geoapps-flows` arrives with the first flows; the runner retires (done, #31).
 4. **The API splits into routers**, one per app, from the single `main.py` (done, #32).
-5. **The web splits into `shell/` and `apps/`**, moving today's five panels to their apps.
+5. **The web splits into `shell/` and `apps/`**, moving four of the five panels to their apps and keeping Jobs, which every app uses, in the shell (done, #33).
 6. **`deploy/`** gathers the compose files and adds Keycloak, eoAPI, the Prefect server and MLflow.
 
 The open issues land in the new places: the lineage schema and its bridges (#2, #3, #7) and the evaluation and release tables (#9) in `geoapps-db`; the source's discovery detection (#4), the observation fields (#5) and the persistence estimate (#6) in `geoapps-db` too, read by the kinds; the EMIT monitoring flow (#8) in `kinds/ch4-plume`, on `geoapps-flows`.

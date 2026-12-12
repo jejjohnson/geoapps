@@ -18,7 +18,7 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
 4. **Migrations (A1).** An edited revision that has shipped; a model change without a new revision; a revision whose downgrade does not undo its upgrade.
 5. **Kinds (L).** A kind's name as a branch, a default or a literal in core code, a model, a route or the web app.
 6. **Steps (H1, K1).** A step without `@etl` or a Pydantic parameter model; parameters used before validation; a step that commits part of its work before failing; a job key that is not idempotent.
-7. **Contract with the web app.** A changed route, schema or status value without regenerated `web/openapi.json` and `web/src/api/schema.d.ts`.
+7. **Contract with the web app.** A changed route, schema or status value without regenerated `web/openapi.json` and `web/src/shell/api/schema.d.ts`.
 8. **Provenance.** Imported rows without a `core.dataset` (URL, licence, checksum) or without an xref per provider record id.
 9. **Edge cases.** No rows, one row, a `None` from `session.scalar`, a detection with no flux, a source with no clear looks, times out of order.
 10. **Tests.** A tolerance or threshold without a comment saying where it comes from; a statistical assertion tuned on one seed; a database behaviour tested only with mocks.
