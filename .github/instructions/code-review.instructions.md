@@ -47,7 +47,7 @@ The same in every repository of the stack; the plugin's reviewers hold the full 
 - A status change on a detection goes through `repo.record_verdict`, and anything downstream (alerts, events, attribution, exports, persistence counts) reads only `validated` rows.
 - History is new rows: a fact that changes over time closes its `valid` range and opens a new row; an update in place loses the as-of answer.
 - A shipped migration is never edited; a schema change is a new revision, and the models match head.
-- An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/api/schema.d.ts`).
+- An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/shell/api/schema.d.ts`).
 
 ### Known traps
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, type AlertOut, type BBox } from "../api/client";
+import { api, type AlertOut, type BBox } from "../../shell/api/client";
 
 type Props = {
   alerts: AlertOut[];
@@ -10,7 +10,7 @@ type Props = {
 
 const REASONS = ["not a plume", "wrong source", "below my threshold", "already known"];
 
-/** App 3: watches over an area, and the alerts a validated plume raises on them. */
+/** Watchlist: watches over an area, and the alerts a validated plume raises on them. */
 export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection }: Props) {
   const [name, setName] = useState("");
   const [minQ, setMinQ] = useState("");

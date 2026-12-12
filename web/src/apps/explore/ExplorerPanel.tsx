@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, cogTileUrl, type BBox, type ClientConfig, type Feature, type FeatureCollection } from "../api/client";
+import { api, cogTileUrl, type BBox, type ClientConfig, type Feature, type FeatureCollection } from "../../shell/api/client";
 
 type Props = {
   config: ClientConfig | null;
@@ -9,7 +9,7 @@ type Props = {
   onFocus: (f: Feature) => void;
 };
 
-/** App 4: see what a public catalog holds here, preview a scene through titiler, decide whether to ingest. */
+/** Explorer: see what a public catalog holds here, preview a scene through titiler, decide whether to ingest. */
 export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: Props) {
   const sources = config?.sources ?? [];
   const [source, setSource] = useState("");
