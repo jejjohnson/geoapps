@@ -4,10 +4,11 @@ Persistence needs the looks that found nothing, so observations are first-class 
 """
 
 from datetime import datetime
+from typing import Any
 
 from geoalchemy2 import Geometry
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, Text
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from geoapps_db.models.base import Base, CreatedMixin, IdMixin, Timestamp, _in
@@ -34,6 +35,8 @@ class Location(IdMixin, CreatedMixin, Base):
         ARRAY(String(128)), default=list, server_default="{}"
     )
     revisit_days: Mapped[float | None] = mapped_column(Float)
+    # overrides of the chain's settings here (threshold τ, minimum plume size); None = defaults
+    params: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class LocationStatus(IdMixin, CreatedMixin, Base):
@@ -77,6 +80,10 @@ class Observation(IdMixin, CreatedMixin, Base):
     pixel_size_m: Mapped[float | None] = mapped_column(Float)
     detection_id: Mapped[int | None] = mapped_column(ForeignKey("review.detection.id"))
     run_id: Mapped[int | None] = mapped_column(ForeignKey("core.run.id"))
+    # why an unusable look was unusable (cloud, glint, too little valid area); None when usable
+    invalid_reason: Mapped[str | None] = mapped_column(Text)
+    # what the scene was like (wind u₁₀, v₁₀, albedo, …): read with the look, so kept on it
+    conditions: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class Event(IdMixin, CreatedMixin, Base):
@@ -103,3 +110,32 @@ class Event(IdMixin, CreatedMixin, Base):
     q_mean_kg_h: Mapped[float | None] = mapped_column(Float)  # rate when emitting, Q̄
     q_sigma_kg_h: Mapped[float | None] = mapped_column(Float)
     run_id: Mapped[int | None] = mapped_column(ForeignKey("core.run.id"))
+
+
+class PersistenceEstimate(IdMixin, CreatedMixin, Base):
+    """How often a source emits: π_on fitted from its valid looks in a period, by one model version.
+
+    Kept per model version so estimates from different fits stay comparable; a refit is a new row.
+    """
+
+    __tablename__ = "persistence_estimate"
+    __table_args__ = (
+        UniqueConstraint("source_id", "period_start", "period_end", "model_version_id"),
+        CheckConstraint("period_start < period_end", name="period"),
+        CheckConstraint("n_valid <= n_looks", name="looks"),
+        {"schema": "monitor"},
+    )
+
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("ref.source.id", ondelete="CASCADE"), index=True
+    )
+    period_start: Mapped[datetime] = mapped_column(Timestamp)
+    period_end: Mapped[datetime] = mapped_column(Timestamp)
+    model_version_id: Mapped[int] = mapped_column(ForeignKey("lineage.model_version.id"))
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("core.run.id"))
+    pi_on: Mapped[float] = mapped_column(Float)  # π_on, the stationary fraction of time on
+    pi_on_lo: Mapped[float | None] = mapped_column(Float)
+    pi_on_hi: Mapped[float | None] = mapped_column(Float)  # interval level in params["level"]
+    n_looks: Mapped[int] = mapped_column(Integer)
+    n_valid: Mapped[int] = mapped_column(Integer)
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")

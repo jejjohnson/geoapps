@@ -8,8 +8,15 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, persistence_posterior
-from geoapps_db.models import Detection, Event, Location, LocationStatus, Observation
-from geoapps_db.repo._util import geom
+from geoapps_db.models import (
+    Detection,
+    Event,
+    Location,
+    LocationStatus,
+    Observation,
+    PersistenceEstimate,
+)
+from geoapps_db.repo._util import geom, iso
 
 EVENT_GAP_DAYS = 30.0
 
@@ -34,6 +41,7 @@ def add_location(
     sensors: list[str] | None = None,
     revisit_days: float | None = None,
     status: str = "candidate",
+    params: dict[str, Any] | None = None,
 ) -> Location:
     loc = Location(
         name=name,
@@ -43,6 +51,7 @@ def add_location(
         facility_id=facility_id,
         sensors=sensors or [],
         revisit_days=revisit_days,
+        params=params,
     )
     session.add(loc)
     session.flush()
@@ -75,6 +84,8 @@ def add_observation(
     scene_id: str | None = None,
     detection_id: int | None = None,
     run_id: int | None = None,
+    invalid_reason: str | None = None,
+    conditions: dict[str, Any] | None = None,
 ) -> Observation:
     ob = Observation(
         location_id=location_id,
@@ -86,6 +97,8 @@ def add_observation(
         scene_id=scene_id,
         detection_id=detection_id,
         run_id=run_id,
+        invalid_reason=invalid_reason,
+        conditions=conditions,
     )
     session.add(ob)
     session.flush()
@@ -226,4 +239,64 @@ def list_events(
         stmt = stmt.where(Event.status == status)
     return [
         {**event_dict(e), "source_id": e.source_id, "kind": e.kind} for e in session.scalars(stmt)
+    ]
+
+
+# ── persistence fits (monitor.persistence_estimate) ───────────────────────────
+def add_persistence_estimate(
+    session: Session,
+    *,
+    source_id: int,
+    period_start: datetime,
+    period_end: datetime,
+    model_version_id: int,
+    pi_on: float,
+    n_looks: int,
+    n_valid: int,
+    pi_on_lo: float | None = None,
+    pi_on_hi: float | None = None,
+    run_id: int | None = None,
+    params: dict[str, Any] | None = None,
+) -> PersistenceEstimate:
+    """Store one fit of π_on; a second fit of the same source, period and model version is refused."""
+    estimate = PersistenceEstimate(
+        source_id=source_id,
+        period_start=period_start,
+        period_end=period_end,
+        model_version_id=model_version_id,
+        run_id=run_id,
+        pi_on=pi_on,
+        pi_on_lo=pi_on_lo,
+        pi_on_hi=pi_on_hi,
+        n_looks=n_looks,
+        n_valid=n_valid,
+        params=params or {},
+    )
+    session.add(estimate)
+    session.flush()
+    return estimate
+
+
+def persistence_estimates(session: Session, source_id: int) -> list[dict[str, Any]]:
+    """Every stored fit for a source, newest period first."""
+    rows = session.scalars(
+        select(PersistenceEstimate)
+        .where(PersistenceEstimate.source_id == source_id)
+        .order_by(PersistenceEstimate.period_end.desc(), PersistenceEstimate.id.desc())
+    )
+    return [
+        {
+            "id": e.id,
+            "period_start": iso(e.period_start),
+            "period_end": iso(e.period_end),
+            "model_version_id": e.model_version_id,
+            "run_id": e.run_id,
+            "pi_on": e.pi_on,
+            "pi_on_lo": e.pi_on_lo,
+            "pi_on_hi": e.pi_on_hi,
+            "n_looks": e.n_looks,
+            "n_valid": e.n_valid,
+            "params": e.params,
+        }
+        for e in rows
     ]

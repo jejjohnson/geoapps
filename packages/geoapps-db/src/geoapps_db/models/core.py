@@ -30,6 +30,11 @@ class Run(IdMixin, CreatedMixin, Base):
     stream: Mapped[str] = mapped_column(String(128), default="nrt", server_default="nrt")
     etl: Mapped[str | None] = mapped_column(String(128))
     versions: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # the run that spawned this one (a daily flow's run per scene), and the chain it executed
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("core.run.id", ondelete="RESTRICT"), index=True
+    )
+    recipe_id: Mapped[int | None] = mapped_column(ForeignKey("lineage.recipe.id"), index=True)
 
 
 class Etl(Base):

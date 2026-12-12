@@ -14,7 +14,7 @@ NAMING = {
     "pk": "pk_%(table_name)s",
 }
 
-SCHEMAS = ("core", "ref", "review", "attribution", "monitor", "notify")
+SCHEMAS = ("core", "ref", "review", "attribution", "monitor", "notify", "lineage")
 
 Timestamp = DateTime(timezone=True)
 

@@ -73,6 +73,7 @@ Three distinctions carry most of the design:
 | `attribution` | source → facility links, assets, orgs, roles | app 2, importers | 2 |
 | `monitor` | locations, their status history, observations, events | monitoring pipelines | 3, 4 |
 | `notify` | watches, alerts, outbox, feedback | app 3 | 3 |
+| `lineage` | recipes, snapshots, products, run inputs and outputs, model versions and their tags | monitoring flows, training | all (through a detection's run) |
 
 `catalog` (pgSTAC) joins later; until then a detection carries its scene id as text.
 
@@ -152,7 +153,7 @@ A source found by a detection is watched *because* of that detection, so countin
 
 ### core
 
-- `run`: id, stream, etl, versions, created_at
+- `run`: id, stream, etl, versions, parent_id (the run that spawned it), recipe_id (the chain it executed), created_at
 - `etl`: name, version, description, params_schema, writes
 - `job`: id, etl, params, state, key, submitted_by, run_id, result, error, timestamps
 - `dataset`: id, name, url, licence, attribution, sha256, n_records, fetched_at, run_id
@@ -161,7 +162,7 @@ A source found by a detection is watched *because* of that detection, so countin
 ### ref
 
 - `sensor`: id, name, platform, agency, sensor_type, gsd_m, revisit_days, overpass_local_time, n_bands, detection_limits (nominal, per kind)
-- `source`: id, name, event_kind, source_type, sector, country, point, status, first_seen, last_seen, attrs
+- `source`: id, name, event_kind, source_type, sector, country, point, status, first_seen, last_seen, attrs, discovery_detection_id (null for imported sources)
 - `facility`: id, name, facility_type, sector, country, geometry, status, valid, attrs
 - `xref`: entity, entity_id, provider, record_id, match_score; unique per (provider, entity, record_id)
 
@@ -185,10 +186,22 @@ A source found by a detection is watched *because* of that detection, so countin
 
 ### monitor
 
-- `location`: id, name, area, status, source_id, facility_id, sensors, revisit_days
+- `location`: id, name, area, status, source_id, facility_id, sensors, revisit_days, params (the chain's overrides here, such as τ and the minimum plume size; null for the defaults)
 - `location_status`: location_id, status, at, by, reason (one row per transition)
-- `observation`: id, location_id, sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id
+- `observation`: id, location_id, sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
 - `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, q_mean_kg_h, q_sigma_kg_h, run_id
+- `persistence_estimate`: source_id, period_start, period_end, model_version_id, run_id, pi_on with pi_on_lo and pi_on_hi (level in params), n_looks, n_valid, params; one per source, period and model version. It sits in `monitor` beside the looks it is fitted from, not in the planned `analysis` schema (§11), which holds totals
+
+### lineage
+
+- `recipe`: id, content_hash (h_chain = SHA-256(h_pre ‖ h_model ‖ h_post ‖ h(κ)), computed by the caller; unique), definition, params, model_version_id
+- `model_version`: id, kind, registry_hash (unique)
+- `model_tag`: kind, name, model_version_id, valid, set_by; one binding per name at a time (exclusion constraint), and moving a tag closes the old row, so promotion keeps its history
+- `snapshot`: repo, snapshot_id (unique together), run_id: the data version a run pinned
+- `product`: href (`repo#group`, unique), stac_item_id
+- `run_io`: run_id, product_id, role (input, output)
+
+From a detection, `repo.detection_lineage` gives its run, recipe hash, model hash and the snapshots pinned by its run or the runs above it (gate S3).
 
 ### notify
 
@@ -308,10 +321,11 @@ Already here, in another form:
 | optimistic locking (`lock_version`) on labels | labels are append-only; a verdict locks its detection (`with_for_update`) and refuses one that is no longer `predicted` |
 | `ops.watch_area`, `obs.overpass` | `monitor.location`, `monitor.observation` (with `valid_fraction` and `detection_id`) |
 | datasets and provider records | `core.dataset`, `core.assertion`, `ref.xref` |
-| recipes, runs, products, model versions | the lineage module, geoapps#2 onwards; evaluations and releases, geoapps#9 |
+| recipes, runs, products, model versions | the `lineage` schema (geoapps#2, #3); evaluations and releases, geoapps#9 |
+| the discovery plume of a source | `ref.source.discovery_detection_id` (geoapps#4) |
+| watch-area overrides, an overpass's invalid reason and wind | `monitor.location.params`, `monitor.observation.invalid_reason` and `conditions` (geoapps#5) |
+| `obs.persistence_estimate` | `monitor.persistence_estimate` (geoapps#6) |
 
 Planned, not yet in the schema:
 
-- **The discovery detection of a source.** `ref.source.discovery_detection_id`, the validated detection that founded the source, null for sources imported with no founding look. Persistence (§7) conditions on it.
-- **Why a look was not valid.** `monitor.observation.invalid_reason` (cloud, outside swath, saturated, …) beside `valid_fraction`, so a cloudy look is recorded as no information, not as a clear zero, and the conditions that set detectability can be added later.
 - **The notification state machine** (§10). States `draft → ready → sent → acknowledged | responded | no_response → closed`; the allowed moves are rows of a transition table, and a trigger refuses any other move and writes one event row per move with who made it and why, so changing the process is an insert, not a deploy.

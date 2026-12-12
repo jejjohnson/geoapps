@@ -12,8 +12,17 @@ from geoapps_db.repo._util import iso
 
 
 # ── runs ────────────────────────────────────────────────────────────────────
-def start_run(session: Session, etl: str, versions: dict[str, Any], stream: str = "nrt") -> Run:
-    run = Run(etl=etl, versions=versions, stream=stream)
+def start_run(
+    session: Session,
+    etl: str,
+    versions: dict[str, Any],
+    stream: str = "nrt",
+    *,
+    parent_id: int | None = None,
+    recipe_id: int | None = None,
+) -> Run:
+    """A run of ``etl``; ``parent_id`` names the run that spawned it, ``recipe_id`` the chain it executes."""
+    run = Run(etl=etl, versions=versions, stream=stream, parent_id=parent_id, recipe_id=recipe_id)
     session.add(run)
     session.flush()
     return run

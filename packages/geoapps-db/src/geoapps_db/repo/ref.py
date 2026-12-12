@@ -66,10 +66,12 @@ def add_source(
     sector: str | None = None,
     country: str | None = None,
     status: str = "active",
+    discovery_detection_id: int | None = None,
     **attrs: Any,
 ) -> Source:
     src = Source(
         name=name,
+        discovery_detection_id=discovery_detection_id,
         source_type=source_type,
         event_kind=event_kind,
         sector=sector,
