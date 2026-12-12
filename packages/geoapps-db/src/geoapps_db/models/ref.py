@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     Float,
+    ForeignKey,
     Index,
     Integer,
     String,
@@ -70,6 +71,11 @@ class Source(IdMixin, CreatedMixin, Base):
     first_seen: Mapped[datetime | None] = mapped_column(Timestamp)
     last_seen: Mapped[datetime | None] = mapped_column(Timestamp)
     attrs: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    # the detection that revealed the source; None for sources imported from a registry.
+    # review.detection points back at ref.source, so the key is added after both tables
+    discovery_detection_id: Mapped[int | None] = mapped_column(
+        ForeignKey("review.detection.id", use_alter=True)
+    )
 
 
 class Facility(IdMixin, CreatedMixin, ValidMixin, Base):
