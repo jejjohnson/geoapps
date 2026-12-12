@@ -47,8 +47,8 @@ def client(monkeypatch, tmp_path):
 
 def test_full_loop(client):
     from geoapps_db import session_scope
-    from geoapps_workers import runner
-    from geoapps_workers.registry import sync_registry
+    from geoapps_steps import runner
+    from geoapps_steps.registry import sync_registry
 
     with session_scope() as s:
         sync_registry(s)
@@ -169,8 +169,8 @@ def test_mars_import_through_the_api(client):
     from pathlib import Path
 
     from geoapps_db import session_scope
-    from geoapps_workers import runner
-    from geoapps_workers.registry import sync_registry
+    from geoapps_steps import runner
+    from geoapps_steps.registry import sync_registry
 
     with session_scope() as s:
         sync_registry(s)

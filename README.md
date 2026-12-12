@@ -128,7 +128,7 @@ packages/
   geoapps-db        the only code that writes to Postgres: models and repository functions,
                     one module per schema (core, ref, review, attribution, monitor, notify),
                     and the Alembic migrations
-  geoapps-workers   registered steps (ETLs) with typed parameters, and a Postgres job queue
+  geoapps-steps     registered steps (ETLs) with typed parameters, and a Postgres job queue
                     (FOR UPDATE SKIP LOCKED) that workers drain
   geoapps-api       FastAPI: queue, verdicts, sources, events, attribution, watches, alerts,
                     feedback, datasets, jobs, catalog search
@@ -175,9 +175,9 @@ cp geoapps.toml.example geoapps.toml
 export GEOAPPS_DATABASE_URL=postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps
 
 uv run geoapps-db upgrade                                             # create schemas and tables
-uv run geoapps-worker sync                                            # register the steps
-uv run geoapps-worker submit import_detections '{"source": "my.geojson", "kind": "ch4_plume"}'
-uv run geoapps-worker run &                                           # drain the queue
+uv run geoapps-steps sync                                             # register the steps
+uv run geoapps-steps submit import_detections '{"source": "my.geojson", "kind": "ch4_plume"}'
+uv run geoapps-steps run &                                            # drain the queue
 uv run geoapps-api &                                                  # http://localhost:8000/api/docs
 
 cd web && npm install && npm run dev                                  # http://localhost:5173

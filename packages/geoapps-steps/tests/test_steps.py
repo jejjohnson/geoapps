@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 
 from geoapps_core import EventKind, register_kind
 from geoapps_db.testing import reset_database
-from geoapps_workers import runner
-from geoapps_workers.registry import REGISTRY
+from geoapps_steps import runner
+from geoapps_steps.registry import REGISTRY
 
 URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
 
@@ -65,7 +65,7 @@ def db(monkeypatch):
 
 def test_import_through_queue(db, tmp_path):
     from geoapps_db import repo, session_scope
-    from geoapps_workers.cli import main
+    from geoapps_steps.cli import main
 
     good = {
         "type": "Feature",
@@ -92,7 +92,7 @@ def test_import_through_queue(db, tmp_path):
 
 def test_failed_step_rolls_back(db):
     from geoapps_db import repo, session_scope
-    from geoapps_workers.cli import main
+    from geoapps_steps.cli import main
 
     params = {"source": "/nonexistent.geojson", "kind": BLOB.name}
     main(["submit", "import_detections", json.dumps(params)])

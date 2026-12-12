@@ -81,8 +81,8 @@ Open http://localhost:5173, go to **Jobs** and submit `import_mars_plumes`; add 
 Without Docker, after the README's setup:
 
 ```bash
-uv run geoapps-worker submit import_mars_plumes '{"limit": 500}'
-uv run geoapps-worker run
+uv run geoapps-steps submit import_mars_plumes '{"limit": 500}'
+uv run geoapps-steps run
 ```
 
 ## 5. Your own plumes
@@ -102,6 +102,6 @@ uv run geoapps-worker run
 
 ## 7. Tests specific to plumes
 
-- The MARS importer is tested against `packages/geoapps-workers/tests/data/mars_fixture.csv`, which follows the published columns; its rows are invented (sources `TST…`, country "Testland").
+- The MARS importer is tested against `kinds/ch4-plume/tests/data/mars_fixture.csv`, which follows the published columns; its rows are invented (sources `TST…`, country "Testland").
 - GeoJSON outline tests cover a plain polygon, an outline inside a GeometryCollection, an outline without lat/lon, and a self-intersecting outline repaired into two polygons.
 - Gate F1 is checked with plume wind: with the wind blowing east, a facility directly downwind scores zero.

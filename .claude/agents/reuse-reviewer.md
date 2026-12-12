@@ -25,7 +25,7 @@ The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit r
    - a queue priority or alert window → `geoapps_core.priority`;
    - a status transition → `geoapps_core.status_after` and `repo.record_verdict`;
    - a new event kind defined inline, or a kind's marks validated by hand → `geoapps_core.kinds` (`register_kind`, the kind's marks model);
-   - a loader script, or a step registered by hand → `@etl` and the registry in `geoapps_workers.registry`;
+   - a loader script, or a step registered by hand → `@etl` and the registry in `geoapps_steps.registry`;
    - provenance written by hand → `core.dataset` and the xref helpers in `geoapps_db.repo`;
    - a public name that duplicates another public name for a different object (`tests/test_capabilities.py` will fail on it).
 

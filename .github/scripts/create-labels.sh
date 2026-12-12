@@ -52,7 +52,7 @@ create "research:experiment" "bfe5bf" "Research that settles a question by exper
 echo "Creating area:* labels (the workspace's packages and the web app)..."
 create "area:core"        "c2e0c6" "geoapps-core: rules with no I/O"
 create "area:db"          "0e8a16" "geoapps-db: models, repository, migrations"
-create "area:steps"       "fbca04" "Registered steps (geoapps-workers, later geoapps-steps)"
+create "area:steps"       "fbca04" "Registered steps (geoapps-steps)"
 create "area:flows"       "fef2c0" "geoapps-flows: Prefect flows and deployments"
 create "area:api"         "1d76db" "geoapps-api: the HTTP contract"
 create "area:web"         "5319e7" "The shell and the apps"

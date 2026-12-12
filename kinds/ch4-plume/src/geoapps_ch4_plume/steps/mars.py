@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field
 
 from geoapps_ch4_plume.kind import CH4_PLUME
 from geoapps_db import repo
-from geoapps_workers.registry import StepContext, etl
+from geoapps_steps.registry import StepContext, etl
 
 PROVIDER = "unep-mars"
 # the GeoJSON download carries each plume's outline; the CSV has only the source point

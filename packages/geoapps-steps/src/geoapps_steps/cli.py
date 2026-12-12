@@ -1,10 +1,10 @@
-"""``geoapps-worker`` command line.
+"""``geoapps-steps`` command line.
 
-geoapps-worker run                          # poll the job queue forever
-geoapps-worker sync                         # mirror registered steps into core.etl
-geoapps-worker submit seed_demo '{"n": 20}' # queue a job
-geoapps-worker once                         # run one queued job, if any
-geoapps-worker list                         # show registered steps
+geoapps-steps run                          # poll the job queue forever
+geoapps-steps sync                         # mirror registered steps into core.etl
+geoapps-steps submit seed_demo '{"n": 20}' # queue a job
+geoapps-steps once                         # run one queued job, if any
+geoapps-steps list                         # show registered steps
 """
 
 import argparse
@@ -12,13 +12,13 @@ import json
 import logging
 
 from geoapps_db import repo, session_scope
-from geoapps_workers import runner  # registers every step
-from geoapps_workers.registry import REGISTRY, sync_registry
+from geoapps_steps import runner  # registers every step
+from geoapps_steps.registry import REGISTRY, sync_registry
 
 
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-    parser = argparse.ArgumentParser(prog="geoapps-worker")
+    parser = argparse.ArgumentParser(prog="geoapps-steps")
     sub = parser.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--poll", type=float, default=2.0)

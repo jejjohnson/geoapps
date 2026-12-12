@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from geoapps_ch4_plume.kind import CH4_PLUME
 from geoapps_db import repo
-from geoapps_workers.registry import StepContext, etl
+from geoapps_steps.registry import StepContext, etl
 
 PERMIAN_PADS = [  # (name, lon, lat), synthetic
     ("Demo pad A", -103.62, 31.94),

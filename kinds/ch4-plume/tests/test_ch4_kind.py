@@ -35,8 +35,8 @@ def test_kind_names_its_limit_mark():
 
 def test_found_through_its_entry_points():
     """The core and the workers find the kind and its steps without importing it by name."""
-    from geoapps_workers.registry import REGISTRY
-    from geoapps_workers.runner import run_once  # noqa: F401  (loads every kind's steps)
+    from geoapps_steps.registry import REGISTRY
+    from geoapps_steps.runner import run_once  # noqa: F401  (loads every kind's steps)
 
     assert get_kind("ch4_plume") is CH4_PLUME
     assert CH4_PLUME in kinds()
