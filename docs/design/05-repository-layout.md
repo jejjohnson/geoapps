@@ -25,7 +25,7 @@ geoapps/
 │   │                       monitor, reanalyse, backfill, and one flow per
 │   │                       user-run step                                   today, the user-run flow
 │   ├── geoapps-api/        FastAPI: one router per app, sign-in through
-│   │                       Keycloak, job submission to Prefect            today, one module
+│   │                       Keycloak, job submission to Prefect            today, without sign-in
 │   └── geoapps-client/     the notebook client: search, open, push
 │                           scratch layers                                 new
 ├── kinds/
@@ -135,7 +135,7 @@ Each move is one pull request, small enough to review on its own, and none chang
 1. **This page**, with the README and the design plan brought in line (done, #11).
 2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME`, `mars.py` and the demo plumes, and a migration dropping the `ch4_plume` default (done, #29).
 3. **`geoapps-workers` becomes `geoapps-steps`** (done, #30), and `geoapps-flows` arrives with the first flows; the runner retires (done, #31).
-4. **The API splits into routers**, one per app, from today's single `main.py`.
+4. **The API splits into routers**, one per app, from the single `main.py` (done).
 5. **The web splits into `shell/` and `apps/`**, moving today's five panels to their apps.
 6. **`deploy/`** gathers the compose files and adds Keycloak, eoAPI, the Prefect server and MLflow.
 
