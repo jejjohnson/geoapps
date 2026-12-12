@@ -2,6 +2,8 @@
 
 Oct 8, 2026 · @J. Emmanuel Johnson
 
+> **Updated 12 Dec 2026.** Three decisions since this plan was written live in [the repository layout](05-repository-layout.md): geoapps has **six apps**, one per phase of the methane campaign, in place of the four numbered here; **Prefect runs every job**, in place of the Postgres job table recommended in workstream K; and **each event kind is a package** under `kinds/`. The numbers below are kept where they record how a decision was reached. App 1 is now the Labeller, app 2 Attribution and app 3 the Watchlist; app 4 splits into the Explorer, the Model lab and Research ([the translation](05-repository-layout.md#six-apps)).
+
 ## Summary
 
 Build four apps as four views over one data platform: one PostgreSQL database, one data-access package, one FastAPI backend and one frontend shell. GeoStack stays the compute core and never imports app code; the apps call it only through batch jobs, never inside a request.
@@ -527,6 +529,8 @@ GeoLibre is the reference for look and layer handling: React, TypeScript and Map
 3. **Linked views for the catalog.** App 4's detection table, histograms and map cross-filter each other, the Mosaic pattern behind Apple's Embedding Atlas.
 4. **The reply form needs no account.** Recipients of app 3 answer through a signed, single-use link, because a login wall is one more reason not to reply.
 
+The apps under `apps/` are six since 12 Dec 2026 (`explore`, `label`, `lab`, `watch`, `attribute`, `research`); see [the layout](05-repository-layout.md#six-apps).
+
 Recommended: an own shell that copies GeoLibre's patterns, because the apps need sign-in, multi-user writes and workflow panels that a local-first GeoLibre does not have. Alternative: build each app as a GeoLibre plugin that calls the API; that gives the GeoLibre look for free but ties every release to its plugin interface and its no-server model.
 
 ## Workstream E: app 1 gives a person the final say on every predicted plume
@@ -767,6 +771,8 @@ reanalysis = Pipeline(core + [coverage, persistence, rematch_labels],   # the wh
 
 Recommended: start with the Postgres job table and one small scheduler process that enqueues discovery polls and site overpasses, then adopt Dagster when reanalysis arrives, since partitioned runs and backfills are what it is built for. Alternative: Prefect from the start, if most pipelines end up event-driven rather than scheduled.
 
+Superseded on 12 Dec 2026: Prefect runs every job, scheduled or launched from an app, and `geoapps-pipelines` is `geoapps-flows` ([why](05-repository-layout.md#jobs-run-on-prefect)).
+
 ## Workstream L: every phenomenon is an event kind on a shared core
 
 The core stores scenes, detections, events, coverage, entities, labels and runs without knowing what they measure; each phenomenon plugs in as an `EventKind` naming its operators, geometry, marks, linking rule, entities and policies.
@@ -802,6 +808,8 @@ class EventKind:                                 # proposed (L)
 3. **Entities are a typed graph.** Facility, vessel, basin and admin region are node types with the time-bounded links of workstream A.
 4. **Publication is part of the kind.** Licence limits, such as commercial imagery that may not be redistributed, and any embargo are declared per kind, not improvised.
 5. **Adapt the plume pipeline per kind.** The pipeline is designed end to end with plumes, then each kind changes only the steps it must; most steps are shared.
+
+Since 12 Dec 2026 each kind is a package under `kinds/`, found through entry points, so its steps and their GeoStack dependencies stay out of the core and the API ([how](05-repository-layout.md#event-kinds-are-packages)).
 
 The full pipeline, step by step, and what each kind changes: End-to-end pipeline
 

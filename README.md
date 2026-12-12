@@ -67,18 +67,22 @@ Four rules keep the numbers honest, whatever the kind:
 - **Totals are lower bounds on what was observable.** They count what was above the detection limit, at places and times that were seen; each one reports its threshold and its coverage.
 - **Estimates at different scales are compared, not added.** A total built up from fine-scale sources and a regional total from a coarse product answer different questions; each estimate names its level.
 
-Estimates are precomputed by jobs, stored with the versions that produced them, and read by apps 3 and 4: a watch can fire when persistence crosses a threshold, and app 4 compares totals against reported figures.
+Estimates are precomputed by jobs, stored with the versions that produced them, and read by the Watchlist and Research apps: a watch can fire when persistence crosses a threshold, and Research compares totals against reported figures.
 
 **Reanalysis is not the same thing.** Analysis computes estimates from what is in the database; reanalysis reruns the archive under a new version tuple (a new model, a new wind product, a new label set) and writes new detections, events and estimates beside the old ones, so the change is something you can compare. It is one of the three scheduled pipeline families: discovery finds new events, monitoring revisits known places and records every look, and reanalysis or backfill recomputes the past.
 
-## Four apps on one platform
+## Six apps on one platform
 
-| App | What it is for |
-|---|---|
-| 1. Labeling and validation | A person has the final say on every predicted detection. Nothing unvalidated goes downstream. |
-| 2. Attribution | A validated detection reaches the entities behind it, each link valid over a time window. |
-| 3. Watchlists and alerts | Watch an area, a site or a kind of event; validated detections raise alerts; dismissals become labels. |
-| 4. Analysis and research | Every layer, what-if reruns in a sandbox, model comparison and promotion, a catalog explorer and a notebook client. |
+One app per phase of the [methane campaign](https://jejjohnson.github.io/geoknowledge/campaign-methane), all views over one database:
+
+| App | Phase | What it is for |
+|---|---|---|
+| Explorer | Explore | Browse scenes, enhancement maps and candidates; preview a public catalog and ingest it if it is worth it. Built without an API, it is also the public viewer. |
+| Labeller | Reference | A person has the final say on every predicted detection. Nothing unvalidated goes downstream. |
+| Model lab | Learn | Compare detector versions on frozen label sets, map their errors, and promote one. |
+| Watchlist | Monitor | Watch an area, a site or a kind of event; validated detections raise alerts; dismissals become labels. |
+| Attribution | Attribute | A validated detection reaches the entities behind it, each link valid over a time window. |
+| Research | Analyse | Every layer, what-if reruns in a sandbox, totals and reports, and a notebook client. |
 
 geoapps is an app, not a dataset. Each instance brings its own data, public or private, its own storage and its own compute. One person on a laptop and a small team run the same code with different configuration, with PostgreSQL in both cases.
 
@@ -101,17 +105,21 @@ Methane plumes are the kind implemented first and the running example in the des
 | [Floods](docs/design/walkthroughs/03-floods.md) | flood extent per pass | overlap within a basin | basin, admin region |
 | [Heavy rain](docs/design/walkthroughs/04-heavy-rain.md) | footprint per time step | contiguous in space and time | basin, admin region |
 | [Tropical cyclones](docs/design/walkthroughs/05-tropical-cyclones.md) | centre + wind radii | the system's tracker | landfall regions |
- Other kinds plug in through `geoapps_core.kinds.register_kind` with their own steps; sensitive kinds, such as conflict events, are out of scope.
+
+Each kind is a package under `kinds/`, with its own steps ([layout](docs/design/05-repository-layout.md#event-kinds-are-packages)); sensitive kinds, such as conflict events, are out of scope.
 
 ## Design
 
-- [`01-design-plan.md`](docs/design/01-design-plan.md): the four apps, ownership rules, a running example in eight stages, data placement, the stack, and workstreams A to M with their gates.
+- [`01-design-plan.md`](docs/design/01-design-plan.md): the apps (numbered 1 to 4 there; [05](docs/design/05-repository-layout.md#six-apps) translates them), ownership rules, a running example in eight stages, data placement, the stack, and workstreams A to M with their gates.
 - [`02-end-to-end-pipeline.md`](docs/design/02-end-to-end-pipeline.md): one event from scene to alert in 14 steps, and how the other kinds fit the same pipeline.
 - [`03-data-model.md`](docs/design/03-data-model.md): datasets, detections, sources, events, facilities, assets and orgs, with validity ranges, provenance and the constraints the database enforces.
 - [`04-running-example-methane.md`](docs/design/04-running-example-methane.md): the methane plume kind, the public Eye on Methane import, and how to try it.
 - [`walkthroughs/`](docs/design/walkthroughs/README.md): the same path, scene to alert, for other trace gases, oil spills, floods, heavy rain and tropical cyclones, with what each kind plugs in and what geoapps still lacks for it.
+- [`05-repository-layout.md`](docs/design/05-repository-layout.md): how the repository is laid out (packages by who writes, apps and event kinds as plug-ins, Prefect for every job, borrowed services under `deploy/`) and the moves that get it there.
 
 ## What is here
+
+Today's layout; [the layout page](docs/design/05-repository-layout.md) says where it is going and in which order.
 
 ```
 packages/
