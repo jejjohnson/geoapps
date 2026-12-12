@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 from pydantic import BaseModel, Field
 
+from geoapps_ch4_plume.kind import CH4_PLUME
 from geoapps_db import repo
 from geoapps_workers.registry import StepContext, etl
 
@@ -62,7 +63,15 @@ def seed_demo(p: SeedParams, ctx: StepContext) -> dict:
     rng = np.random.default_rng(p.seed)
     now = datetime.now(UTC)
     source_ids = [
-        repo.add_source(ctx.session, name, lon, lat, source_type="well_pad", synthetic=True).id
+        repo.add_source(
+            ctx.session,
+            name,
+            lon,
+            lat,
+            event_kind=CH4_PLUME.name,
+            source_type="well_pad",
+            synthetic=True,
+        ).id
         for name, lon, lat in PERMIAN_PADS
     ]
     for i in range(p.n):
@@ -70,7 +79,7 @@ def seed_demo(p: SeedParams, ctx: StepContext) -> dict:
         q = float(rng.lognormal(mean=math.log(600), sigma=0.8))
         repo.add_detection(
             ctx.session,
-            kind="ch4_plume",
+            kind=CH4_PLUME.name,
             geometry=plume_polygon(
                 lon, lat, float(rng.uniform(0, 360)), float(rng.uniform(400, 1500))
             ),

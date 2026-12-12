@@ -20,7 +20,7 @@ geoapps/
 │   ├── geoapps-db/         the only writer: models, repository functions,
 │   │                       migrations, the lineage schema and its bridges  today
 │   ├── geoapps-steps/      the step registry and the kind-agnostic steps
-│   │                       (import_detections, seed_demo)                  today, as geoapps-workers
+│   │                       (import_detections)                             today, as geoapps-workers
 │   ├── geoapps-flows/      Prefect flows and deployments: discover,
 │   │                       monitor, reanalyse, backfill, and one flow per
 │   │                       user-run step                                   new
@@ -31,7 +31,7 @@ geoapps/
 ├── kinds/
 │   └── ch4-plume/          the methane plume kind: its marks, link rule
 │                           and entities, the Eye on Methane import, the
-│                           EMIT monitoring flow (radtrax, plumax)          new, moved out of core and workers
+│                           EMIT monitoring flow (radtrax, plumax)          today, without the EMIT flow
 ├── web/
 │   └── src/
 │       ├── shell/          map, layer panel, time slider, attribute table,
@@ -74,7 +74,7 @@ Each app owns a folder under `web/src/apps/` and a router module under `geoapps_
 
 ## Event kinds are packages
 
-An event kind is everything particular to one phenomenon: its geometry and marks, how its detections chain into events, the entities it may be attributed to, its priority and publication rules, and the steps that find and measure it. Today the methane plume sits in three places: `CH4_PLUME` is registered inside `geoapps_core.kinds`, the database defaults `event_kind` to `ch4_plume`, and the Eye on Methane importer is one of the workers' steps. Rule 15 of the design plan says core code never branches on a kind's name; a default in a column is the same thing in another form.
+An event kind is everything particular to one phenomenon: its geometry and marks, how its detections chain into events, the entities it may be attributed to, its priority and publication rules, and the steps that find and measure it. Until the second move below, the methane plume sat in three places: `CH4_PLUME` was registered inside `geoapps_core.kinds`, the database defaulted `event_kind` to `ch4_plume`, and the Eye on Methane importer was one of the workers' steps. Rule 15 of the design plan says core code never branches on a kind's name; a default in a column is the same thing in another form.
 
 Each kind becomes a package under `kinds/`, discovered through two entry-point groups, so that nothing imports it by name:
 
@@ -91,6 +91,7 @@ kinds/ch4-plume/
 └── src/geoapps_ch4_plume/
     ├── kind.py             CH4_PLUME, PlumeMarks           from geoapps_core.kinds
     ├── steps/
+    │   ├── demo.py         seed_demo                       from geoapps_workers.steps
     │   ├── mars.py         import_mars_plumes              from geoapps_workers.steps
     │   └── emit.py         the EMIT monitoring steps        #8
     └── flows.py            the daily EMIT flow and the weekly persistence fit   #8
@@ -131,8 +132,8 @@ The single-user profile switches sign-in off (workstream M1) and may leave MLflo
 
 Each move is one pull request, small enough to review on its own, and none changes what the apps do.
 
-1. **This page**, with the README and the design plan brought in line.
-2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME` and `mars.py`, and a migration dropping the `ch4_plume` defaults.
+1. **This page**, with the README and the design plan brought in line (done, #11).
+2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME`, `mars.py` and the demo plumes, and a migration dropping the `ch4_plume` default (done, #29).
 3. **`geoapps-workers` becomes `geoapps-steps`**, and `geoapps-flows` arrives with the first flows; the runner retires.
 4. **The API splits into routers**, one per app, from today's single `main.py`.
 5. **The web splits into `shell/` and `apps/`**, moving today's five panels to their apps.

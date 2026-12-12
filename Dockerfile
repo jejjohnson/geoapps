@@ -10,9 +10,11 @@ COPY packages/geoapps-core/pyproject.toml packages/geoapps-core/
 COPY packages/geoapps-db/pyproject.toml packages/geoapps-db/
 COPY packages/geoapps-api/pyproject.toml packages/geoapps-api/
 COPY packages/geoapps-workers/pyproject.toml packages/geoapps-workers/
+COPY kinds/ch4-plume/pyproject.toml kinds/ch4-plume/
 RUN uv sync --frozen --no-dev --no-install-workspace
 
 COPY packages ./packages
+COPY kinds ./kinds
 RUN uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"

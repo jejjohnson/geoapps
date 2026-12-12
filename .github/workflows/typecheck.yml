@@ -19,4 +19,4 @@ jobs:
       - name: Install the workspace and ty
         run: uv sync --frozen
       - name: Run ty check
-        run: uv run --frozen ty check packages/*/src scripts
+        run: uv run --frozen ty check packages/*/src kinds/*/src scripts

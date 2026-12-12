@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from geoapps_core import CH4_PLUME, bounds, chain_by_gap, inverse_variance_mean, wind_to_deg
+from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, wind_to_deg
 
 
 def test_gap_rule_splits_events():
@@ -48,14 +48,6 @@ def test_wind_to_deg():
     assert wind_to_deg(-1, 0) == pytest.approx(270)
 
 
-def test_unquantified_plume_and_point_geometry_allowed():
-    marks = CH4_PLUME.validate_marks({"p": 0.9})
-    assert marks == {"p": 0.9, "viability": 1.0}
-    assert CH4_PLUME.accepts_geometry("Point")
-    assert CH4_PLUME.accepts_geometry("MultiPolygon")
-    assert not CH4_PLUME.accepts_geometry("LineString")
-
-
 def test_attribution_scale_follows_pixel_size():
     from geoapps_core import attribution_scale
 
@@ -64,8 +56,3 @@ def test_attribution_scale_follows_pixel_size():
     assert attribution_scale(30.0) == (500.0, 2000.0)
     ell, radius = attribution_scale(5500.0)
     assert (ell, radius) == (11_000.0, 33_000.0)
-
-
-def test_kind_names_its_limit_mark():
-    assert CH4_PLUME.limit_mark == "q_kg_h"
-    assert CH4_PLUME.limit_mark in CH4_PLUME.marks.model_fields

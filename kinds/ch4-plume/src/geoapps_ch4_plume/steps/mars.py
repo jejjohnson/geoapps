@@ -42,6 +42,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, Field
 
+from geoapps_ch4_plume.kind import CH4_PLUME
 from geoapps_db import repo
 from geoapps_workers.registry import StepContext, etl
 
@@ -354,6 +355,7 @@ def import_mars_plumes(p: MarsParams, ctx: StepContext) -> dict:
                         record_id=row["source_name"],
                         lon=row["lon"],
                         lat=row["lat"],
+                        event_kind=CH4_PLUME.name,
                         sector=row["sector"],
                         country=row["country"],
                     )
@@ -362,7 +364,7 @@ def import_mars_plumes(p: MarsParams, ctx: StepContext) -> dict:
                 point = {"type": "Point", "coordinates": [row["lon"], row["lat"]]}
                 det = repo.add_detection(
                     s,
-                    kind="ch4_plume",
+                    kind=CH4_PLUME.name,
                     geometry=row["outline"] or point,
                     origin=point,
                     marks=row["marks"],

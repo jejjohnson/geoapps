@@ -52,13 +52,15 @@ INDEX = ROOT / "docs" / "api" / "capabilities.md"
 def _packages() -> list[str]:
     """The workspace members' import packages, in dependency order.
 
-    Each member under ``packages/`` is a distribution ``geoapps-x`` whose import
-    package is ``geoapps_x``.
+    Each member (under ``packages/`` or ``kinds/``) is a distribution ``geoapps-x``
+    whose import package is ``geoapps_x``.
     """
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     members = data["tool"]["uv"]["workspace"]["members"]
     names = [
-        member.name.replace("-", "_")
+        tomllib.loads((member / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+            "name"
+        ].replace("-", "_")
         for pattern in members
         for member in sorted(ROOT.glob(pattern))
         if (member / "pyproject.toml").is_file()

@@ -58,9 +58,8 @@ class Source(IdMixin, CreatedMixin, Base):
     )
 
     name: Mapped[str] = mapped_column(String(256))
-    event_kind: Mapped[str] = mapped_column(
-        String(64), default="ch4_plume", server_default="ch4_plume", index=True
-    )
+    # no default: a source belongs to the kind that found it (rule 15)
+    event_kind: Mapped[str] = mapped_column(String(64), index=True)
     source_type: Mapped[str] = mapped_column(
         String(64), default="unknown", server_default="unknown"
     )  # vent, flare, landfill

@@ -8,6 +8,7 @@ dependencies = [
     "geoapps-db",
     "geoapps-api",
     "geoapps-workers",
+    "geoapps-ch4-plume[compute]",
 ]
 
 [dependency-groups]
@@ -27,13 +28,14 @@ package = false
 default-groups = ["dev", "lint", "typecheck"]
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "kinds/*"]
 
 [tool.uv.sources]
 geoapps-core = { workspace = true }
 geoapps-db = { workspace = true }
 geoapps-api = { workspace = true }
 geoapps-workers = { workspace = true }
+geoapps-ch4-plume = { workspace = true }
 
 [tool.ruff]
 target-version = "py312"
@@ -56,7 +58,13 @@ allowed-confusables = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["geoapps_core", "geoapps_db", "geoapps_api", "geoapps_workers"]
+known-first-party = [
+    "geoapps_core",
+    "geoapps_db",
+    "geoapps_api",
+    "geoapps_workers",
+    "geoapps_ch4_plume",
+]
 
 [tool.ruff.lint.per-file-ignores]
 # SQLAlchemy's declarative __table_args__ is a class-level dict by design.
@@ -71,7 +79,7 @@ python = ".venv"
 exclude = ["**/migrations/**"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "packages"]
+testpaths = ["tests", "packages", "kinds"]
 addopts = "-q"
 filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
 
@@ -109,7 +117,7 @@ cmd = "uv run --group lint ruff format --check ."
 
 [tool.poe.tasks.typecheck]
 help = "Type-check the packages' sources and the scripts with ty (what CI runs)"
-shell = "uv run --group typecheck ty check packages/*/src scripts"
+shell = "uv run --group typecheck ty check packages/*/src kinds/*/src scripts"
 
 [tool.poe.tasks.test]
 help = "Run the tests; the database ones need GEOAPPS_TEST_DATABASE_URL, or they skip"

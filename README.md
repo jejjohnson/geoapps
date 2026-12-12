@@ -132,6 +132,9 @@ packages/
                     (FOR UPDATE SKIP LOCKED) that workers drain
   geoapps-api       FastAPI: queue, verdicts, sources, events, attribution, watches, alerts,
                     feedback, datasets, jobs, catalog search
+kinds/
+  ch4-plume         the methane plume kind: its marks, link rule and entities, the Eye on
+                    Methane import and the demo plumes, found through entry points
 web/                React + TypeScript + Vite + MapLibre shell; types generated from the OpenAPI schema
 docs/design/        the design documents
 compose.local.yml   PostGIS, migrations, api, worker, titiler and web on one machine
@@ -144,8 +147,8 @@ Registered steps:
 | Step | What it does |
 |---|---|
 | `import_detections` | Any GeoJSON FeatureCollection of detections, for any registered kind. |
-| `import_mars_plumes` | Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](docs/design/04-running-example-methane.md#3-public-data-the-eye-on-methane-plumes)). |
-| `seed_demo` | Synthetic detections, for tests and offline trials only. |
+| `import_mars_plumes` | (`kinds/ch4-plume`) Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](docs/design/04-running-example-methane.md#3-public-data-the-eye-on-methane-plumes)). |
+| `seed_demo` | (`kinds/ch4-plume`) Synthetic methane plumes around made-up Permian well pads, for tests and offline trials only. |
 
 The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth 1:10m map served by the app itself, with coasts, country and state lines, rivers, lakes, highways, urban areas and place names. If a remote basemap can't be reached, the map falls back to the offline one. `web/scripts/build-basemap.mjs` rebuilds the offline layers from Natural Earth (public domain) and Noto Sans glyphs (SIL OFL).
 

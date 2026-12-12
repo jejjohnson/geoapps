@@ -116,7 +116,7 @@ def test_full_loop(client):
     validated = client.get("/api/detections", params={"status": "validated"}).json()["features"]
     assert [f["id"] for f in validated] == [top]
     assert client.get("/api/sources").json()["features"]
-    assert client.get("/api/kinds").json()[0]["name"] == "ch4_plume"
+    assert "ch4_plume" in [k["name"] for k in client.get("/api/kinds").json()]
 
     # the dismissal came back as feedback, and the confirmed plume opened an event at its source
     fb = client.get("/api/feedback").json()
@@ -134,7 +134,7 @@ def test_attribution_through_the_api(client):
     from geoapps_db import repo, session_scope
 
     with session_scope() as s:
-        src = repo.add_source(s, "S-1", -103.48, 31.87)
+        src = repo.add_source(s, "S-1", -103.48, 31.87, event_kind="ch4_plume")
         repo.add_facility(s, name="Well Pad 17-B", lon=-103.481, lat=31.871)
         repo.add_detection(
             s,
@@ -174,7 +174,9 @@ def test_mars_import_through_the_api(client):
 
     with session_scope() as s:
         sync_registry(s)
-    fixture = Path(__file__).parents[2] / "geoapps-workers" / "tests" / "data" / "mars_fixture.csv"
+    fixture = (
+        Path(__file__).parents[3] / "kinds" / "ch4-plume" / "tests" / "data" / "mars_fixture.csv"
+    )
     r = client.post("/api/etl/import_mars_plumes/jobs", json={"params": {"path": str(fixture)}})
     assert r.status_code == 202
     runner.run_once()
