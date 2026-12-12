@@ -133,7 +133,7 @@ The single-user profile switches sign-in off (workstream M1) and may leave MLflo
 Each move is one pull request, small enough to review on its own, and none changes what the apps do.
 
 1. **This page**, with the README and the design plan brought in line (done, #11).
-2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME`, `mars.py` and the demo plumes, and a migration dropping the `ch4_plume` default (done).
+2. **Methane into `kinds/ch4-plume`**: the entry points, the move of `CH4_PLUME`, `mars.py` and the demo plumes, and a migration dropping the `ch4_plume` default (done, #29).
 3. **`geoapps-workers` becomes `geoapps-steps`**, and `geoapps-flows` arrives with the first flows; the runner retires.
 4. **The API splits into routers**, one per app, from today's single `main.py`.
 5. **The web splits into `shell/` and `apps/`**, moving today's five panels to their apps.
