@@ -17,7 +17,7 @@ uv run poe web                            # the web app type-checks and bundles 
 GEOAPPS_TEST_DATABASE_URL=postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps_test uv run poe test
 ```
 
-The database tests drop and recreate every geoapps schema, so the URL must point at a throwaway PostGIS database (`docker compose -f compose.local.yml up db` gives one, or a local PostgreSQL with PostGIS). Without the variable they skip; say so in the report rather than calling the suite green.
+The database tests drop and recreate every geoapps schema, so the URL must point at a throwaway PostGIS database (`docker compose -f deploy/compose.local.yml up db` gives one, or a local PostgreSQL with PostGIS). Without the variable they skip; say so in the report rather than calling the suite green.
 
 ## When a public name changed
 

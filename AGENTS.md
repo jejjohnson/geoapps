@@ -22,7 +22,7 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 | `docs/design/` | The design documents |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
-| `compose.local.yml`, `Dockerfile` | PostGIS, migrations, api, the Prefect server and `geoapps-flows serve`, titiler and web on one machine |
+| `deploy/`, `Dockerfile` | `deploy/compose.local.yml`: PostGIS, migrations, api, the Prefect server and `geoapps-flows serve`, titiler and web on one machine; `Dockerfile`, one image for the api, the flows and migrations |
 
 Each package keeps its own tests in `packages/<package>/tests/` or `kinds/<kind>/tests/`.
 

@@ -73,7 +73,7 @@ With Docker:
 
 ```bash
 cp geoapps.toml.example geoapps.toml
-docker compose -f compose.local.yml up --build
+docker compose -f deploy/compose.local.yml up --build
 ```
 
 Open http://localhost:5173, go to **Jobs** and submit `import_mars_plumes`; add `"limit": 500` to the parameters for a quick first try. **Validate** fills with the public plumes, **Sources** with their history.
