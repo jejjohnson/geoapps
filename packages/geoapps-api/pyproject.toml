@@ -2,7 +2,7 @@
 name = "geoapps-api"
 version = "0.0.1"
 description = "HTTP contract for geoapps: FastAPI over geoapps-db. Never imports GeoStack."
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "geoapps-core",
     "geoapps-db",

@@ -1,4 +1,4 @@
-"""Locations, observations, events and persistence (data model §6–7)."""
+"""Locations, observations, events and persistence (data model §6 and §7)."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
