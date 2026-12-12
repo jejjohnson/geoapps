@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import numpy as np
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, persistence_posterior
@@ -172,7 +172,8 @@ def rechain_events(
     c = np.array([_days(x) for x in clear]) if clear else None  # (C,) days
     idx = chain_by_gap(t, gap_days, c)  # (K,) event index
     ids = []
-    for k in range(int(idx.max()) + 1):
+    # chain indices are a cumulative sum, so the last one is the largest
+    for k in range(int(idx[-1]) + 1):
         members = [d for d, i in zip(dets, idx, strict=True) if i == k]
         t_b, t_c = members[0].observed_at, members[-1].observed_at
         t_a, t_d = bounds(_days(t_b), _days(t_c), c)
@@ -196,7 +197,7 @@ def rechain_events(
         session.add(ev)
         session.flush()
         session.execute(
-            Detection.__table__.update()
+            update(Detection)
             .where(Detection.id.in_([m.id for m in members]))
             .values(event_id=ev.id)
         )

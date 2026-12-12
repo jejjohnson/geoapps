@@ -144,12 +144,12 @@ def _records_from_geojson(text: str) -> list[dict[str, Any]]:
 
 def _ring_centroid(outline: dict[str, Any]) -> tuple[float, float]:
     """Vertex mean of the largest outer ring: a stand-in origin when a record has no lat/lon."""
-    rings = (
+    rings: list[list[list[float]]] = (
         [outline["coordinates"][0]]
         if outline["type"] == "Polygon"
         else [p[0] for p in outline["coordinates"]]
     )
-    ring = max(rings, key=len)
+    ring = max(rings, key=lambda r: len(r))
     xs, ys = zip(*[(c[0], c[1]) for c in ring[:-1] or ring], strict=True)
     return sum(xs) / len(xs), sum(ys) / len(ys)
 

@@ -37,7 +37,7 @@ def _would_notify(session: Session, kind: str, geom_expr, q: float | None) -> bo
         or_(Watch.kind.is_(None), Watch.kind == kind),
         or_(Watch.min_q_kg_h.is_(None), Watch.min_q_kg_h <= (q or 0.0)),
     )
-    return session.scalar(stmt) > 0
+    return (session.scalar(stmt) or 0) > 0
 
 
 def queue_priority(marks: dict[str, Any], age_h: float, would_notify: bool) -> float:
