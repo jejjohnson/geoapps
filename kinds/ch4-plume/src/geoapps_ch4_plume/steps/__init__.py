@@ -4,16 +4,13 @@ Registered through the ``geoapps.steps`` entry point; needs the ``compute`` extr
 
 The daily EMIT flow (#8) is these steps around GeoStack's chain:
 
-1. find new EMIT L1B scenes over the monitored locations (``geocatalog`` sources) and run the
-   chain on each: waits on ``plumax.pipelines.emit_plumes`` (jejjohnson/plumax#503);
+1. find new EMIT L1B scenes over the monitored locations and run ``plumax.pipelines.EmitPlumes``
+   on each (``emit.run_chain``); the daily ``monitor_emit`` step waits on the scene loader
+   (jejjohnson/plumax#507) and the scene wind (jejjohnson/plumax#508);
 2. ``record_emit_scene``: every look, every plume as predicted, and the lineage, in one transaction;
 3. after review, ``attach_sources`` (geoapps-steps, ``kind="ch4_plume"``): confirmed plumes join
    or found sources;
-4. weekly, each source's persistence fit into ``monitor.persistence_estimate``: waits on a
-   persistence estimator in plumax (jejjohnson/plumax#504).
+4. ``fit_ch4_persistence``, weekly: each source's π_on into ``monitor.persistence_estimate``.
 """
 
-from geoapps_ch4_plume.steps import demo, mars, monitor  # noqa: F401
-
-# TODO(jejjohnson/plumax#503): register monitor_emit (discover scenes, run emit_plumes, record)
-# TODO(jejjohnson/plumax#504): register fit_ch4_persistence (weekly, into monitor.persistence_estimate)
+from geoapps_ch4_plume.steps import demo, emit, mars, monitor, persistence  # noqa: F401

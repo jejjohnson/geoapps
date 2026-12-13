@@ -76,6 +76,21 @@ def set_location_status(
     session.flush()
 
 
+def watched_locations(
+    session: Session, *, statuses: tuple[str, ...] = ("monitored",)
+) -> list[dict[str, Any]]:
+    """The locations a monitoring flow looks at: id, area (GeoJSON), sensors and κ overrides."""
+    rows = session.execute(
+        select(Location.id, func.ST_AsGeoJSON(Location.area), Location.sensors, Location.params)
+        .where(Location.status.in_(statuses))
+        .order_by(Location.id)
+    ).all()
+    return [
+        {"id": lid, "area": json.loads(area), "sensors": list(sensors or []), "params": params}
+        for lid, area, sensors, params in rows
+    ]
+
+
 def add_observation(
     session: Session,
     *,
@@ -162,6 +177,67 @@ def persistence(
         "p95": float(hi),
         "threshold": threshold,
     }
+
+
+def source_looks(
+    session: Session,
+    source_id: int,
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    min_valid_fraction: float = 0.5,
+) -> list[dict[str, Any]]:
+    """Every look at a source's locations, oldest first: what a persistence fit reads.
+
+    ``valid`` is the look's own verdict (no invalid reason and enough valid area); ``status``
+    is what review decided its plume was (``None`` when it found none), and ``marks`` that
+    plume's marks. A look whose plume is still ``predicted`` is returned as such: the caller
+    leaves it out (E4).
+    """
+    stmt = (
+        select(
+            Observation.id,
+            Observation.observed_at,
+            Observation.valid_fraction,
+            Observation.invalid_reason,
+            Observation.sensor_id,
+            Detection.status,
+            Detection.marks,
+        )
+        .join(Location, Location.id == Observation.location_id)
+        .outerjoin(Detection, Detection.id == Observation.detection_id)
+        .where(Location.source_id == source_id)
+        .order_by(Observation.observed_at, Observation.id)
+    )
+    if start:
+        stmt = stmt.where(Observation.observed_at >= start)
+    if end:
+        stmt = stmt.where(Observation.observed_at < end)
+    return [
+        {
+            "observation_id": r.id,
+            "observed_at": r.observed_at,
+            "valid": r.invalid_reason is None and r.valid_fraction >= min_valid_fraction,
+            "sensor_id": r.sensor_id,
+            "status": r.status,
+            "marks": r.marks,
+        }
+        for r in session.execute(stmt)
+    ]
+
+
+def sources_with_validated(
+    session: Session, *, kind: str, start: datetime | None = None, end: datetime | None = None
+) -> list[int]:
+    """The sources with at least one validated detection of this kind in the period."""
+    stmt = select(Detection.source_id).where(
+        Detection.kind == kind, Detection.status == "validated", Detection.source_id.is_not(None)
+    )
+    if start:
+        stmt = stmt.where(Detection.observed_at >= start)
+    if end:
+        stmt = stmt.where(Detection.observed_at < end)
+    return sorted({sid for sid in session.scalars(stmt.distinct()) if sid is not None})
 
 
 # ── events ──────────────────────────────────────────────────────────────────

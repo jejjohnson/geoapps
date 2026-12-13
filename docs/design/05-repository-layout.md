@@ -87,15 +87,16 @@ The split is what keeps JAX out of the web process: the API learns a kind's mark
 
 ```text
 kinds/ch4-plume/
-├── pyproject.toml          geoapps-ch4-plume; extra "compute" = radtrax, plumax
+├── pyproject.toml          geoapps-ch4-plume; extra "compute" = plumax[geo,population]
 └── src/geoapps_ch4_plume/
     ├── kind.py             CH4_PLUME, PlumeMarks           from geoapps_core.kinds
     ├── scene.py            SceneResult: what the EMIT chain hands to geoapps
     ├── steps/
-    │   ├── demo.py         seed_demo                       from geoapps_workers.steps
-    │   ├── mars.py         import_mars_plumes              from geoapps_workers.steps
-    │   └── monitor.py      record_emit_scene               #8; the chain is plumax#503
-    └── flows.py            the daily EMIT flow and the weekly persistence fit   #8
+    │   ├── demo.py         seed_demo                       from geoapps_steps.registry
+    │   ├── mars.py         import_mars_plumes              from geoapps_steps.registry
+    │   ├── monitor.py      record_emit_scene               #8
+    │   ├── emit.py         run_chain: plumax's EmitPlumes on a scene, recorded
+    │   └── persistence.py  fit_ch4_persistence (weekly)    plumax's fit_persistence
 ```
 
 A second kind (oil spills, floods) is then a second folder under `kinds/` and an entry in the workspace, with no change to `core`, `db` or the apps. The walkthroughs say what each one would plug in.
@@ -111,7 +112,7 @@ Two job systems were on the table: the Postgres queue the workers drain today (`
 | That a run happened, its version tuple, what it read and wrote | `core.run` and the lineage tables | Written by the steps through `geoapps-db`, as before. |
 | Which steps exist and their parameter schemas | the step registry, mirrored into `core.etl` | Unchanged: the shell still renders a form from each schema. |
 
-A user-run step becomes a Prefect deployment of a one-step flow (`run-step/<step>`); the API validates the parameters, writes the `core.job` row and creates a flow run of that deployment through Prefect's REST API, so it imports neither Prefect nor the steps. A job runs once: the flow run marks it running only from queued, so a retried flow run never runs it twice. The scheduled families of workstream K (discovery, monitoring, reanalysis, backfill) are flows with schedules or triggers over the same steps. Locally, `deploy/compose.local.yml` runs a Prefect server and one process worker beside Postgres, so a one-person instance still needs nothing outside Docker. The runner and `repo.claim_job` retire when the first flow ships.
+A user-run step becomes a Prefect deployment of a one-step flow (`run-step/<step>`); the API validates the parameters, writes the `core.job` row and creates a flow run of that deployment through Prefect's REST API, so it imports neither Prefect nor the steps. A job runs once: the flow run marks it running only from queued, so a retried flow run never runs it twice. The scheduled families of workstream K (discovery, monitoring, reanalysis, backfill) are flows with schedules or triggers over the same steps: a step registered with a `schedule` (a cron, in UTC) also gets `scheduled-step/<step>`, whose runs submit a job of the step with its default parameters and run it, so a scheduled run is a `core.job` row like any other (`fit_ch4_persistence` is the first, weekly). Locally, `deploy/compose.local.yml` runs a Prefect server and one process worker beside Postgres, so a one-person instance still needs nothing outside Docker. The runner and `repo.claim_job` retire when the first flow ships.
 
 This supersedes the design plan's recommendation in workstream K (a Postgres job table now, Dagster for reanalysis), which named Prefect as the alternative if pipelines turned out event-driven; the EMIT monitoring flow is.
 

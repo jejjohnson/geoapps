@@ -150,14 +150,15 @@ Registered steps:
 | `import_detections` | Any GeoJSON FeatureCollection of detections, for any registered kind. |
 | `import_mars_plumes` | (`kinds/ch4-plume`) Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](docs/design/04-running-example-methane.md#3-public-data-the-eye-on-methane-plumes)). |
 | `seed_demo` | (`kinds/ch4-plume`) Synthetic methane plumes around made-up Permian well pads, for tests and offline trials only. |
-| `record_emit_scene` | (`kinds/ch4-plume`) One EMIT scene's chain output (a `SceneResult` as JSON): every look at a watch area, every plume as predicted, and the lineage that names the recipe, model and snapshots. The chain itself is GeoStack's (jejjohnson/plumax#503). |
+| `record_emit_scene` | (`kinds/ch4-plume`) One EMIT scene's chain output (a `SceneResult` as JSON): every look at a watch area, every plume as predicted, and the lineage that names the recipe, model and snapshots. The chain itself is GeoStack's, `plumax.pipelines.EmitPlumes`; `run_chain` runs it on a prepared scene over the watched locations and records it the same way. |
+| `fit_ch4_persistence` | (`kinds/ch4-plume`) Weekly, and on demand: π_on with its interval for every methane source with a confirmed plume in the period, from its looks through `plumax.population.fit_persistence`, stored under a model version hashed from the observation model. |
 | `attach_sources` | Confirmed detections of a kind join the nearest source of that kind, or found a new one (which names them as its discovery) with a candidate watch area. |
 
 The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth 1:10m map served by the app itself, with coasts, country and state lines, rivers, lakes, highways, urban areas and place names. If a remote basemap can't be reached, the map falls back to the offline one. `web/scripts/build-basemap.mjs` rebuilds the offline layers from Natural Earth (public domain) and Noto Sans glyphs (SIL OFL).
 
 Of the analysis component, the persistence posterior per location and each event's rate when emitting exist; totals, roll-ups over entities and regions, and their Monte Carlo samples do not yet.
 
-Not built yet, in the order the design plan's roadmap takes them: redrawing a detection on the map, an entity inventory import, the ingest half of the catalog explorer, pgSTAC and Zarr through titiler.xarray, monitoring pipelines that record observations, the analysis jobs (totals, roll-ups and samples), the notebook client, GeoParquet exports, scheduled pipelines (discovery, monitoring, reanalysis), outbound notifications and auth.
+Not built yet, in the order the design plan's roadmap takes them: redrawing a detection on the map, an entity inventory import, the ingest half of the catalog explorer, pgSTAC and Zarr through titiler.xarray, monitoring pipelines that record observations, the analysis jobs (totals, roll-ups and samples), the notebook client, GeoParquet exports, the daily EMIT discovery step (it waits on GeoStack's scene loader and scene wind, jejjohnson/plumax#507 and #508), the other scheduled pipelines (reanalysis), outbound notifications and auth.
 
 ## Quickstart with Docker
 
