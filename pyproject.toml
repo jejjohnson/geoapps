@@ -60,7 +60,7 @@ geoapps-ch4-plume = { workspace = true }
 # GeoStack, for the ch4-plume kind's compute extra: plumax at its release tag, and every
 # library plumax builds on at the commits plumax's own [tool.uv.sources] hold (none is on
 # PyPI). Copied from plumax's pyproject; move them together when plumax moves.
-plumax = { git = "https://github.com/jejjohnson/plumax", rev = "0fd93bd" }
+plumax = { git = "https://github.com/jejjohnson/plumax", tag = "v0.7.2" }
 argminax = { git = "https://github.com/jejjohnson/argminax", rev = "v0.1.1" }
 diagnostix = { git = "https://github.com/jejjohnson/diagnostix", tag = "v0.0.8" }
 functax = { git = "https://github.com/jejjohnson/functax", tag = "v0.0.18" }

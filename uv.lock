@@ -1039,7 +1039,7 @@ requires-dist = [
     { name = "geoapps-steps", marker = "extra == 'compute'", editable = "packages/geoapps-steps" },
     { name = "httpx", marker = "extra == 'compute'", specifier = ">=0.27" },
     { name = "numpy", marker = "extra == 'compute'", specifier = ">=1.26" },
-    { name = "plumax", extras = ["geo", "population"], marker = "extra == 'compute'", git = "https://github.com/jejjohnson/plumax?rev=0fd93bd" },
+    { name = "plumax", extras = ["geo", "population"], marker = "extra == 'compute'", git = "https://github.com/jejjohnson/plumax?tag=v0.7.2" },
     { name = "pydantic", specifier = ">=2.6" },
 ]
 provides-extras = ["compute"]
@@ -2478,8 +2478,8 @@ wheels = [
 
 [[package]]
 name = "plumax"
-version = "0.7.1"
-source = { git = "https://github.com/jejjohnson/plumax?rev=0fd93bd#0fd93bdd1caaa5858e8e7a6ef8c9540609e71092" }
+version = "0.7.2"
+source = { git = "https://github.com/jejjohnson/plumax?tag=v0.7.2#e061cafa58a24ccfe5164637306438010a0937c9" }
 dependencies = [
     { name = "diagnostix" },
     { name = "diffrax" },

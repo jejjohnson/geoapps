@@ -17,7 +17,7 @@ compute = [
     "geoapps-db",
     "numpy>=1.26",
     "httpx>=0.27",
-    "plumax[geo,population]",
+    "plumax[geo,population]>=0.7.2",
 ]
 
 # Found by entry point, never imported by name (docs/design/05-repository-layout.md).
