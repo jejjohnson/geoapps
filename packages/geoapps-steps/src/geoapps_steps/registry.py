@@ -37,6 +37,8 @@ class Step:
     writes: tuple[str, ...]
     fn: Callable[[BaseModel, StepContext], dict[str, Any]]
     description: str = ""
+    # a cron expression (UTC) when the step runs on its own, with its default parameters
+    schedule: str | None = None
 
     def run(self, raw_params: dict[str, Any], ctx: StepContext) -> dict[str, Any]:
         params = self.params.model_validate(raw_params)
@@ -47,9 +49,20 @@ REGISTRY: dict[str, Step] = {}
 
 
 def etl(
-    *, name: str, params: type[BaseModel], writes: tuple[str, ...] = (), version: str = "0.0.1"
+    *,
+    name: str,
+    params: type[BaseModel],
+    writes: tuple[str, ...] = (),
+    version: str = "0.0.1",
+    schedule: str | None = None,
 ):
-    """Register a step: ``@etl(name="seed_demo", params=SeedParams, writes=("review.detection",))``."""
+    """Register a step: ``@etl(name="seed_demo", params=SeedParams, writes=("review.detection",))``.
+
+    ``schedule`` is a cron expression (UTC): the step then also runs on its own, with its
+    default parameters, so a step with a schedule must validate an empty parameter set.
+    """
+    if schedule is not None:
+        params.model_validate({})  # a scheduled job has nothing but the defaults
 
     def wrap(fn: Callable[[Any, StepContext], dict[str, Any]]):
         if name in REGISTRY:
@@ -61,6 +74,7 @@ def etl(
             writes=tuple(writes),
             fn=fn,
             description=(fn.__doc__ or "").strip().split("\n")[0],
+            schedule=schedule,
         )
         return fn
 

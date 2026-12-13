@@ -29,6 +29,23 @@ typecheck = ["ty>=0.0.32"]
 [tool.uv]
 package = false
 default-groups = ["dev", "lint", "typecheck"]
+override-dependencies = [
+    # plumax's overrides: its siblings pin older tags of the libraries above.
+    "gaussx @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx",
+    "gaussx-sketch @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-sketch",
+    "gaussx-linalg @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-linalg",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
+    "geonnax @ git+https://github.com/jejjohnson/geonnax@v0.0.10",
+    "integrix @ git+https://github.com/jejjohnson/integrix@v0.0.17",
+    "functax @ git+https://github.com/jejjohnson/functax@v0.0.18",
+    "argminax @ git+https://github.com/jejjohnson/argminax@v0.1.1",
+    "radiomax @ git+https://github.com/jejjohnson/radiomax@v0.0.16",
+    "geophysix @ git+https://github.com/jejjohnson/geophysix@v0.0.12",
+    "pipekit-ops @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-ops",
+    "pipekit-array[compat,numpy,xarray] @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-array",
+    "pipekit-cycle @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-cycle",
+    "pipekit-train[equinox,cache] @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-train",
+]
 
 [tool.uv.workspace]
 members = ["packages/*", "kinds/*"]
@@ -40,9 +57,35 @@ geoapps-api = { workspace = true }
 geoapps-steps = { workspace = true }
 geoapps-flows = { workspace = true }
 geoapps-ch4-plume = { workspace = true }
-# not on PyPI: the tags pipekit releases them under
-pipekit-experiment = { git = "https://github.com/jejjohnson/pipekit", tag = "pipekit-experiment-v0.2.4", subdirectory = "packages/pipekit-experiment" }
-pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", tag = "pipekit-ops-v0.4.3", subdirectory = "packages/pipekit-ops" }
+# GeoStack, for the ch4-plume kind's compute extra: plumax at its release tag, and every
+# library plumax builds on at the commits plumax's own [tool.uv.sources] hold (none is on
+# PyPI). Copied from plumax's pyproject; move them together when plumax moves.
+plumax = { git = "https://github.com/jejjohnson/plumax", tag = "v0.7.2" }
+argminax = { git = "https://github.com/jejjohnson/argminax", rev = "v0.1.1" }
+diagnostix = { git = "https://github.com/jejjohnson/diagnostix", tag = "v0.0.8" }
+functax = { git = "https://github.com/jejjohnson/functax", tag = "v0.0.18" }
+gaussx-infer = { git = "https://github.com/jejjohnson/gaussx", rev = "gaussx-v0.10.0", subdirectory = "packages/gaussx-infer" }
+gaussx-linalg = { git = "https://github.com/jejjohnson/gaussx", rev = "gaussx-v0.10.0", subdirectory = "packages/gaussx-linalg" }
+gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx", rev = "gaussx-v0.10.0", subdirectory = "packages/gaussx-sketch" }
+geonnax = { git = "https://github.com/jejjohnson/geonnax", tag = "v0.0.10" }
+geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.12" }
+geotoolz-array = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/geotoolz-array", rev = "543ad577824dc28e2997c450e413cc7018c7f7cc" }
+geotoolz-ops = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/geotoolz-ops", rev = "543ad577824dc28e2997c450e413cc7018c7f7cc" }
+gridax = { git = "https://github.com/jejjohnson/gridax", subdirectory = "packages/gridax", tag = "gridax-v0.3.4" }
+integrix = { git = "https://github.com/jejjohnson/integrix", tag = "v0.0.17" }
+kernellib = { git = "https://github.com/jejjohnson/kernellib", tag = "v0.0.22" }
+pipekit-array = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-array", tag = "pipekit-ops-v0.4.3" }
+pipekit-cycle = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-cycle", tag = "pipekit-ops-v0.4.3" }
+pipekit-experiment = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-experiment", tag = "pipekit-ops-v0.4.3" }
+pipekit-jax = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-jax", tag = "pipekit-ops-v0.4.3" }
+pipekit-ops = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-ops", tag = "pipekit-ops-v0.4.3" }
+pipekit-train = { git = "https://github.com/jejjohnson/pipekit", subdirectory = "packages/pipekit-train", tag = "pipekit-ops-v0.4.3" }
+pyrox-xtreme = { git = "https://github.com/jejjohnson/pyrox", subdirectory = "packages/pyrox-xtreme", tag = "pyrox-xtreme-v0.0.5" }
+radtrax = { git = "https://github.com/jejjohnson/radtrax", tag = "v0.2.4" }
+tracerax = { git = "https://github.com/jejjohnson/tracerax", tag = "v0.2.0" }
+vardax = { git = "https://github.com/jejjohnson/vardax", tag = "v0.3.10" }
+xrtoolz-ops = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/xrtoolz-ops", rev = "543ad577824dc28e2997c450e413cc7018c7f7cc" }
+xrtoolz-products = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/xrtoolz-products", rev = "543ad577824dc28e2997c450e413cc7018c7f7cc" }
 
 [tool.ruff]
 target-version = "py312"

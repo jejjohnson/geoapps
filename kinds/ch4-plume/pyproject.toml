@@ -9,13 +9,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# What the steps need: they run in the workers, never in the API. radtrax and
-# plumax join here with the EMIT monitoring steps (#8).
+# What the steps need: they run in the workers, never in the API. plumax brings the
+# EMIT chain (plumax.pipelines, the geo extra) and the persistence fit (NumPyro and
+# pyrox-xtreme, the population extra), and radtrax with it (#8).
 compute = [
     "geoapps-steps",
     "geoapps-db",
     "numpy>=1.26",
     "httpx>=0.27",
+    "plumax[geo,population]>=0.7.2",
 ]
 
 # Found by entry point, never imported by name (docs/design/05-repository-layout.md).

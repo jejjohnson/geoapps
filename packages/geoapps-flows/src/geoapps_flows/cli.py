@@ -12,7 +12,7 @@ from loguru import logger
 from prefect import serve as prefect_serve
 
 from geoapps_db import session_scope
-from geoapps_flows.flows import FLOW_NAME, deployments
+from geoapps_flows.flows import deployments
 from geoapps_steps.registry import sync_registry
 
 app = cyclopts.App(name="geoapps-flows", help=__doc__.splitlines()[0], result_action="return_value")
@@ -21,7 +21,7 @@ app = cyclopts.App(name="geoapps-flows", help=__doc__.splitlines()[0], result_ac
 @app.command(name="list")
 def list_deployments() -> list[str]:
     """Show the deployments ``serve`` would serve."""
-    names = [f"{FLOW_NAME}/{d.name}" for d in deployments()]
+    names = [f"{d.flow_name}/{d.name}" for d in deployments()]
     for name in names:
         logger.info(name)
     return names

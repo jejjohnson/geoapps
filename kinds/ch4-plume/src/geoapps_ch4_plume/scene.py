@@ -1,7 +1,7 @@
 """What one EMIT scene's chain hands to geoapps (#8): its recipe, its looks at the watch areas, its plumes.
 
 The chain itself (read L1B, matched filter, detector, threshold, components, vetting, IME) is
-GeoStack's: ``plumax.pipelines.emit_plumes`` once jejjohnson/plumax#503 lands. geoapps only
+GeoStack's: ``plumax.pipelines.EmitPlumes`` (``steps.emit.run_chain`` runs it). geoapps only
 records what it returns, so a chain run anywhere (a flow, a notebook, MARS's own infrastructure)
 reaches the database through the same contract: a ``SceneResult`` as JSON.
 """

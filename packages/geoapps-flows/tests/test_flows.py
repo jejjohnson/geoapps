@@ -4,10 +4,18 @@ import json
 import os
 
 import pytest
+from pydantic import BaseModel
 
 from geoapps_core import kinds
 from geoapps_db.testing import reset_database
-from geoapps_flows import FLOW_NAME, StepFailed, deployments, run_step
+from geoapps_flows import (
+    FLOW_NAME,
+    SCHEDULED_FLOW_NAME,
+    StepFailed,
+    deployments,
+    run_step,
+    scheduled_step,
+)
 from geoapps_steps.registry import REGISTRY
 
 URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
@@ -16,7 +24,19 @@ URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
 def test_k_one_deployment_per_step():
     """The API asks for run-step/<step>, so every registered step needs its deployment."""
     assert FLOW_NAME == "run-step"
-    assert sorted(d.name for d in deployments()) == sorted(REGISTRY)
+    names = [d.name for d in deployments() if d.flow_name == FLOW_NAME]
+    assert sorted(names) == sorted(REGISTRY)
+
+
+def test_k_scheduled_steps_get_a_deployment_on_their_cron():
+    """A step registered with a schedule also runs on its own, through scheduled-step/<step>."""
+    scheduled = {d.name: d for d in deployments() if d.flow_name == SCHEDULED_FLOW_NAME}
+    expected = {name for name, step in REGISTRY.items() if step.schedule}
+    assert set(scheduled) == expected
+    assert "fit_ch4_persistence" in expected
+    for name, deployment in scheduled.items():
+        assert deployment.parameters == {"step": name}
+        assert deployment.schedules[0].schedule.cron == REGISTRY[name].schedule
 
 
 @pytest.fixture()
@@ -48,6 +68,25 @@ def test_k_flow_run_executes_the_job_and_records_its_id(db, tmp_path, monkeypatc
         job = run_step(job_id)
     assert job["state"] == "done" and job["result"]["imported"] == 0
     assert job["flow_run_id"]  # the Prefect run that executed it
+
+
+def test_k_scheduled_run_submits_and_runs_a_job(db, monkeypatch):
+    """A scheduled run is a job like any other: submitted by "schedule", with the defaults."""
+    from geoapps_steps.registry import Step
+
+    calls = []
+
+    class NoParams(BaseModel):
+        pass
+
+    def fn(p, ctx):
+        calls.append(ctx.submitted_by)
+        return {"ran": True}
+
+    monkeypatch.setitem(REGISTRY, "tick", Step("tick", "0", NoParams, (), fn, schedule="0 * * * *"))
+    job = scheduled_step.fn("tick")
+    assert job["state"] == "done" and job["result"]["ran"] is True
+    assert job["submitted_by"] == "schedule"
 
 
 def test_k_failed_step_fails_the_flow(db):
