@@ -13,6 +13,7 @@
 <a href="https://jejjohnson.github.io/geoapps/"><img alt="Docs" src="https://github.com/jejjohnson/geoapps/actions/workflows/pages.yml/badge.svg"></a>
 <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-blue">
 <a href="https://docs.astral.sh/uv/"><img alt="uv" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json"></a>
+<a href="https://opensource.org/licenses/MIT"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-yellow.svg"></a>
 <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
 
 📖 [Documentation](https://jejjohnson.github.io/geoapps/) ·
@@ -150,3 +151,7 @@ uv run poe                  # every task
 ```
 
 The database tests need a throwaway PostGIS database (`GEOAPPS_TEST_DATABASE_URL`), because they drop and recreate every geoapps schema; without it they skip. [Developing](https://jejjohnson.github.io/geoapps/developing/) has the gate each test protects, and how to change the API and the schema.
+
+## 📄 License
+
+MIT, see [`LICENSE`](LICENSE).

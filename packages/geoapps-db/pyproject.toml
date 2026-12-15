@@ -3,6 +3,8 @@ name = "geoapps-db"
 version = "0.0.1"
 description = "The only code that writes to the geoapps database: SQLAlchemy models, queries and Alembic migrations."
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "geoapps-core",
     "sqlalchemy>=2.0.30",
