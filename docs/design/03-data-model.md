@@ -77,6 +77,8 @@ Three distinctions carry most of the design:
 
 `catalog` (pgSTAC) joins later; until then a detection carries its scene id as text.
 
+**Migrations (15 Dec 2026).** The walking skeleton's six migrations (0001 to 0006) were squashed into one, `0001_initial_schema`, generated from the models, before any deployment held data. A database created from the old chain is dropped and created again (`docker compose down -v` for the local stack). From here on the rule in `AGENTS.md` holds again: a shipped migration is never edited, and a change is a new revision.
+
 ## 3. Time
 
 Two clocks, kept apart on purpose.
@@ -307,7 +309,7 @@ A 30 m plume keeps the defaults and points at a well pad; a 5.5 km blob searches
 
 **Other kinds have the same issue.** Flood extents from 10 m radar and 250 m optical differ along every edge; return periods from a 1 km radar grid are more extreme than from a 10 km satellite product. Rain estimates therefore record their grid as part of the threshold, and flood snapshots their pixel size.
 
-**What is in the schema now, and what waits.** Pixel size on observations and detections, the sensor's scale fields, the renamed `detection_limit`, `limit_mark` on kinds, `detection_relation` and the scaled attribution radius exist (migration 0003). Detection probability as a curve π_k(q) per sensor rather than a single limit, fusion across scales, and top-down inversions are science for analysis jobs and xtremax's thinned point process, not schema.
+**What is in the schema now, and what waits.** Pixel size on observations and detections, the sensor's scale fields, the renamed `detection_limit`, `limit_mark` on kinds, `detection_relation` and the scaled attribution radius exist (they arrived in migration 0003; since 15 Dec 2026 every table is in the one initial migration, see below). Detection probability as a curve π_k(q) per sensor rather than a single limit, fusion across scales, and top-down inversions are science for analysis jobs and xtremax's thinned point process, not schema.
 
 ## 13. Carried over from the campaign drafts
 
