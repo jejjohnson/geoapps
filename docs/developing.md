@@ -44,3 +44,5 @@ uv run geoapps-openapi web/openapi.json && (cd web && npm run gen:api)
 uv run geoapps-db revision -m "add attribution links"  # autogenerate from the models
 uv run geoapps-db upgrade
 ```
+
+The history starts at one migration, `0001_initial_schema`, since the walking skeleton's six were squashed on 15 Dec 2026 ([data model §2](design/03-data-model.md#id-2-schemas)). A database created before that is dropped and created again; from here on a shipped migration is never edited, and every change is a new revision.
