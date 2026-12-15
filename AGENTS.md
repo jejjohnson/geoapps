@@ -13,13 +13,13 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 | Path | Owns |
 |---|---|
 | `packages/geoapps-core` | Science and rules with no I/O: the event-kind registry, queue priority, persistence, event chaining, attribution weights, label carry-over, the instance config |
-| `packages/geoapps-db` | The only code that writes to Postgres: SQLAlchemy models and repository functions, one module per schema (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`), re-exported from `geoapps_db.models` and `geoapps_db.repo`; the lineage bridges (`geoapps_db.lineage`: `LineageTracker`, and `PostgresTagStore`, pipekit's `TagStore` over `lineage.model_tag`); the Alembic migrations |
+| `packages/geoapps-db` | The only code that writes to Postgres: SQLAlchemy models and repository functions, one module per schema (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`, `lineage`), re-exported from `geoapps_db.models` and `geoapps_db.repo`; the lineage bridges (`geoapps_db.lineage`: `LineageTracker`, and `PostgresTagStore`, pipekit's `TagStore` over `lineage.model_tag`); the Alembic migration (one initial revision since 15 Dec 2026) |
 | `packages/geoapps-steps` | Registered steps (`@etl`) with typed parameters, the kind-agnostic ones (`import_detections`, `attach_sources`) here and each kind's in its package; the registry mirrored into `core.etl`; running one job (`geoapps_steps.jobs`), whoever calls it |
-| `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and the scheduled flows to come (`05`, "Jobs run on Prefect") |
+| `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and `scheduled-step/<step>` for every step registered with a `schedule` |
 | `packages/geoapps-api` | FastAPI: the HTTP contract, one router per app in `geoapps_api.routers` (plus `shell`, `reference` and `jobs`, which every app shares), job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
 | `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_mars_plumes`, `seed_demo`, `record_emit_scene`) and the `SceneResult` contract the EMIT chain hands to geoapps (`scene.py`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
 | `web/` | `src/shell/` (the MapLibre map, tabs, the generated API client in `shell/api/`, the Jobs panel) and `src/apps/<app>/` (one folder per app, which imports the shell and never another app); types generated from the OpenAPI schema |
-| `docs/design/` | The design documents |
+| `docs/`, `myst.yml` | The docs site: getting started, concepts, reference, and `docs/design/`, the design documents; the logo and figures under `docs/assets/` and `docs/images/` |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
 | `deploy/`, `Dockerfile` | `deploy/compose.local.yml`: PostGIS, migrations, api, the Prefect server and `geoapps-flows serve`, titiler and web on one machine; `Dockerfile`, one image for the api, the flows and migrations |
@@ -132,6 +132,7 @@ uv run poe web              # type-check and bundle the web app (what CI runs)
 uv run poe check            # lint + format-check + typecheck + test + web (everything CI checks)
 uv run poe capabilities     # regenerate docs/api/capabilities.md
 uv run poe openapi          # regenerate the web app's API types after an API change
+uv run poe docs             # build the docs site into _build/html (needs mystmd)
 uv run poe precommit        # every pre-commit hook on every file
 ```
 
@@ -283,7 +284,12 @@ GraphQL is blocked in Claude sessions; there, and whenever the `gh` CLI is unava
 
 ## Documentation
 
-The design documents in `docs/design/` are plain GitHub Markdown, read on GitHub; there is no docs site yet. Each document opens with its date and author, and a decision taken later is recorded where it changes the document (a dated note, or a row in a decisions table), not by rewriting history. The README says what geoapps is and how to run it; `docs/design/` says why it is built this way.
+The docs site is MyST Markdown built by the `mystmd` CLI from `myst.yml` at the repo root (book theme) and deployed to GitHub Pages (https://jejjohnson.github.io/geoapps/) by `pages.yml` on every push to `main`; on a pull request that touches `docs/` or `myst.yml`, the same workflow builds it with `--strict` and deploys nothing. Run `uv run poe docs` (or `docs-serve`) after changing a page; mystmd is a Node CLI (`npm install -g mystmd`), not a uv dependency.
+
+- **Pages** live under `docs/`, each listed in the `toc` of `myst.yml`; a page that is not in the toc is not built. URLs are flat (a page's URL is its file name), so keep file names unique.
+- **The design documents** in `docs/design/` are read both on GitHub and on the site. Each opens with its date and author, and a decision taken later is recorded where it changes the document (a dated note, or a row in a decisions table), not by rewriting history. A link from a site page to a numbered heading uses MyST's anchor (`#id-4-try-it`); the design documents and the README keep GitHub's (`#4-try-it`).
+- **The logo** (`docs/assets/icon.svg`, `logo-light.svg`, `logo-dark.svg`, and `web/public/favicon.svg`) is drawn by `docs/assets/render.py`; the README's overview figure by `docs/images/readme/geoapps_overview/` (HTML source, rendered to light and dark PNGs by its `render.py`). Edit the source, re-render, commit both.
+- The README says what GeoApps is and how to run it; the site holds the rest.
 
 ## Plans
 

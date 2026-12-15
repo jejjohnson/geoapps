@@ -182,6 +182,14 @@ shell = "cd web && npm run build"
 help = "Everything CI checks: lint, format-check, typecheck, test, web"
 sequence = ["lint", "format-check", "typecheck", "test", "web"]
 
+[tool.poe.tasks.docs]
+help = "Build the docs site into _build/html (needs the mystmd CLI: npm install -g mystmd)"
+cmd = "myst build --html --strict"
+
+[tool.poe.tasks.docs-serve]
+help = "Serve the docs site with live reload at http://localhost:3000"
+cmd = "myst start"
+
 [tool.poe.tasks.precommit]
 help = "Run the pre-commit hooks on every file"
 cmd = "uv run pre-commit run --all-files"

@@ -1,6 +1,6 @@
 # Geo apps: design plan for four apps on one platform
 
-Oct 8, 2026 · @J. Emmanuel Johnson
+Oct 8, 2026 · \@J. Emmanuel Johnson
 
 > **Updated 12 Dec 2026.** Three decisions since this plan was written live in [the repository layout](05-repository-layout.md): geoapps has **six apps**, one per phase of the methane campaign, in place of the four numbered here; **Prefect runs every job**, in place of the Postgres job table recommended in workstream K; and **each event kind is a package** under `kinds/`. The numbers below are kept where they record how a decision was reached. App 1 is now the Labeller, app 2 Attribution and app 3 the Watchlist; app 4 splits into the Explorer, the Model lab and Research ([the translation](05-repository-layout.md#six-apps)).
 
