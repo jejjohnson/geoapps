@@ -1,6 +1,6 @@
 # Repository layout: packages by who writes, apps and kinds as plug-ins
 
-Dec 12, 2026 · @J. Emmanuel Johnson · decided; the moves below are the plan, and the tree marks what exists today
+Dec 12, 2026 · \@J. Emmanuel Johnson · decided; the moves below are the plan, and the tree marks what exists today
 
 ## In short
 

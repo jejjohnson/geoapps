@@ -1,0 +1,58 @@
+version: 1
+project:
+  title: GeoApps
+  description: A platform for events that remote sensing sees intermittently, as six apps over one PostgreSQL database.
+  authors:
+    - name: J. Emmanuel Johnson
+  github: https://github.com/jejjohnson/geoapps
+  exclude:
+    - _build/**
+    - web/**
+    - packages/**
+    - kinds/**
+    - deploy/**
+    - .plans/**
+    - .claude/**
+    - .github/**
+    - README.md
+    - AGENTS.md
+    - CLAUDE.md
+    - CODE_REVIEW.md
+    - CHANGELOG.md
+  toc:
+    - file: docs/index.md
+    - file: docs/getting-started.md
+    - title: Concepts
+      children:
+        - file: docs/problem.md
+        - file: docs/apps.md
+        - file: docs/event-kinds.md
+        - file: docs/analysis.md
+    - title: Design
+      children:
+        - file: docs/design/01-design-plan.md
+        - file: docs/design/02-end-to-end-pipeline.md
+        - file: docs/design/03-data-model.md
+        - file: docs/design/04-running-example-methane.md
+        - file: docs/design/05-repository-layout.md
+        - title: Walkthroughs
+          file: docs/design/walkthroughs/README.md
+          children:
+            - file: docs/design/walkthroughs/01-other-trace-gases.md
+            - file: docs/design/walkthroughs/02-oil-spills.md
+            - file: docs/design/walkthroughs/03-floods.md
+            - file: docs/design/walkthroughs/04-heavy-rain.md
+            - file: docs/design/walkthroughs/05-tropical-cyclones.md
+    - title: Reference
+      children:
+        - file: docs/whats-built.md
+        - file: docs/developing.md
+        - file: docs/contributing.md
+        - file: docs/api/capabilities.md
+site:
+  template: book-theme
+  title: GeoApps
+  options:
+    logo: docs/assets/logo-light.svg
+    logo_dark: docs/assets/logo-dark.svg
+    favicon: docs/assets/icon.svg

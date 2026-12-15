@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GeoApps · one database, six apps</title>
+<!--
+  The README's overview figure. Read top to bottom: the path every event takes, from a
+  look by a sensor to an alert, with the step or person that moves it on; the six apps,
+  one per phase, marked as they stand today; and the layers underneath. Counts are
+  today's: the schemas in geoapps_db.models.SCHEMAS, the steps in the step registry.
+  render.py writes a light and a dark PNG (?theme=light, ?theme=dark).
+-->
+<style>
+  :root {
+    --c1: #84cc16; --c2: #047857; --pass: #047857;
+    --sans: "Inter", "Liberation Sans", system-ui, sans-serif;
+    --mono: "DejaVu Sans Mono", "Liberation Mono", ui-monospace, monospace;
+  }
+  .dark {
+    --bg1: #07130e; --bg2: #0b1a14; --ink: #f1f5f9; --muted: #94a3b8; --faint: #334155;
+    --card: rgba(255,255,255,0.045); --card-line: rgba(255,255,255,0.10);
+    --glow: 0.55; --wire: #bef264; --pill: rgba(132,204,22,.16); --pill-ink: #bef264;
+    --plan: rgba(148,163,184,.16); --plan-ink: #cbd5e1;
+  }
+  .light {
+    --bg1: #ffffff; --bg2: #f0fdf4; --ink: #0f172a; --muted: #475569; --faint: #cbd5e1;
+    --card: #ffffff; --card-line: #e2e8f0;
+    --glow: 0.25; --wire: #15803d; --pill: rgba(4,120,87,.10); --pill-ink: #047857;
+    --plan: rgba(100,116,139,.12); --plan-ink: #475569;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  #diagram {
+    position: relative; width: 1600px; padding: 46px 56px 40px;
+    color: var(--ink); border-radius: 28px; overflow: hidden;
+    background:
+      radial-gradient(900px 420px at 8% -10%, rgba(132,204,22,0.24), transparent 60%),
+      radial-gradient(800px 420px at 100% 110%, rgba(4,120,87,0.26), transparent 60%),
+      linear-gradient(160deg, var(--bg1), var(--bg2));
+  }
+  #diagram.light { border: 1px solid #d1fae5; }
+  #wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; }
+  .eyebrow .brand { background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; color: transparent; }
+  .eyebrow .sep { color: var(--faint); }
+  .eyebrow .what { color: var(--muted); }
+  .headline { margin: 18px 0 0; font-size: 36px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+  .headline .hl { background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; color: transparent; }
+  .tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .tag { font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--card-line); background: var(--card); color: var(--muted); }
+  .tag b { color: var(--ink); font-weight: 600; }
+  .lbl { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .section { margin-top: 38px; }
+  .stages { display: grid; grid-template-columns: repeat(6, 1fr); gap: 34px; margin-top: 14px; }
+  .stage { border-radius: 16px; padding: 14px 15px 15px; color: #fff; box-shadow: 0 10px 30px -8px rgba(var(--rgb), var(--glow)); }
+  .stage .n { font-size: 12px; letter-spacing: .12em; opacity: .85; font-weight: 700; }
+  .stage .nm { font-size: 17px; font-weight: 700; margin-top: 4px; }
+  .stage .d { font-size: 13px; opacity: .93; margin-top: 6px; line-height: 1.4; }
+  .stage code { font-family: var(--mono); font-size: 12px; background: rgba(255,255,255,.18); padding: 1px 5px; border-radius: 5px; }
+  .s1 { background: linear-gradient(135deg, #65a30d, #84cc16); --rgb: 101,163,13; }
+  .s2 { background: linear-gradient(135deg, #4d7c0f, #65a30d); --rgb: 77,124,15; }
+  .s3 { background: linear-gradient(135deg, #15803d, #16a34a); --rgb: 21,128,61; }
+  .s4 { background: linear-gradient(135deg, #047857, #059669); --rgb: 4,120,87; }
+  .s5 { background: linear-gradient(135deg, #065f46, #047857); --rgb: 6,95,70; }
+  .s6 { background: linear-gradient(135deg, #064e3b, #065f46); --rgb: 6,78,59; }
+  .gate { margin-top: 16px; display: flex; gap: 14px; align-items: center; font-size: 14px; color: var(--muted); }
+  .gate b { color: var(--ink); }
+  .apps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 14px; }
+  .app { border-radius: 16px; padding: 14px 16px; background: var(--card); border: 1px solid var(--card-line); }
+  .app .top { display: flex; justify-content: space-between; align-items: center; }
+  .app .nm { font-size: 18px; font-weight: 700; }
+  .app .ph { font-size: 12px; color: var(--muted); margin-top: 2px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+  .app .d { font-size: 13.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+  .pill { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill.today { color: var(--pill-ink); background: var(--pill); }
+  .pill.planned { color: var(--plan-ink); background: var(--plan); }
+  .layers { display: grid; grid-template-columns: 1.1fr 1fr 1.25fr 1fr; gap: 18px; margin-top: 14px; }
+  .layer { border-radius: 16px; padding: 16px 18px; background: var(--card); border: 1px solid var(--card-line); }
+  .layer .nm { font-size: 17px; font-weight: 700; }
+  .layer .nm .grad { background: linear-gradient(90deg, var(--c1), var(--c2)); -webkit-background-clip: text; color: transparent; }
+  .layer .d { font-size: 13.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .layer code { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 26px; font-size: 13.5px; color: var(--muted); }
+  .foot b { color: var(--ink); font-weight: 700; }
+  .foot code { font-family: var(--mono); }
+  .foot .stats span + span::before { content: "·"; margin: 0 12px; color: var(--faint); }
+</style>
+</head>
+<body>
+<div id="diagram">
+  <svg id="wires"></svg>
+  <div class="eyebrow"><span class="brand">GeoApps</span><span class="sep">/</span><span class="what">one database, six apps</span></div>
+  <div class="headline">A plume an imaging spectrometer sees becomes <span class="hl">an alert a team can act on</span>,<br>and every row says who decided it and from which data.</div>
+  <div class="tags">
+    <span class="tag">event kinds <b>methane plumes</b> today; other gases, oil spills, floods, heavy rain, cyclones designed</span>
+    <span class="tag"><b>PostgreSQL + PostGIS</b>, one writer</span>
+    <span class="tag">every job <b>a Prefect flow run</b></span>
+    <span class="tag"><b>nothing predicted</b> goes downstream</span>
+  </div>
+
+  <div class="section">
+    <div class="lbl">the path every event takes</div>
+    <div class="stages">
+      <div class="stage s1" id="s1"><div class="n">1 · LOOK</div><div class="nm">a scene over a place</div><div class="d">every look is kept, with or without a plume: <code>record_emit_scene</code></div></div>
+      <div class="stage s2" id="s2"><div class="n">2 · DETECTION</div><div class="nm">born predicted</div><div class="d">a shape, a time, its marks: GeoStack's chain or an import</div></div>
+      <div class="stage s3" id="s3"><div class="n">3 · VALIDATED</div><div class="nm">a person decides</div><div class="d">confirm or reject in the Labeller; only confirmed rows go on</div></div>
+      <div class="stage s4" id="s4"><div class="n">4 · EVENT</div><div class="nm">chained over time</div><div class="d">detections at one source, start and end within bounds</div></div>
+      <div class="stage s5" id="s5"><div class="n">5 · ENTITY</div><div class="nm">who is behind it</div><div class="d">source → facility → operator, each link valid over time: <code>attach_sources</code></div></div>
+      <div class="stage s6" id="s6"><div class="n">6 · ESTIMATE, ALERT</div><div class="nm">how often, who is told</div><div class="d">persistence from every look: <code>fit_ch4_persistence</code>; watches raise alerts</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="lbl">six apps, one per phase, all views over the same rows</div>
+    <div class="apps">
+      <div class="app"><div class="top"><div class="nm">Explorer</div><span class="pill today">today</span></div><div class="ph">explore</div><div class="d">scenes, enhancement maps and candidates; preview a catalog</div></div>
+      <div class="app"><div class="top"><div class="nm">Labeller</div><span class="pill today">today</span></div><div class="ph">reference</div><div class="d">a person has the final say on every detection</div></div>
+      <div class="app"><div class="top"><div class="nm">Model lab</div><span class="pill planned">planned</span></div><div class="ph">learn</div><div class="d">compare detector versions on frozen label sets</div></div>
+      <div class="app"><div class="top"><div class="nm">Watchlist</div><span class="pill today">today</span></div><div class="ph">monitor</div><div class="d">watch an area or a site; confirmed plumes raise alerts</div></div>
+      <div class="app"><div class="top"><div class="nm">Attribution</div><span class="pill today">today</span></div><div class="ph">attribute</div><div class="d">a confirmed plume reaches the entities behind it</div></div>
+      <div class="app"><div class="top"><div class="nm">Research</div><span class="pill planned">planned</span></div><div class="ph">analyse</div><div class="d">totals, what-if reruns and a notebook client</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="lbl">underneath</div>
+    <div class="layers">
+      <div class="layer"><div class="nm"><span class="grad">geoapps-db</span></div><div class="d">the only code that writes: seven schemas, history as new rows with a <code>valid</code> range, lineage from every detection to its recipe, model and snapshots</div></div>
+      <div class="layer"><div class="nm"><span class="grad">steps + Prefect</span></div><div class="d">typed, registered steps; every job is a <code>core.job</code> row and a flow run; weekly fits on a schedule</div></div>
+      <div class="layer"><div class="nm"><span class="grad">GeoStack</span></div><div class="d"><code>plumax.pipelines.EmitPlumes</code> finds and sizes plumes, <code>fit_persistence</code> fits π_on, on radtrax and geotoolz; behind a kind's <code>compute</code> extra, never in the API</div></div>
+      <div class="layer"><div class="nm"><span class="grad">web</span></div><div class="d">React and MapLibre over the FastAPI contract, rasters through titiler, an offline basemap</div></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="stats"><span><b>7</b> schemas</span><span><b>6</b> registered steps</span><span><b>1</b> event kind today, <b>5</b> designed</span></div>
+    <div><code>docker compose -f deploy/compose.local.yml up --build</code></div>
+  </div>
+</div>
+<script>
+  const theme = new URLSearchParams(location.search).get("theme") || "dark";
+  document.getElementById("diagram").classList.add(theme);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("wires");
+  const wire = getComputedStyle(document.getElementById("diagram")).getPropertyValue("--wire").trim();
+  svg.innerHTML = `<defs>
+    <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#84cc16"/><stop offset="1" stop-color="#047857"/></linearGradient>
+    <marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${wire}"/></marker>
+    <filter id="blur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="4"/></filter></defs>`;
+  const rect = (id) => {
+    const root = document.getElementById("diagram").getBoundingClientRect();
+    const r = document.getElementById(id).getBoundingClientRect();
+    return { l: r.left - root.left, r: r.right - root.left, cy: (r.top + r.bottom) / 2 - root.top };
+  };
+  const path = (d, attrs) => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v);
+    svg.appendChild(p);
+  };
+  document.fonts.ready.then(() => {
+    for (const [a, b] of [["s1", "s2"], ["s2", "s3"], ["s3", "s4"], ["s4", "s5"], ["s5", "s6"]]) {
+      const p = rect(a), q = rect(b);
+      const d = `M${p.r + 4},${p.cy} L${q.l - 6},${q.cy}`;
+      path(d, { fill: "none", stroke: "url(#g)", "stroke-width": 10, opacity: 0.45, filter: "url(#blur)" });
+      path(d, { fill: "none", stroke: wire, "stroke-width": 2.5, "marker-end": "url(#tip)" });
+    }
+    document.body.dataset.ready = "1";
+  });
+</script>
+</body>
+</html>

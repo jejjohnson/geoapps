@@ -25,6 +25,7 @@ geoapps.toml
 web/.ne-cache/
 
 # tooling
+_build/
 .plans/
 coverage.xml
 .coverage
