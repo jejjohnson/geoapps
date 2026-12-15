@@ -1,6 +1,6 @@
 [project]
 name = "geoapps"
-version = "0.0.1"
+version = "0.1.0"
 description = "Workspace root for the geoapps platform (see docs/design)."
 requires-python = ">=3.12"
 dependencies = [
