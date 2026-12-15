@@ -5,6 +5,7 @@ project:
   authors:
     - name: J. Emmanuel Johnson
   github: https://github.com/jejjohnson/geoapps
+  license: MIT
   exclude:
     - _build/**
     - web/**

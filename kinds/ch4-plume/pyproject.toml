@@ -3,6 +3,8 @@ name = "geoapps-ch4-plume"
 version = "0.0.1"
 description = "The methane plume event kind: its marks, link rule and entities, and the steps that import and find plumes."
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "geoapps-core",
     "pydantic>=2.6",
