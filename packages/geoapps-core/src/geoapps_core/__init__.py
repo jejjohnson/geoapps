@@ -12,7 +12,7 @@ from geoapps_core.attribution import (
     wind_to_deg,
 )
 from geoapps_core.events import RateEstimate, bounds, chain_by_gap, inverse_variance_mean
-from geoapps_core.kinds import EventKind, get_kind, kinds, register_kind
+from geoapps_core.kinds import EventKind, extend_kind, get_kind, kinds, register_kind
 from geoapps_core.masks import iou, label_carries_over
 from geoapps_core.persistence import (
     overpasses_needed,
@@ -33,6 +33,7 @@ __all__ = [
     "bounds",
     "candidate_probabilities",
     "chain_by_gap",
+    "extend_kind",
     "get_kind",
     "haversine_m",
     "inverse_variance_mean",
