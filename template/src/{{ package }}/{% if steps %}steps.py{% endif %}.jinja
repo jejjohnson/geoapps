@@ -1,0 +1,19 @@
+"""{{ title }}'s steps, registered through the ``geoapps.steps`` entry point.
+
+Each step has a Pydantic parameter model, checked before a job exists (gate H1),
+and runs in one transaction: if it fails, nothing it wrote is kept.
+"""
+
+from pydantic import BaseModel, Field
+
+from geoapps_steps.registry import StepContext, etl
+
+
+class HelloParams(BaseModel):
+    greeting: str = Field("hello", description="what to say")
+
+
+@etl(name="{{ name }}_hello", params=HelloParams)
+def {{ name }}_hello(p: HelloParams, ctx: StepContext) -> dict:
+    """Say hello from {{ title }}: a stand-in for the plug-in's first real step."""
+    return {"log": [f"{p.greeting} from {{ name }}"]}

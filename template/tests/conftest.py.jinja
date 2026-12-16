@@ -1,0 +1,21 @@
+"""Database tests run against a throwaway PostGIS when GEOAPPS_TEST_DATABASE_URL is set.
+
+They drop and recreate every geoapps schema, this plug-in's included: never point the
+variable at a database with data.
+"""
+
+import os
+
+import pytest
+
+URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
+
+
+@pytest.fixture()
+def db_url():
+    if not URL:
+        pytest.skip("set GEOAPPS_TEST_DATABASE_URL to run database tests")
+    from geoapps_db.testing import reset_database
+
+    reset_database(URL)
+    return URL

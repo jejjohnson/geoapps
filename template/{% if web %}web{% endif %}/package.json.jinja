@@ -1,0 +1,25 @@
+{
+  "name": "{{ distribution }}-web",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@geoapps/shell": "{% if geoapps_path %}file:{{ geoapps_path }}/web/geoapps-shell.tgz{% else %}https://github.com/jejjohnson/geoapps/releases/download/{{ geoapps_ref }}/geoapps-shell-{{ geoapps_version }}.tgz{% endif %}",
+    "maplibre-gl": "4.7.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
+  }
+}

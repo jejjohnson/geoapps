@@ -1,0 +1,52 @@
+// {{ title }}'s tab: a stand-in that shows how a panel reads the shell's context
+{%- if router %} and calls the plug-in's own routes{% endif %}.
+{%- if router and schema %}
+import { call, type ShellContext } from "@geoapps/shell";
+import { useEffect, useState } from "react";
+
+type Note = { id: number; source_id: number; body: string; author: string };
+const base = "/api/plugins/{{ name }}";
+{%- else %}
+import type { ShellContext } from "@geoapps/shell";
+{%- endif %}
+
+export function {{ name | replace('_', ' ') | title | replace(' ', '') }}Panel({ shell }: { shell: ShellContext }) {
+  const source = shell.sources.features.find((f) => f.id === shell.selectedSourceId);
+{%- if router and schema %}
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [body, setBody] = useState("");
+
+  useEffect(() => {
+    if (source) void call<Note[]>("GET", `${base}/sources/${source.id}/notes`).then(setNotes);
+    else setNotes([]);
+  }, [source]);
+
+  async function add() {
+    if (!source || !body) return;
+    await call<Note>("POST", `${base}/sources/${source.id}/notes`, { body });
+    setBody("");
+    setNotes(await call<Note[]>("GET", `${base}/sources/${source.id}/notes`));
+    shell.say("Note saved");
+  }
+{%- endif %}
+
+  if (!source) return <p className="muted">Select a source on the map.</p>;
+  return (
+    <div className="card">
+      <h3>{String(source.properties?.name ?? `Source ${source.id}`)}</h3>
+{%- if router and schema %}
+      <ul>
+        {notes.map((n) => (
+          <li key={n.id}>
+            {n.body} <span className="muted">· {n.author}</span>
+          </li>
+        ))}
+      </ul>
+      <input className="input" value={body} placeholder="Add a note" onChange={(e) => setBody(e.target.value)} />
+      <button className="btn" onClick={() => void add()}>
+        Save
+      </button>
+{%- endif %}
+    </div>
+  );
+}

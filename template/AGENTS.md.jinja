@@ -1,0 +1,58 @@
+# AGENTS.md
+
+Standing instructions for every coding agent working in this repository.
+
+## What this repo is
+
+{{ distribution }} is a geoapps plug-in. {{ description }} It installs on top of geoapps {{ geoapps_ref }} and adds to it through entry points; geoapps never imports it by name. The contract it keeps is geoapps' [`docs/design/06-plug-ins.md`](https://github.com/jejjohnson/geoapps/blob/main/docs/design/06-plug-ins.md); read it before changing what the plug-in contributes.
+
+It was generated from geoapps' copier template. `.copier-answers.yml` records the answers; `copier update --vcs-ref <tag>` moves it to a newer geoapps release (the uv git sources, the shell tarball and the base image move together) and keeps local changes.
+
+| Path | Owns |
+|---|---|
+| `src/{{ package }}/` | The Python package; each part is found through an entry point in `pyproject.toml` |
+{%- if kind %}
+| `src/{{ package }}/kind.py` | The `{{ name }}_event` kind (`geoapps.kinds`); light, because the API loads it |
+{%- endif %}
+{%- if steps %}
+| `src/{{ package }}/steps.py` | Steps (`geoapps.steps`), each with a Pydantic parameter model |
+{%- endif %}
+{%- if extension %}
+| `src/{{ package }}/extensions.py` | Policies on the methane kind (`geoapps.kind_extensions`) |
+{%- endif %}
+{%- if router %}
+| `src/{{ package }}/api.py` | Routes under `/api/plugins/{{ name }}/` (`geoapps.routers`) |
+{%- endif %}
+{%- if schema %}
+| `src/{{ package }}/db/` | The `{{ name }}` schema (`geoapps.migrations`): models, `repo` (the only writer of its tables), revisions in `migrations/versions/` |
+{%- endif %}
+{%- if web %}
+| `web/` | The web build: geoapps' shell and core apps from `@geoapps/shell`, plus this plug-in's tab |
+{%- endif %}
+| `Dockerfile`, `deploy/compose.yml` | geoapps' image with the plug-in on top; geoapps' local profile with this image |
+
+## The plug-in rules
+
+- **Write core tables only through `geoapps_db.repo`.** {% if schema %}This plug-in's own tables are written only by `{{ package }}.db.repo`, and its revisions touch no core table (`tests/` checks it with `geoapps_db.testing.core_tables_written_by`).{% else %}A plug-in that needs tables adds a schema of its own (`geoapps.migrations`).{% endif %}
+- **Nothing predicted goes downstream.** Anything built on detections reads validated rows only; a status changes only through `repo.record_verdict`.
+- **History is new rows.** A fact that changes over time carries `valid tstzrange` and closes it.
+- **Never change what a kind stores.** A kind extension may change `title`, `validation` and `publish` only.
+- **Import geoapps' public names only**, never another plug-in and never a private module (`_src`, a leading underscore).
+- **Never edit a shipped revision.** Write the next one with `geoapps-db revision -m "..." --plugin {{ name }}`.
+{%- if router %}
+- **The API runs no JAX.** `api.py` imports geoapps-core, geoapps-db, geoapps-api, FastAPI and Pydantic only; heavier work is a step.
+{%- endif %}
+
+## Working in the repo
+
+```bash
+uv sync                                   # the plug-in and the geoapps packages at {{ geoapps_ref }}
+uv run pytest                             # database tests need GEOAPPS_TEST_DATABASE_URL (a throwaway PostGIS: they drop every schema)
+uv run --group lint ruff check . && uv run --group lint ruff format --check .
+{%- if web %}
+cd web && npm install && npm run build    # the shell comes from geoapps' release tarball
+{%- endif %}
+docker compose -f deploy/compose.yml up --build   # geoapps with this plug-in, on one machine
+```
+
+Never push to or merge into `main` unless told to. Commit messages follow Conventional Commits with a lowercase subject.

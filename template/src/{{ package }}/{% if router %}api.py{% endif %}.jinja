@@ -1,0 +1,44 @@
+"""{{ title }}'s API routes, mounted under ``/api/plugins/{{ name }}/`` (``geoapps.routers``).
+
+The API runs no steps and no JAX: this module imports geoapps-core, geoapps-db,
+geoapps-api's dependencies, FastAPI and Pydantic only.
+"""
+
+from fastapi import APIRouter
+{%- if schema %}
+from pydantic import BaseModel
+
+from geoapps_api.deps import DB, User
+from {{ package }}.db import repo
+{%- endif %}
+
+router = APIRouter()
+
+
+@router.get("/hello")
+def hello() -> dict:
+    return {"plugin": "{{ name }}"}
+{%- if schema %}
+
+
+class NoteIn(BaseModel):
+    body: str
+
+
+class NoteOut(BaseModel):
+    id: int
+    source_id: int
+    body: str
+    author: str
+
+
+@router.get("/sources/{source_id}/notes")
+def notes(source_id: int, s: DB) -> list[NoteOut]:
+    return [NoteOut.model_validate(n, from_attributes=True) for n in repo.notes_for(s, source_id)]
+
+
+@router.post("/sources/{source_id}/notes")
+def add_note(source_id: int, body: NoteIn, s: DB, user: User) -> NoteOut:
+    note = repo.add_note(s, source_id=source_id, body=body.body, author=user)
+    return NoteOut.model_validate(note, from_attributes=True)
+{%- endif %}

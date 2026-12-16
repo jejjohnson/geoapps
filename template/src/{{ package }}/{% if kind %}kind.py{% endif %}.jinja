@@ -1,0 +1,26 @@
+"""The {{ title }} event kind, registered through the ``geoapps.kinds`` entry point.
+
+Light on purpose: the API loads this module, so it imports geoapps-core and Pydantic only.
+"""
+
+from pydantic import BaseModel, Field
+
+from geoapps_core.kinds import EventKind, register_kind
+
+
+class {{ name | replace('_', ' ') | title | replace(' ', '') }}Marks(BaseModel):
+    """What one detection of this kind measures; validated before a row exists (gate L2)."""
+
+    p: float | None = Field(None, ge=0, le=1, description="probability the detection is real")
+
+
+{{ name | upper }}_EVENT = register_kind(
+    EventKind(
+        name="{{ name }}_event",
+        title="{{ title }} event",
+        geometry="Polygon",
+        marks={{ name | replace('_', ' ') | title | replace(' ', '') }}Marks,
+        link="overlap",
+        entities=(),
+    )
+)

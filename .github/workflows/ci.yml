@@ -86,3 +86,33 @@ jobs:
       - run: npm run build
       # the package plug-ins install from the release: compiled JS and types
       - run: npm run build:shell
+
+  # the plug-in template, rendered with every part and checked against this tree (#51)
+  template:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: geoapps
+          POSTGRES_PASSWORD: geoapps
+          POSTGRES_DB: geoapps_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U geoapps -d geoapps_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      GEOAPPS_TEST_DATABASE_URL: postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: .github/scripts/check-template.sh

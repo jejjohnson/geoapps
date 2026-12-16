@@ -1,0 +1,13 @@
+"""{{ title }}'s own schema, ``{{ name }}``, migrated as an Alembic branch (``geoapps.migrations``).
+
+geoapps reads ``SCHEMA`` and ``metadata`` from here and its revisions from
+``migrations/versions/``. Every table lives in ``SCHEMA``; a foreign key to a core
+table points at the core ``Column``. Only ``repo`` writes these tables, and the
+plug-in writes core tables only through ``geoapps_db.repo``.
+
+    geoapps-db revision -m "..." --plugin {{ name }}   # the next revision, on this branch
+"""
+
+from {{ package }}.db.models import SCHEMA, metadata
+
+__all__ = ["SCHEMA", "metadata"]

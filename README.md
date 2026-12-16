@@ -89,6 +89,17 @@ A kind registers the geometry of one snapshot, the marks a detection measures (v
 
 Sensitive kinds, such as conflict events, are out of scope.
 
+## 🔌 Plug-ins
+
+A team's own workflow on top of geoapps lives in a repository of its own, a plug-in, and geoapps never imports it by name. A plug-in can add an event kind, steps, policies on a kind it does not own, routes under `/api/plugins/<name>/`, tables in a schema of its own and tabs on the shell, and it builds on one tagged release. The template in this repository generates one and keeps it current:
+
+```bash
+copier copy --vcs-ref v0.0.1 gh:jejjohnson/geoapps geoapps-outreach   # generate
+copier update --vcs-ref v0.0.2                                        # later, inside it
+```
+
+The contract is [the plug-in design](docs/design/06-plug-ins.md).
+
 ## 🔬 What is in the box
 
 | Package | Holds |
@@ -139,6 +150,7 @@ kinds/
 web/                React + TypeScript + MapLibre: the @geoapps/shell package, src/main.tsx
 docs/               the site (myst.yml), design documents, logo and figures
 deploy/             compose.local.yml: the stack on one machine
+template/, copier.yml  the plug-in template
 ```
 
 ## ⚙️ Development

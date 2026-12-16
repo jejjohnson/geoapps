@@ -204,6 +204,10 @@ cmd = "uv run python scripts/capabilities.py"
 help = "Copy AGENTS.md's Review guidelines into Copilot's review instructions"
 cmd = "uv run python scripts/review_guidelines.py"
 
+[tool.poe.tasks.template-check]
+help = "Render the plug-in template with every part on and run the generated repo's checks (commit first)"
+shell = ".github/scripts/check-template.sh"
+
 [tool.poe.tasks.openapi]
 help = "Regenerate the web app's API types from the FastAPI schema"
 shell = "uv run geoapps-openapi web/openapi.json && cd web && npm run gen:api"

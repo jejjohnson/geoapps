@@ -1,0 +1,10 @@
+"""{{ title }}'s policies on the methane kind, loaded through ``geoapps.kind_extensions``.
+
+An extension may change a kind's title, validation or publication policy, never what
+it stores (``geoapps_core.extend_kind`` refuses the marks, geometry, link rule, entities
+and limit mark).
+"""
+
+from geoapps_core.kinds import PublishPolicy, extend_kind
+
+extend_kind("ch4_plume", publish=PublishPolicy(allowed=False, delay_hours=72))
