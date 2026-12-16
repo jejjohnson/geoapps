@@ -8,6 +8,7 @@ Routes (all under /api), one router per app (``geoapps_api.routers``):
     detections, queue, detections/{id}/verdict, …     Labeller: the queue and verdicts (E)
     watches, alerts, feedback                         Watchlist: watches and alerts (G3)
     sources/{id}/propose, attributions/{id}           Attribution: proposals and decisions (F)
+    plugins/<name>/…                                  each installed plug-in's router (#47)
 
 Single-user mode (auth disabled) takes the user name from the ``X-Geoapps-User``
 header, defaulting to "local". Sign-in arrives with the authentication design.
@@ -18,6 +19,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from geoapps_api.plugins import include_plugin_routers
 from geoapps_api.routers import attribute, explore, jobs, label, reference, shell, watch
 
 app = FastAPI(
@@ -35,6 +37,7 @@ app.add_middleware(
 )
 for router in (shell, reference, jobs, explore, label, watch, attribute):
     app.include_router(router.router)
+include_plugin_routers(app)
 
 
 def serve() -> None:
