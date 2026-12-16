@@ -40,4 +40,4 @@ def test_found_through_its_entry_points():
 
     assert get_kind("ch4_plume") is CH4_PLUME
     assert CH4_PLUME in kinds()
-    assert {"seed_demo", "import_mars_plumes"} <= set(REGISTRY)
+    assert {"seed_demo", "import_eye_on_methane"} <= set(REGISTRY)

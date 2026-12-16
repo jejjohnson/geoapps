@@ -22,7 +22,7 @@ export function JobsPanel({ onChanged }: Props) {
     api.etls().then((list) => {
       setEtls(list);
       // a fresh install has no data, so offer the public plume import first
-      const first = list.find((e) => e.name === "import_mars_plumes") ?? list[0];
+      const first = list.find((e) => e.name === "import_eye_on_methane") ?? list[0];
       if (first) {
         setName(first.name);
         setParams(JSON.stringify(defaults(first.params_schema), null, 2));

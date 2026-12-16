@@ -1,6 +1,6 @@
 """Synthetic plumes, for tests and for trying the platform with no network at all.
 
-For real data, run ``import_mars_plumes`` instead.
+For real data, run ``import_eye_on_methane`` instead.
 
 The plumes sit around a handful of made-up well pads in the Permian Basin,
 the design doc's running example. Scene ids start with ``synthetic-`` so they

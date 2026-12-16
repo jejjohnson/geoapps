@@ -48,16 +48,16 @@ from geoapps_steps.registry import StepContext, etl
 
 PROVIDER = "unep-mars"
 # the GeoJSON download carries each plume's outline; the CSV has only the source point
-MARS_GEOJSON_URL = "https://unepazeconomyadlsstorage.blob.core.windows.net/public/unep_methanedata_detected_plumes_geojson.zip"
-MARS_CSV_URL = "https://unepazeconomyadlsstorage.blob.core.windows.net/public/unep_methanedata_detected_plumes_csv.zip"
+EYE_ON_METHANE_GEOJSON_URL = "https://unepazeconomyadlsstorage.blob.core.windows.net/public/unep_methanedata_detected_plumes_geojson.zip"
+EYE_ON_METHANE_CSV_URL = "https://unepazeconomyadlsstorage.blob.core.windows.net/public/unep_methanedata_detected_plumes_csv.zip"
 LICENCE = "CC BY-NC-SA 4.0"
 ATTRIBUTION = "UNEP International Methane Emissions Observatory, Eye on Methane / MARS"
 REQUIRED = ("id_plume", "lat", "lon", "tile_date")
 
 
-class MarsParams(BaseModel):
+class EyeOnMethaneParams(BaseModel):
     url: str = Field(
-        default=MARS_GEOJSON_URL,
+        default=EYE_ON_METHANE_GEOJSON_URL,
         description="ZIP, GeoJSON or CSV URL of the public plume list; GeoJSON keeps plume outlines",
     )
     path: str | None = Field(default=None, description="Read a local file instead of the URL")
@@ -76,7 +76,7 @@ class MarsParams(BaseModel):
 
 
 # ── reading ─────────────────────────────────────────────────────────────────
-def _fetch(p: MarsParams) -> tuple[bytes, str]:
+def _fetch(p: EyeOnMethaneParams) -> tuple[bytes, str]:
     if p.path:
         path = Path(p.path).expanduser()
         return path.read_bytes(), path.name
@@ -274,8 +274,8 @@ def to_detection(rec: dict[str, Any], p_assumed: float) -> dict[str, Any]:
 
 # ── the step ────────────────────────────────────────────────────────────────
 @etl(
-    name="import_mars_plumes",
-    params=MarsParams,
+    name="import_eye_on_methane",
+    params=EyeOnMethaneParams,
     writes=(
         "core.dataset",
         "ref.sensor",
@@ -286,7 +286,7 @@ def to_detection(rec: dict[str, Any], p_assumed: float) -> dict[str, Any]:
     ),
     version="0.1.0",
 )
-def import_mars_plumes(p: MarsParams, ctx: StepContext) -> dict:
+def import_eye_on_methane(p: EyeOnMethaneParams, ctx: StepContext) -> dict:
     """Import the public UNEP IMEO Eye on Methane (MARS) plumes, with sources, sensors and provenance."""
     s = ctx.session
     blob, name = _fetch(p)

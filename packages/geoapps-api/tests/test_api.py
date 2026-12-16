@@ -183,7 +183,7 @@ def test_attribution_through_the_api(client):
     assert who["facility"]["name"] == "Well Pad 17-B" and who["operator"] is None
 
 
-def test_mars_import_through_the_api(client, flow_runs):
+def test_eye_on_methane_import_through_the_api(client, flow_runs):
     from pathlib import Path
 
     from geoapps_db import session_scope
@@ -193,9 +193,14 @@ def test_mars_import_through_the_api(client, flow_runs):
     with session_scope() as s:
         sync_registry(s)
     fixture = (
-        Path(__file__).parents[3] / "kinds" / "ch4-plume" / "tests" / "data" / "mars_fixture.csv"
+        Path(__file__).parents[3]
+        / "kinds"
+        / "ch4-plume"
+        / "tests"
+        / "data"
+        / "eye_on_methane_fixture.csv"
     )
-    r = client.post("/api/etl/import_mars_plumes/jobs", json={"params": {"path": str(fixture)}})
+    r = client.post("/api/etl/import_eye_on_methane/jobs", json={"params": {"path": str(fixture)}})
     assert r.status_code == 202
     run_job(r.json()["id"])
     (ds,) = client.get("/api/datasets").json()
