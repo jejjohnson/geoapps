@@ -13,7 +13,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from alembic.script import ScriptDirectory
+from alembic.script import Script, ScriptDirectory
 from alembic.util import CommandError
 
 from geoapps_db.plugins import plugin_schemas
@@ -65,6 +65,7 @@ def plugin_revision(cfg: Config, name: str, message: str) -> None:
             version_path=str(plugin.versions),
             depends_on=core_head(cfg),
         )
+        assert isinstance(script, Script)  # one head, one new revision
         _own_schema(Path(script.path), plugin.schema)
         return
     command.revision(cfg, message=message, autogenerate=True, head=f"{name}@head")
