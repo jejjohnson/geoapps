@@ -23,7 +23,14 @@
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": true,
       "extra-files": [
-        "pyproject.toml"
+        "pyproject.toml",
+        {"type": "toml", "path": "packages/geoapps-core/pyproject.toml", "jsonpath": "$.project.version"},
+        {"type": "toml", "path": "packages/geoapps-db/pyproject.toml", "jsonpath": "$.project.version"},
+        {"type": "toml", "path": "packages/geoapps-steps/pyproject.toml", "jsonpath": "$.project.version"},
+        {"type": "toml", "path": "packages/geoapps-flows/pyproject.toml", "jsonpath": "$.project.version"},
+        {"type": "toml", "path": "packages/geoapps-api/pyproject.toml", "jsonpath": "$.project.version"},
+        {"type": "toml", "path": "kinds/ch4-plume/pyproject.toml", "jsonpath": "$.project.version"},
+        {"type": "json", "path": "web/packages/shell/package.json", "jsonpath": "$.version"}
       ]
     }
   }

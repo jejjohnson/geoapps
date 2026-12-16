@@ -254,7 +254,7 @@ The same in every repository of the stack; the plugin's reviewers hold the full 
 - **No AI attribution.** No `Co-Authored-By:` trailer for an AI on any commit and no "Generated with …" line in a PR description, unless the maintainer asks for one; keep human co-authors' trailers. The one standing request is the PR template's short "Who did the work" section, which names the model and harness when an agent did the work and is deleted otherwise.
 - **PR descriptions are for a human who did not watch the work:** why first, a small before/after table, what stays the same, one or two bullets on how it was tested. Label behaviour as "Today (bug): …" and "After this PR: …". Link review comments rather than naming reviewers.
 - Write one `Closes #N` line per issue.
-- Releases are cut by release-please (`release-please-config.json`): it bumps the version and writes `CHANGELOG.md` from the `feat`, `fix`, `perf` and `revert` commits; don't bump versions by hand.
+- Releases are cut by release-please (`release-please-config.json`): it bumps the version of every package (the pyprojects and `@geoapps/shell`) and writes `CHANGELOG.md` from the `feat`, `fix`, `perf` and `revert` commits; don't bump versions by hand. Each release publishes what plug-ins build on: the image `ghcr.io/jejjohnson/geoapps:<tag>` and `geoapps-shell-<version>.tgz` on the GitHub release (`release-please.yml`).
 - **Never replace or remove an existing PR title or description.** Read the existing description first and only append checklist items or update their status. Change the title only to fix a Conventional Commits violation.
 - Code review follows [`CODE_REVIEW.md`](CODE_REVIEW.md); issues follow the label taxonomy and epic model in [`docs/contributing.md`](docs/contributing.md).
 
