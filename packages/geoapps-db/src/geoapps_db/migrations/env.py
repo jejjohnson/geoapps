@@ -1,7 +1,8 @@
 """Alembic environment for geoapps-db.
 
 GeoAlchemy2's helpers keep spatial indexes and geometry columns out of the
-autogenerate noise; only the geoapps schemas are compared.
+autogenerate noise; only the geoapps schemas are compared. Installed plug-ins'
+metadata joins the core's, and their revisions are branches beside it (#48).
 """
 
 from alembic import context
@@ -10,9 +11,10 @@ from sqlalchemy import engine_from_config, pool
 
 from geoapps_db.autogen import include_name, include_object
 from geoapps_db.models import Base
+from geoapps_db.plugins import plugin_schemas
 
 config = context.config
-target_metadata = Base.metadata
+target_metadata = [Base.metadata, *(p.metadata for p in plugin_schemas())]
 
 
 def run_migrations_offline() -> None:

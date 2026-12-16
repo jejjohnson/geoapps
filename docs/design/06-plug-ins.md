@@ -83,15 +83,16 @@ A plug-in that keeps state of its own (contacts, threads, its own review states)
 
 ```text
 geoapps_outreach/db/
-├── __init__.py      SCHEMA = "outreach"; metadata (its SQLAlchemy models' MetaData)
-├── models.py        its tables, all in SCHEMA
+├── __init__.py      SCHEMA = "outreach"; metadata, its own MetaData (geoapps' NAMING)
+├── models.py        its tables, all in SCHEMA; a foreign key to a core table
+│                    points at the core Column (ForeignKey(Source.__table__.c.id))
 ├── repo.py          the only code that writes them
 └── migrations/
     └── versions/    its revisions; the first has branch_labels = ("outreach",)
                      and depends_on the geoapps revision it needs
 ```
 
-`geoapps-db upgrade` goes to every head, `geoapps-db revision --branch outreach` writes the plug-in's next revision, and the drift test (A1) and `geoapps_db.testing.reset_database` include every installed plug-in's schema. A plug-in's revisions create, change and drop tables in its own schema only.
+`geoapps-db upgrade` goes to every head, and `geoapps-db revision -m "..." --plugin outreach` autogenerates the plug-in's next revision on its branch (its first one with the `CREATE SCHEMA` and `DROP SCHEMA` lines autogenerate leaves out, and `depends_on` the current geoapps head). The drift test (A1) and `geoapps_db.testing.reset_database` include every installed plug-in's schema. A plug-in's revisions create, change and drop tables in its own schema only, and `geoapps_db.testing.core_tables_written_by` checks it: it renders the branch as SQL without running it and lists every core table named outside a foreign key, which a plug-in's own test asserts is empty.
 
 ### Web apps
 

@@ -153,7 +153,7 @@ def test_a1_migrations_round_trip(db_url):
 
     cfg = alembic_config(db_url)
     command.downgrade(cfg, "base")
-    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "heads")
     engine = create_engine(db_url)
     with engine.connect() as conn:
         ctx = MigrationContext.configure(

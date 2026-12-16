@@ -1,17 +1,17 @@
 """Filters shared by Alembic autogenerate and the A1 drift test.
 
-Only the geoapps schemas are compared, and GeoAlchemy2's helper keeps the
+Only the geoapps schemas, core and installed plug-ins', are compared, and GeoAlchemy2's helper keeps the
 spatial indexes it manages out of the diff.
 """
 
 from geoalchemy2 import alembic_helpers
 
-from geoapps_db.models import SCHEMAS
+from geoapps_db.plugins import all_schemas
 
 
 def include_name(name, type_, parent_names):
     if type_ == "schema":
-        return name in SCHEMAS
+        return name in all_schemas()
     return True
 
 
