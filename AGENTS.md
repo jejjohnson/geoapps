@@ -28,7 +28,7 @@ Each package keeps its own tests in `packages/<package>/tests/` or `kinds/<kind>
 
 ### Boundaries
 
-- **`geoapps-db` is the only writer.** API routes and steps call `geoapps_db.repo`; they never build their own queries.
+- **`geoapps-db` is the only writer.** API routes and steps call `geoapps_db.repo`; they never build their own queries. A plug-in writes only its own schema, through its own repository module ([`06-plug-ins.md`](docs/design/06-plug-ins.md)).
 - **`geoapps-core` has no I/O**: no database, no HTTP, no files. Science and rules go there so they can be tested without Postgres.
 - **GeoStack enters through a kind's steps**, behind its `compute` extra, never through the API, so no request runs JAX.
 - **Nothing imports a kind by name.** The registry loads kinds through the `geoapps.kinds` entry point and `geoapps-steps` loads their steps through `geoapps.steps`; the API loads only the first.
@@ -69,6 +69,7 @@ Each foundation brings a rule. Breaking one runs fine on a laptop and fails with
 - Models and repository functions live in one module per schema and are re-exported from `geoapps_db.models` and `geoapps_db.repo`.
 - Imported data records its `core.dataset` (URL, licence, checksum) and an xref per provider record id.
 - Facts that change over time carry `valid tstzrange`; history is new rows, never an update in place.
+- A plug-in owns one schema, migrated as an Alembic branch (`geoapps.migrations`, `geoapps-db revision --plugin <name>`); its revisions touch no core table, which `geoapps_db.testing.core_tables_written_by` checks.
 
 ### 2. Nothing predicted goes downstream
 
