@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { api, type Feature, type Proposal, type SourceDetail } from "../../shell/api/client";
-import { STATUS_COLOR } from "../../shell/map/MapView";
+import { api, type Feature, type Proposal, type SourceDetail } from "../../api/client";
+import { STATUS_COLOR } from "../../map/MapView";
 
 type Props = {
   sources: Feature[];

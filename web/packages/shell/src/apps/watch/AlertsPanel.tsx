@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, type AlertOut, type BBox } from "../../shell/api/client";
+import { api, type AlertOut, type BBox } from "../../api/client";
 
 type Props = {
   alerts: AlertOut[];

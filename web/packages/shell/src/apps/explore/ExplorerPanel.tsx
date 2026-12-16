@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, cogTileUrl, type BBox, type ClientConfig, type Feature, type FeatureCollection } from "../../shell/api/client";
+import { api, cogTileUrl, type BBox, type ClientConfig, type Feature, type FeatureCollection } from "../../api/client";
 
 type Props = {
   config: ClientConfig | null;

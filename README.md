@@ -99,7 +99,7 @@ Sensitive kinds, such as conflict events, are out of scope.
 | `geoapps-flows` | Prefect: `run-step/<step>` for every step, and `scheduled-step/<step>` for steps with a schedule |
 | `geoapps-api` | FastAPI, one router per app, job submission through Prefect's REST API, and the OpenAPI schema the web types come from |
 | `kinds/ch4-plume` | The methane plume kind; behind its `compute` extra, the Eye on Methane import, the EMIT chain's recording and the weekly persistence fit |
-| `web/` | The React + TypeScript shell (map, tabs, Jobs panel, generated API client) and one folder per app |
+| `web/` | The React + TypeScript shell as the package `@geoapps/shell` (map, tabs, Jobs panel, generated API client, the app registry and the four core apps), which plug-ins install too |
 
 [What is built](https://jejjohnson.github.io/geoapps/whats-built/) lists every registered step and what is not built yet.
 
@@ -136,7 +136,7 @@ packages/
   geoapps-api       FastAPI, one router per app
 kinds/
   ch4-plume         the methane plume kind and its steps
-web/                React + TypeScript + MapLibre: src/shell, src/apps/<app>
+web/                React + TypeScript + MapLibre: the @geoapps/shell package, src/main.tsx
 docs/               the site (myst.yml), design documents, logo and figures
 deploy/             compose.local.yml: the stack on one machine
 ```

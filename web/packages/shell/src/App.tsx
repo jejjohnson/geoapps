@@ -11,25 +11,16 @@ import {
   type FeatureCollection,
   type Stats,
 } from "./api/client";
-import { AlertsPanel } from "../apps/watch/AlertsPanel";
-import { ExplorerPanel } from "../apps/explore/ExplorerPanel";
+import type { ShellContext } from "./context";
 import { JobsPanel } from "./JobsPanel";
-import { QueuePanel } from "../apps/label/QueuePanel";
-import { SourcePanel } from "../apps/attribute/SourcePanel";
 import { BASEMAPS, type BasemapId } from "./map/basemaps";
 import { geometryBounds, MapView, STATUS_COLOR } from "./map/MapView";
+import { registeredApps, type AppSpec } from "./registry";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
-type Tab = "validate" | "sources" | "alerts" | "explore" | "jobs";
 type Status = keyof typeof STATUS_COLOR;
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: "validate", label: "Validate" },
-  { id: "sources", label: "Sources" },
-  { id: "alerts", label: "Watches" },
-  { id: "explore", label: "Explore" },
-  { id: "jobs", label: "Jobs" },
-];
+// Jobs belongs to the shell: every app's steps run as jobs
+const JOBS: Pick<AppSpec, "id" | "label" | "badge"> = { id: "jobs", label: "Jobs" };
 
 const BASEMAP_KEY = "geoapps.basemap";
 
@@ -43,8 +34,10 @@ function savedBasemap(): BasemapId {
   return "streets";
 }
 
+/** The shell: the map, the shared layers, and one tab per registered app (`registerApp`), then Jobs. */
 export function App() {
-  const [tab, setTab] = useState<Tab>("validate");
+  const apps = registeredApps();
+  const [tab, setTab] = useState<string>(apps[0]?.id ?? JOBS.id);
   const [config, setConfig] = useState<ClientConfig | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [detections, setDetections] = useState<FeatureCollection>(EMPTY);
@@ -153,10 +146,32 @@ export function App() {
     [sources],
   );
 
-  // the first queued plume is selected so an analyst can start with one key press
-  useEffect(() => {
-    if (tab === "validate" && selectedId === null && queue[0]) setSelectedId(queue[0].id as number);
-  }, [tab, queue, selectedId]);
+  const has = (id: string) => apps.some((a) => a.id === id);
+  const shell: ShellContext = {
+    config,
+    user,
+    bounds,
+    detections,
+    queue,
+    sources,
+    facilities,
+    watches,
+    alerts,
+    datasets,
+    selectedId,
+    selectedSourceId,
+    activeTab: tab,
+    select,
+    setSelected: setSelectedId,
+    selectSource,
+    focus: setFocus,
+    setTab,
+    changed,
+    say,
+    setScenes,
+    setCogTiles,
+  };
+  const active = apps.find((a) => a.id === tab);
 
   const credits = datasets.filter((d) => d.n_detections > 0);
 
@@ -201,59 +216,24 @@ export function App() {
       <main className="body">
         <aside className="side">
           <nav className="tabs" role="tablist">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                className={tab === t.id ? "tab on" : "tab"}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-                {t.id === "validate" && queue.length > 0 && <span className="count">{queue.length >= 200 ? "200+" : queue.length}</span>}
-                {t.id === "alerts" && alerts.some((a) => a.state === "raised") && (
-                  <span className="count">{alerts.filter((a) => a.state === "raised").length}</span>
-                )}
-              </button>
-            ))}
+            {[...apps, JOBS].map((t) => {
+              const badge = t.badge?.(shell) ?? null;
+              return (
+                <button
+                  key={t.id}
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  className={tab === t.id ? "tab on" : "tab"}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                  {badge !== null && <span className="count">{badge}</span>}
+                </button>
+              );
+            })}
           </nav>
-          {tab === "validate" && (
-            <QueuePanel
-              queue={queue}
-              selectedId={selectedId}
-              onSelect={select}
-              onOpenSource={(id) => {
-                selectSource(id);
-                setTab("sources");
-              }}
-              onChanged={changed}
-            />
-          )}
-          {tab === "sources" && (
-            <SourcePanel
-              sources={sources.features}
-              selectedSourceId={selectedSourceId}
-              onSelectSource={selectSource}
-              onSelectDetection={(id) => {
-                select(id);
-              }}
-              onChanged={changed}
-            />
-          )}
-          {tab === "alerts" && <AlertsPanel alerts={alerts} bounds={bounds} onChanged={changed} onFocusDetection={select} />}
-          {tab === "explore" && (
-            <ExplorerPanel
-              config={config}
-              bounds={bounds}
-              onScenes={setScenes}
-              onPreview={setCogTiles}
-              onFocus={(f) => {
-                const b = geometryBounds(f.geometry);
-                if (b) setFocus(b);
-              }}
-            />
-          )}
-          {tab === "jobs" && <JobsPanel onChanged={changed} />}
+          {active && <active.Panel shell={shell} />}
+          {tab === JOBS.id && <JobsPanel onChanged={changed} />}
         </aside>
         <section className="mapwrap">
           <MapView
@@ -270,11 +250,12 @@ export function App() {
             onSelect={(id) => {
               select(id);
               const f = detections.features.find((d) => d.id === id);
-              setTab(f?.properties?.status === "predicted" ? "validate" : "sources");
+              const want = f?.properties?.status === "predicted" ? "validate" : "sources";
+              if (has(want)) setTab(want);
             }}
             onSelectSource={(id) => {
               selectSource(id);
-              setTab("sources");
+              if (has("sources")) setTab("sources");
             }}
             onBounds={setBounds}
             onBasemapFailed={(id) => {

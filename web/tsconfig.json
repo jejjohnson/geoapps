@@ -12,7 +12,8 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "paths": { "@geoapps/shell": ["./packages/shell/src/index.ts"] }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "packages/shell/src", "vite.config.ts"]
 }

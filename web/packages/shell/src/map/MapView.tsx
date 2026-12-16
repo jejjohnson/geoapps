@@ -2,6 +2,7 @@ import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEv
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import type { BBox, FeatureCollection } from "../api/client";
+import { env } from "../env";
 import { basemapStyle, type BasemapId } from "./basemaps";
 
 export const STATUS_COLOR = { predicted: "#d97706", validated: "#059669", rejected: "#9ca3af" } as const;
@@ -148,7 +149,7 @@ export function MapView(p: Props) {
     });
     map.current = m;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    if (import.meta.env.DEV) (window as any).__geoappsMap = m; // for debugging in the console
+    if (env.DEV) (window as any).__geoappsMap = m; // for debugging in the console
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
     m.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "top-left");
 

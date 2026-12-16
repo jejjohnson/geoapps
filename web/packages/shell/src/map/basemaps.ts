@@ -2,6 +2,7 @@
 // fetches directly; the offline one is Natural Earth 1:10m served by the app
 // itself, so the map always has coasts, borders, rivers, roads and place names
 // even with no network.
+import { env } from "../env";
 import type { StyleSpecification } from "maplibre-gl";
 
 export type BasemapId = "streets" | "satellite" | "offline";
@@ -13,11 +14,11 @@ export const BASEMAPS: { id: BasemapId; label: string }[] = [
 ];
 
 // Any MapLibre style URL works here; the default needs no key.
-const STREETS = import.meta.env.VITE_BASEMAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
+const STREETS = env.VITE_BASEMAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
 
 // Sentinel-2 cloudless by EOX (CC BY-NC-SA 4.0 for the 2018+ mosaics), a fit for plume work.
 const IMAGERY_TILES =
-  import.meta.env.VITE_IMAGERY_TILES ??
+  env.VITE_IMAGERY_TILES ??
   "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/g/{z}/{y}/{x}.jpg";
 
 const IMAGERY: StyleSpecification = {
@@ -47,7 +48,7 @@ function prefersDark(): boolean {
 }
 
 // plain concatenation: new URL() would percent-encode the {fontstack}/{range} tokens MapLibre needs
-const asset = (path: string) => `${window.location.origin}${import.meta.env.BASE_URL}basemap/${path}`;
+const asset = (path: string) => `${window.location.origin}${env.BASE_URL ?? "/"}basemap/${path}`;
 
 /** Natural Earth 1:10m, served from public/basemap/ (built by scripts/build-basemap.mjs). */
 function offlineStyle(): StyleSpecification {

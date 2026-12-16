@@ -1,7 +1,7 @@
 // Builds the offline basemap in public/basemap/ from Natural Earth (public domain)
 // and Noto Sans glyphs (SIL Open Font License, via protomaps/basemaps-assets).
 //
-//   node scripts/build-basemap.mjs            # downloads, filters and simplifies
+//   node scripts/build-basemap.mjs            # in web/packages/shell: downloads, filters and simplifies
 //
 // The output is committed, so the app works offline without running this.
 import { execFileSync } from "node:child_process";

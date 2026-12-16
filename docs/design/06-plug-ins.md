@@ -95,7 +95,7 @@ geoapps_outreach/db/
 
 ### Web apps
 
-`web/src/shell` becomes the package `@geoapps/shell`. It exports the shell (`App`), the API client, the app registry and the four core apps:
+The shell is the package `@geoapps/shell`, in `web/packages/shell`. It exports the shell (`App`), the API client (with `call`, for a plug-in's own routes), the app registry and the four core apps, ships its styles as `@geoapps/shell/styles.css`, and carries the offline basemap and the favicon in `public/`, which a plug-in's Vite config uses as its `publicDir`:
 
 ```tsx
 import { App, coreApps, registerApp } from "@geoapps/shell";
@@ -105,7 +105,7 @@ registerApp(...coreApps);
 registerApp({ id: "outreach", label: "Outreach", Panel: OutreachPanel });
 ```
 
-Each panel receives a `ShellContext`: the API client, the map's bounds, `select`, `selectSource`, `focus`, `changed(message)`, `setTab`, the user and the shared layers. geoapps' own `web/` is then the smallest plug-in of all, the four core apps and nothing else. A plug-in's web build is its own Vite app, and generates its types from the OpenAPI schema of an API with the plug-in installed.
+Each panel receives a `ShellContext`: the configuration, the user, the map's bounds, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets), the selection, and `select`, `setSelected`, `selectSource`, `focus`, `setTab`, `changed(message)`, `say(message)` and the two map overlays (`setScenes`, `setCogTiles`). Apps are drawn in registration order, with Jobs last, which belongs to the shell. geoapps' own `web/` is then the smallest plug-in of all, the four core apps and nothing else. A plug-in's web build is its own Vite app, and generates its types from the OpenAPI schema of an API with the plug-in installed.
 
 ## What a plug-in may not do
 

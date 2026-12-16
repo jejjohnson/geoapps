@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, type Feature } from "../../shell/api/client";
+import { api, ApiError, type Feature } from "../../api/client";
 
 type Props = {
   queue: Feature[];
