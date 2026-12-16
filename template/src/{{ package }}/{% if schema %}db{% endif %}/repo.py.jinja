@@ -1,0 +1,17 @@
+"""The only code that writes {{ title }}'s tables."""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from {{ package }}.db.models import Note
+
+
+def add_note(session: Session, *, source_id: int, body: str, author: str) -> Note:
+    note = Note(source_id=source_id, body=body, author=author)
+    session.add(note)
+    session.flush()
+    return note
+
+
+def notes_for(session: Session, source_id: int) -> list[Note]:
+    return list(session.scalars(select(Note).where(Note.source_id == source_id).order_by(Note.id)))

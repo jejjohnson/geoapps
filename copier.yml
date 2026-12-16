@@ -1,0 +1,98 @@
+# The geoapps plug-in template (docs/design/06-plug-ins.md, #51).
+#
+#   copier copy --vcs-ref v0.0.1 gh:jejjohnson/geoapps geoapps-outreach   # generate
+#   copier update --vcs-ref v0.0.2                                        # later, inside it
+#
+# The geoapps release a plug-in builds on is the template's own ref, so the three
+# pins (uv git sources, the shell tarball, the base image) move with `copier update`.
+_min_copier_version: "9.0.0"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+_message_after_copy: |
+  Generated {{ distribution }} for geoapps {{ geoapps_ref }}. Next:
+    cd {{ _copier_conf.dst_path }} && git init && uv sync && uv run pytest
+  The rules for plug-ins are in its AGENTS.md and in geoapps' docs/design/06-plug-ins.md.
+
+name:
+  type: str
+  help: "The plug-in's name: lower case letters, digits and _. It names its entry points, its routes (/api/plugins/<name>/) and its schema."
+  validator: "{% if not (name | regex_search('^[a-z][a-z0-9_]*$')) %}use lower case letters, digits and _, starting with a letter{% endif %}"
+
+title:
+  type: str
+  help: The name people read, on the plug-in's tab and in its README
+  default: "{{ name | replace('_', ' ') | title }}"
+
+description:
+  type: str
+  help: One sentence on what the plug-in adds to geoapps
+  default: "A geoapps plug-in."
+
+author:
+  type: str
+  default: J. Emmanuel Johnson
+
+license:
+  type: str
+  help: The plug-in's licence
+  choices: [MIT, Proprietary]
+  default: MIT
+
+kind:
+  type: bool
+  help: "Register an event kind of its own (geoapps.kinds)?"
+  default: false
+
+steps:
+  type: bool
+  help: "Register steps (geoapps.steps)?"
+  default: true
+
+extension:
+  type: bool
+  help: "Change the policies of the methane kind (geoapps.kind_extensions)?"
+  default: false
+
+router:
+  type: bool
+  help: "Add API routes under /api/plugins/<name>/ (geoapps.routers)?"
+  default: true
+
+schema:
+  type: bool
+  help: "Keep tables in a schema of its own (geoapps.migrations)?"
+  default: true
+
+web:
+  type: bool
+  help: "Add a web build with its own tab on the shell (@geoapps/shell)?"
+  default: true
+
+# --- derived, never asked and never stored, so `copier update` recomputes them ---
+
+package:
+  type: str
+  default: "geoapps_{{ name }}"
+  when: false
+
+distribution:
+  type: str
+  default: "geoapps-{{ name | replace('_', '-') }}"
+  when: false
+
+geoapps_ref:
+  type: str
+  default: "{{ _copier_conf.vcs_ref if _copier_conf.vcs_ref and _copier_conf.vcs_ref != 'HEAD' else 'main' }}"
+  when: false
+
+geoapps_version:
+  type: str
+  default: "{{ geoapps_ref | regex_replace('^v', '') }}"
+  when: false
+
+# A checkout of geoapps to build against instead of the release, for geoapps' own CI
+# (--data geoapps_path=$PWD): path sources and the shell from the working tree.
+geoapps_path:
+  type: str
+  default: ""
+  when: false

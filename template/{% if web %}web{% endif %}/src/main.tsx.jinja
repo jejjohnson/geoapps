@@ -1,0 +1,14 @@
+// geoapps' shell with its four core apps, then {{ title }}'s own tab.
+import { App, coreApps, registerApp } from "@geoapps/shell";
+import "@geoapps/shell/styles.css";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { {{ name | replace('_', ' ') | title | replace(' ', '') }}Panel } from "./{{ name | replace('_', ' ') | title | replace(' ', '') }}Panel";
+
+registerApp(...coreApps, { id: "{{ name }}", label: "{{ title }}", Panel: {{ name | replace('_', ' ') | title | replace(' ', '') }}Panel });
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

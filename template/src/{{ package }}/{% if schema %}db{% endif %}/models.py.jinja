@@ -1,0 +1,27 @@
+"""{{ title }}'s tables, all in its own schema."""
+
+from sqlalchemy import BigInteger, ForeignKey, MetaData, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from geoapps_db.models import NAMING
+from geoapps_db.models.base import CreatedMixin, IdMixin
+from geoapps_db.models.ref import Source
+
+SCHEMA = "{{ name }}"
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING, schema=SCHEMA)
+
+
+metadata = Base.metadata
+
+
+class Note(IdMixin, CreatedMixin, Base):
+    """A note someone left on a source: a stand-in for the plug-in's own state."""
+
+    __tablename__ = "note"
+
+    source_id: Mapped[int] = mapped_column(BigInteger, ForeignKey(Source.__table__.c.id))
+    body: Mapped[str] = mapped_column(Text)
+    author: Mapped[str] = mapped_column(String(128))

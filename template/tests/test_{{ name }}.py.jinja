@@ -1,0 +1,86 @@
+"""{{ title }} plugs into geoapps through its entry points, and keeps to the plug-in rules."""
+
+from importlib.metadata import entry_points
+
+import pytest
+
+
+@pytest.mark.parametrize(
+    "group",
+    [
+{%- if kind %}
+        "geoapps.kinds",
+{%- endif %}
+{%- if steps %}
+        "geoapps.steps",
+{%- endif %}
+{%- if extension %}
+        "geoapps.kind_extensions",
+{%- endif %}
+{%- if router %}
+        "geoapps.routers",
+{%- endif %}
+{%- if schema %}
+        "geoapps.migrations",
+{%- endif %}
+    ],
+)
+def test_found_through_its_entry_points(group):
+    assert "{{ name }}" in {ep.name for ep in entry_points(group=group)}
+{%- if kind %}
+
+
+def test_its_kind_is_registered():
+    from geoapps_core.kinds import get_kind
+
+    kind = get_kind("{{ name }}_event")
+    assert kind.validate_marks({"p": 0.9}) == {"p": 0.9}
+{%- endif %}
+{%- if steps %}
+
+
+def test_its_steps_are_registered():
+    import geoapps_steps.steps  # noqa: F401  (loads every installed step)
+    from geoapps_steps.registry import REGISTRY
+
+    assert "{{ name }}_hello" in REGISTRY
+{%- endif %}
+{%- if extension %}
+
+
+def test_its_extension_changes_the_methane_policy():
+    from geoapps_core.kinds import get_kind
+
+    assert get_kind("ch4_plume").publish.delay_hours == 72
+{%- endif %}
+{%- if router %}
+
+
+def test_its_routes_are_mounted():
+    from fastapi.testclient import TestClient
+
+    from geoapps_api.main import app
+
+    assert TestClient(app).get("/api/plugins/{{ name }}/hello").json() == {"plugin": "{{ name }}"}
+{%- endif %}
+{%- if schema %}
+
+
+def test_its_revisions_write_no_core_table(db_url):
+    from geoapps_db.testing import core_tables_written_by
+
+    assert core_tables_written_by("{{ name }}", db_url) == set()
+
+
+def test_a_note_on_a_source(db_url):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from geoapps_db import repo as core
+    from {{ package }}.db import repo
+
+    with Session(create_engine(db_url)) as s:
+        source = core.add_source(s, "a pad", -103.5, 31.9, event_kind="ch4_plume")
+        repo.add_note(s, source_id=source.id, body="called the operator", author="me")
+        assert [n.body for n in repo.notes_for(s, source.id)] == ["called the operator"]
+{%- endif %}

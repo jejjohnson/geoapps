@@ -1,0 +1,98 @@
+# geoapps {{ geoapps_ref }} with {{ distribution }}, on one machine: geoapps' local profile
+# with this plug-in's image and web build in place of geoapps' own.
+#   touch geoapps.toml            # the instance config (see geoapps.toml.example in geoapps)
+#   docker compose -f deploy/compose.yml up --build
+# Paths are relative to this folder, so the build context and the config are one level up.
+# web http://localhost:5173 · api http://localhost:8000/api/docs · titiler http://localhost:8001
+# prefect http://localhost:4200 (every job is a flow run there)
+name: {{ distribution }}
+
+x-python: &python
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  environment:
+    GEOAPPS_DATABASE_URL: postgresql+psycopg://geoapps:geoapps@db:5432/geoapps
+    GEOAPPS_CONFIG: /config/geoapps.toml
+    # the browser fetches tiles from titiler directly, so this is the host-side URL
+    GEOAPPS_TITILER_URL: http://localhost:8001
+    # the API submits jobs here and geoapps-flows serves the deployments that run them
+    PREFECT_API_URL: http://prefect:4200/api
+  volumes:
+    - ../geoapps.toml:/config/geoapps.toml:ro
+    - ../data:/data/geoapps
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: geoapps
+      POSTGRES_PASSWORD: geoapps
+      POSTGRES_DB: geoapps
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U geoapps -d geoapps"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *python
+    command: ["geoapps-db", "upgrade"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *python
+    command: ["geoapps-api"]
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      prefect: { condition: service_healthy }
+
+  prefect:
+    image: prefecthq/prefect:3.9.5-python3.12
+    command: ["prefect", "server", "start", "--host", "0.0.0.0"]
+    environment:
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      PREFECT_UI_API_URL: http://localhost:4200/api
+    ports: ["4200:4200"]
+    volumes: [prefect:/root/.prefect]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # the process worker: one deployment per registered step, each flow run in a subprocess
+  flows:
+    <<: *python
+    command: ["geoapps-flows", "serve"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      prefect: { condition: service_healthy }
+
+  titiler:
+    image: ghcr.io/developmentseed/titiler:0.19.1
+    command: ["uvicorn", "titiler.application.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      GDAL_DISABLE_READDIR_ON_OPEN: EMPTY_DIR
+      GDAL_HTTP_MERGE_CONSECUTIVE_RANGES: "YES"
+      GDAL_HTTP_MULTIPLEX: "YES"
+      VSI_CACHE: "TRUE"
+    ports: ["8001:8000"]
+
+{%- if web %}
+  web:
+    build: ../web
+    environment:
+      GEOAPPS_API_PROXY: http://api:8000
+    ports: ["5173:5173"]
+    depends_on: [api]
+{%- endif %}
+
+volumes:
+  pgdata:
+  prefect:

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: geoapps
+          POSTGRES_PASSWORD: geoapps
+          POSTGRES_DB: geoapps_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U geoapps -d geoapps_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      GEOAPPS_TEST_DATABASE_URL: postgresql+psycopg://geoapps:geoapps@localhost:5432/geoapps_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: uv run --group lint ruff check .
+      - run: uv run --group lint ruff format --check .
+      - run: uv run pytest
+{%- if web %}
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+{%- endif %}

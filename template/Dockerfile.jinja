@@ -1,0 +1,7 @@
+# geoapps {{ geoapps_ref }} with {{ distribution }} installed on top: one image for the API,
+# the flows and migrations, as geoapps' own. --no-sources: the geoapps packages it
+# needs are already in the image, so only its other dependencies are installed.
+FROM ghcr.io/jejjohnson/geoapps:{{ geoapps_ref }}
+
+COPY . /plugin
+RUN uv pip install --python /app/.venv/bin/python --no-sources /plugin
