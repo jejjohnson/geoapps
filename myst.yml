@@ -37,6 +37,7 @@ project:
         - file: docs/design/04-running-example-methane.md
         - file: docs/design/05-repository-layout.md
         - file: docs/design/06-plug-ins.md
+        - file: docs/design/07-workbench-and-lab.md
         - title: Walkthroughs
           file: docs/design/walkthroughs/README.md
           children:
