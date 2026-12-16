@@ -20,6 +20,7 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 | `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_eye_on_methane`, `seed_demo`, `record_emit_scene`) and the `SceneResult` contract the EMIT chain hands to geoapps (`scene.py`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
 | `web/` | An npm workspace. `packages/shell` is `@geoapps/shell`: the shell (the MapLibre map, tabs, the generated API client in `src/api/`, the Jobs panel), the app registry (`registerApp`), the four core apps in `src/apps/<app>/` (each imports the shell and never another app), the styles and the offline basemap in `public/`; `src/main.tsx` is geoapps' own build, which registers the core apps. A plug-in's web build uses the same package from the release tarball. Types generated from the OpenAPI schema |
 | `docs/`, `myst.yml` | The docs site: getting started, concepts, reference, and `docs/design/`, the design documents; the logo and figures under `docs/assets/` and `docs/images/` |
+| `template/`, `copier.yml` | The copier template that generates and updates plug-ins ([`06-plug-ins.md`](docs/design/06-plug-ins.md)); `.github/scripts/check-template.sh` (`uv run poe template-check`, and CI's `template` job) renders it with every part on and runs the generated repository's checks against this tree |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
 | `deploy/`, `Dockerfile` | `deploy/compose.local.yml`: PostGIS, migrations, api, the Prefect server and `geoapps-flows serve`, titiler and web on one machine; `Dockerfile`, one image for the api, the flows and migrations |
@@ -135,6 +136,7 @@ uv run poe check            # lint + format-check + typecheck + test + web (ever
 uv run poe capabilities     # regenerate docs/api/capabilities.md
 uv run poe openapi          # regenerate the web app's API types after an API change
 uv run poe docs             # build the docs site into _build/html (needs mystmd)
+uv run poe template-check   # render the plug-in template and run its checks (commit template changes first)
 uv run poe precommit        # every pre-commit hook on every file
 ```
 
