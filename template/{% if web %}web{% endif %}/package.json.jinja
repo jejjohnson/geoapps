@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@geoapps/shell": "{% if geoapps_path %}file:{{ geoapps_path }}/web/packages/shell{% else %}https://github.com/jejjohnson/geoapps/releases/download/{{ geoapps_ref }}/geoapps-shell-{{ geoapps_version }}.tgz{% endif %}",
+    "@geoapps/shell": "{% if geoapps_path %}file:{{ geoapps_path }}/web/geoapps-shell.tgz{% else %}https://github.com/jejjohnson/geoapps/releases/download/{{ geoapps_ref }}/geoapps-shell-{{ geoapps_version }}.tgz{% endif %}",
     "maplibre-gl": "4.7.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"

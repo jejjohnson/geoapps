@@ -91,7 +91,8 @@ geoapps_version:
   when: false
 
 # A checkout of geoapps to build against instead of the release, for geoapps' own CI
-# (--data geoapps_path=$PWD): path sources and the shell from the working tree.
+# (--data geoapps_path=$PWD): path sources, and the shell packed into
+# web/geoapps-shell.tgz (npm run build:shell && npm pack -w @geoapps/shell).
 geoapps_path:
   type: str
   default: ""

@@ -85,3 +85,7 @@ extend-exclude = ["src/{{ package }}/db/migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+# geoapps' packages and this one sort together, after third-party imports, as in geoapps
+known-first-party = ["geoapps_*"]

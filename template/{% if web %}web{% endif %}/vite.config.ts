@@ -7,6 +7,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react()],
   publicDir: "node_modules/@geoapps/shell/public",
+  // one React and one MapLibre, the plug-in's, for the shell and the plug-in alike
+  resolve: { dedupe: ["react", "react-dom", "maplibre-gl"] },
   build: {
     rollupOptions: { output: { manualChunks: { maplibre: ["maplibre-gl"] } } },
     chunkSizeWarningLimit: 1000,

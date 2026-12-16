@@ -29,3 +29,4 @@ _build/
 .plans/
 coverage.xml
 .coverage
+geoapps-shell*.tgz
