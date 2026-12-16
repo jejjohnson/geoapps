@@ -166,3 +166,37 @@ def test_l_kinds_are_found_through_their_entry_point(monkeypatch):
         kinds_module.get_kind("oil_spill")
     with pytest.raises(ValueError, match="already registered"):
         kinds_module.register_kind(EventKind(**{**_BLOB.__dict__}))
+
+
+def test_l_kind_extensions_change_policies_only(monkeypatch):
+    """A plug-in's extension changes a kind's policies, loads after the kinds, and never its marks."""
+    kinds_module = importlib.import_module("geoapps_core.kinds")
+
+    class _Kind:
+        def load(self):
+            kinds_module.register_kind(_BLOB)
+
+    class _Extension:
+        def load(self):
+            kinds_module.extend_kind(
+                "test_blob", publish=kinds_module.PublishPolicy(allowed=True, delay_hours=72)
+            )
+
+    groups = {
+        kinds_module.ENTRY_POINT_GROUP: [_Kind()],
+        kinds_module.EXTENSION_ENTRY_POINT_GROUP: [_Extension()],
+    }
+    monkeypatch.setattr(kinds_module, "_REGISTRY", {})
+    monkeypatch.setattr(kinds_module, "_DISCOVERED", False)
+    monkeypatch.setattr(kinds_module, "entry_points", lambda group: groups.get(group, []))
+
+    blob = kinds_module.get_kind("test_blob")
+    assert blob.publish.allowed and blob.publish.delay_hours == 72
+    assert blob.marks is _BlobMarks and blob.geometry == "Polygon"  # what it stores is untouched
+    assert _BLOB.publish.allowed is False  # the kind's own constant is not mutated
+    with pytest.raises(ValueError, match="marks"):
+        kinds_module.extend_kind("test_blob", marks=pydantic.BaseModel)
+    with pytest.raises(KeyError, match="oil_spill"):
+        kinds_module.extend_kind("oil_spill", title="Oil")
+    with pytest.raises(ValueError, match="already registered"):
+        kinds_module.register_kind(EventKind(**{**_BLOB.__dict__}))
