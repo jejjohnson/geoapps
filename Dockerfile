@@ -4,6 +4,9 @@ FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PYTHONUNBUFFERED=1
 
+# uv fetches the GeoStack libraries plumax pins by git commit (the methane kind's compute extra)
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+
 # dependencies first so code edits don't reinstall them
 COPY pyproject.toml uv.lock ./
 COPY packages/geoapps-core/pyproject.toml packages/geoapps-core/
