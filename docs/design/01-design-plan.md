@@ -2,6 +2,8 @@
 
 Oct 8, 2026 · \@J. Emmanuel Johnson
 
+> **Updated 16 Dec 2026.** Notes about one team's internal workflow, and about the system it took as a design reference, moved to that team's plug-in, a private repository (#52); this plan describes the open platform. Gate A0, already retired, went with them.
+
 > **Updated 12 Dec 2026.** Three decisions since this plan was written live in [the repository layout](05-repository-layout.md): geoapps has **six apps**, one per phase of the methane campaign, in place of the four numbered here; **Prefect runs every job**, in place of the Postgres job table recommended in workstream K; and **each event kind is a package** under `kinds/`. The numbers below are kept where they record how a decision was reached. App 1 is now the Labeller, app 2 Attribution and app 3 the Watchlist; app 4 splits into the Explorer, the Model lab and Research ([the translation](05-repository-layout.md#six-apps)).
 
 ## Summary
@@ -112,7 +114,7 @@ api.post("/labels", scene_id=s, geom=G,             # Polygon → label row     
          verdict="redraw", detection_hint=d.id)
 ```
 
-Nothing in geoapps exists yet; geoapps is an independent platform, so its schema starts fresh; PVB is a design reference, not a source of code or data. The payoff of anchoring labels to (scene, geometry) is that a reprocessed archive keeps every analyst decision, and the unmatched ones become the reprocessing quality report.
+Nothing in geoapps exists yet; geoapps is an independent platform, so its schema starts fresh. The payoff of anchoring labels to (scene, geometry) is that a reprocessed archive keeps every analyst decision, and the unmatched ones become the reprocessing quality report.
 
 Until a verdict exists the detection's status is `predicted`. Attribution, notifications, persistence and the export filter it out; only a confirm or a redraw turns it `validated`, and a reject is kept as a labelled false positive.
 
@@ -234,7 +236,7 @@ for w in db.watches.on(source_id, as_of=t):              # → W rows           
 db.outbox.enqueue_alerts(channel="in_app")               # worker delivers exactly once   proposed (G)
 ```
 
-For the later phase: MARS reaches governments through designated focal points and OGMP 2.0 companies directly ([UNEP](https://www.unep.org/topics/energy/methane/how-mars-works)), and the IEA reports that about 12% of its notifications received a response in 2025 ([IEA](https://www.iea.org/reports/responding-to-satellite-notifications-from-the-methane-alert-and-response-system)). Outbound notifications, if they come, will be judged on how easy replying is, not on how they are sent.
+For the later phase: outbound notifications, if they come, will be judged on how easy replying is, not on how they are sent. How one team reaches operators and governments is its own workflow, and lives in its plug-in ([06-plug-ins.md](06-plug-ins.md)).
 
 ### Stage 5: feedback closes the loop (app 3 → app 1, app 2, stage 4)
 
@@ -428,7 +430,6 @@ Most of the compute already exists in GeoStack; what is missing is everything be
 | Flux estimation and plume forward model | plumax | Workers (stage 1) | **Reuse.** Its version enters the run tuple |
 | Persistence and total emission as a thinned point process | xtremax | Workers (stage 4, later) | **Reuse later.** The Beta model ships first; the point process replaces it once the mark-dependent thinning gap is closed |
 | Benchmark runner, golden sets, scorers | pipekit-evaluate, GeoBench cards | App 4 promotion gate | **Reuse.** App 4 adds a compare view and a promote action, not a second evaluator |
-| Plume detections backend and viewer | PVB / PVFE (FastAPI + Next.js on Azure App Service) | Seed for geoapps-db and the shell | **Reference only.** geoapps is an independent platform, so PVB informs the design but contributes no code, data or credentials |
 | Entity vocabulary, persistence model, roll-up with uncertainty | Extreme-events framework pages 1–6 | Apps 2 and 3 | **Reuse as spec.** Detection → source → facility → asset → operator or government |
 | Four-part split: products, labeling, attribution, reanalysis | GeoLibre stack architecture chat | This plan | **Reuse.** Parts 2 and 3 become apps 1 and 2; app 3 is new; reanalysis stays a worker concern |
 | Readers for other people's catalogs: a read\_window protocol with georeader, rioxarray and odc-stac adapters | geotoolz-catalog (planned) | Workstreams H and I | Build, then reuse. The explorer's ingest and the client's gx.open both need it |
@@ -877,7 +878,6 @@ Each workstream merges only when its truth tests pass, and stages 3 and 5 of the
 
 | Gate | Workstream | Passes when |
 | --- | --- | --- |
-| A0 PVB read (retired) | A | Retired: geoapps is an independent platform, so there is no PVB schema to migrate |
 | A1 Migration round trip | A | `alembic upgrade head` then `downgrade base` on an empty database leaves 0 schema differences |
 | A2 No overlapping owners | A | Inserting 10,000 random operator links yields 0 overlapping rows for one (asset, role); every overlap raises an exclusion violation |
 | A3 As-of oracle | A | On a synthetic history with 3 operator changes, `as_of` returns the right operator for 1,000 of 1,000 random dates |
@@ -953,7 +953,6 @@ The spine ships first, then the catalog explorer as the first slice: analysts ca
 Same number means the work can run in parallel. The client (I) ships with the shell, because it needs only the API and the public catalog; app 3 waits for labels (E) and the as-of roll-up (F), because a dismissal writes to both.
 
 - **Scope is four apps for a small team.** Building all four at once spreads one person over a platform, four UIs and a notification process. Fallback: ship the shell, app 4's explorer and app 1; apps 2 and 3 run as schema plus admin forms until those are in use.
-- **Overlap with the day job.** A personal platform in the same domain as an employer's system can blur what belongs to whom. Fallback: only public data, your own repositories and your own credentials; nothing from PVB or UNEP infrastructure enters geoapps.
 - **Imagery licences.** Commercial scenes may not be mirrored or published. Fallback: reference-only STAC items for those sensors, and only derived products in the public catalog.
 - **Sensitive rows reach the public bucket.** Notifications and feedback name operators and governments. Fallback: export only from whitelisted `public_*` views, enforced by the export role (gate B2).
 - **Reprocessing collides with analyst edits.** A new model version could silently replace a redrawn plume. Fallback: E1's pinning rule, and reprocessed output goes to a new stream.
@@ -976,7 +975,6 @@ These decide what gets built first; the first one is a gap in the brief.
 
 - [x] **The problems.** Answered: any event that intermittent remote sensing can extract, including other gases, oil spills, floods, rain events and hurricanes. Workstream L turns these into event kinds; sensitive kinds such as conflict events are out of scope.
 - [x] **Users per app.** Answered: from one person to a small team, on the same code (M1); outside users wait for the outbound phase and the authentication design.
-- [x] **PVB and PVFE.** Answered: geoapps is your own platform, separate from UNEP, and PVB is a design reference only. The licence is still open; MIT would match GeoStack.
 - [ ] **Scope of phenomena.** Methane only in v1, or the general event classes from the extreme-events pages from the start?
 - [ ] **Sensors in v1.** Tanager, EMIT, EnMAP, Sentinel-2, Landsat: which ones, and which are reference-only?
 - [ ] **What "algorithm improvement" covers.** Segmentation only, or retrieval and flux estimation too?
@@ -1003,6 +1001,4 @@ These decide what gets built first; the first one is a gap in the brief.
 - [DuckLake](https://ducklake.select/): Parquet storage with a SQL catalog, v1.0 in April 2026.
 - [stac-geoparquet](https://github.com/stac-utils/stac-geoparquet): converts STAC items between JSON, GeoParquet and pgstac.
 - [titiler.xarray](https://developmentseed.org/titiler/packages/xarray/): Zarr and NetCDF tiling for titiler.
-- [How MARS works](https://www.unep.org/topics/energy/methane/how-mars-works), UNEP: detect, notify, act, track.
-- [Responding to satellite notifications from MARS](https://www.iea.org/reports/responding-to-satellite-notifications-from-the-methane-alert-and-response-system), IEA: about 12% response rate in 2025.
 - Design chats: [GeoLibre stack architecture](https://claude.ai/chat/fbff520b-5da6-45ce-b770-b00647ccfeb2), [Geosciences app stack](https://claude.ai/chat/d5d9ee82-9bb9-471c-a833-6ae1de4fe8c2), [GeoML package structure](https://claude.ai/chat/51798b67-4bbf-48b9-8800-a9cc4539f6c0), [GeoStack package structure](https://claude.ai/chat/86fc8f9c-a77b-4363-a669-e7110bea4217), [GeoModels package design](https://claude.ai/chat/aa0a54b4-bba0-4fcf-9ae5-0ac84b964099), [GeoBench design report](https://claude.ai/chat/63bbb5fa-6fee-49e0-8a55-a024f046514a).
