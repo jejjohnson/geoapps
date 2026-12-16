@@ -29,7 +29,7 @@ Registered steps:
 | Step | What it does |
 |---|---|
 | `import_detections` | Any GeoJSON FeatureCollection of detections, for any registered kind. |
-| `import_mars_plumes` | (`kinds/ch4-plume`) Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](design/04-running-example-methane.md#id-3-public-data-the-eye-on-methane-plumes)). |
+| `import_eye_on_methane` | (`kinds/ch4-plume`) Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](design/04-running-example-methane.md#id-3-public-data-the-eye-on-methane-plumes)). |
 | `seed_demo` | (`kinds/ch4-plume`) Synthetic methane plumes around made-up Permian well pads, for tests and offline trials only. |
 | `record_emit_scene` | (`kinds/ch4-plume`) One EMIT scene's chain output (a `SceneResult` as JSON): every look at a watch area, every plume as predicted, and the lineage that names the recipe, model and snapshots. The chain itself is GeoStack's, `plumax.pipelines.EmitPlumes`; `run_chain` runs it on a prepared scene over the watched locations and records it the same way. |
 | `fit_ch4_persistence` | (`kinds/ch4-plume`) Weekly, and on demand: π_on with its interval for every methane source with a confirmed plume in the period, from its looks through `plumax.population.fit_persistence`, stored under a model version hashed from the observation model. |

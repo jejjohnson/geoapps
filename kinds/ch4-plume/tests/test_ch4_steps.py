@@ -1,6 +1,6 @@
 """The methane steps through the job queue; the database ones need GEOAPPS_TEST_DATABASE_URL.
 
-The Eye on Methane fixture's rows are invented (source ids TST…); see test_mars.py.
+The Eye on Methane fixture's rows are invented (source ids TST…); see test_eye_on_methane.py.
 """
 
 import json
@@ -14,7 +14,7 @@ from geoapps_db.testing import reset_database
 from geoapps_steps.jobs import run_job, submit
 
 URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
-FIXTURE = Path(__file__).parent / "data" / "mars_fixture.csv"
+FIXTURE = Path(__file__).parent / "data" / "eye_on_methane_fixture.csv"
 
 
 def test_plume_polygon_is_closed_ring():
@@ -65,10 +65,10 @@ def test_seed_demo_then_import_through_queue(db, tmp_path):
         assert repo.counts(s)["predicted"] == 6
 
 
-def test_mars_import_then_reimport(db, tmp_path):
+def test_eye_on_methane_import_then_reimport(db, tmp_path):
     from geoapps_db import repo, session_scope
 
-    first = _run("import_mars_plumes", {"path": str(FIXTURE)})
+    first = _run("import_eye_on_methane", {"path": str(FIXTURE)})
     assert (first["rows"], first["imported"], first["skipped_total"]) == (6, 4, 2)
     assert first["sources_created"] == 2
     assert first["sensors"] == ["EMIT (NASA)", "Sentinel-2 (ESA)"]
@@ -81,7 +81,7 @@ def test_mars_import_then_reimport(db, tmp_path):
         assert sorted(f["properties"]["n_detections"] for f in sources) == [1, 3]
 
     # the same bytes again: nothing to do
-    assert _run("import_mars_plumes", {"path": str(FIXTURE)})["unchanged_file"] is True
+    assert _run("import_eye_on_methane", {"path": str(FIXTURE)})["unchanged_file"] is True
 
     # the provider revises one plume and adds one
     text = FIXTURE.read_text(encoding="utf-8-sig").splitlines()
@@ -93,17 +93,17 @@ def test_mars_import_then_reimport(db, tmp_path):
     text.append(text[2].replace("fixture-0002", "fixture-0007").replace("2025-05-10", "2025-05-12"))
     revised = tmp_path / "revised.csv"
     revised.write_text("\n".join(text) + "\n")
-    again = _run("import_mars_plumes", {"path": str(revised)})
+    again = _run("import_eye_on_methane", {"path": str(revised)})
     assert (again["imported"], again["updated"], again["unchanged"]) == (1, 1, 3)
     with session_scope() as s:
         q = [f["properties"].get("q_kg_h") for f in repo.detections_geojson(s)["features"]]
         assert 1300.0 in q and 1200.0 not in q
 
 
-def test_mars_accept_provider_validation_builds_events(db):
+def test_eye_on_methane_accept_provider_validation_builds_events(db):
     from geoapps_db import repo, session_scope
 
-    out = _run("import_mars_plumes", {"path": str(FIXTURE), "accept_provider_validation": True})
+    out = _run("import_eye_on_methane", {"path": str(FIXTURE), "accept_provider_validation": True})
     assert out["imported"] == 4 and out["validated_by_provider"]
     with session_scope() as s:
         assert repo.counts(s)["validated"] == 4
@@ -119,7 +119,7 @@ def test_mars_accept_provider_validation_builds_events(db):
         assert ls.n_labels == 4
 
 
-def test_mars_geojson_import_keeps_outlines(db, tmp_path):
+def test_eye_on_methane_geojson_import_keeps_outlines(db, tmp_path):
     from geoapps_db import repo, session_scope
 
     outline = {
@@ -155,7 +155,7 @@ def test_mars_geojson_import_keeps_outlines(db, tmp_path):
     }
     path = tmp_path / "plumes.geojson"
     path.write_text(json.dumps(fc))
-    out = _run("import_mars_plumes", {"path": str(path)})
+    out = _run("import_eye_on_methane", {"path": str(path)})
     assert out["imported"] == 1 and out["with_outline"] == 1
     with session_scope() as s:
         (f,) = repo.detections_geojson(s)["features"]

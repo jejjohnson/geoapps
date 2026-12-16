@@ -743,14 +743,14 @@ current).
 |---|---|---|
 | `OUTSIDE` | constant | Re-exported from `builtins`. |
 
-## `geoapps_ch4_plume.steps.mars`
+## `geoapps_ch4_plume.steps.eye_on_methane`
 
-### Import the public methane plumes of UNEP IMEO's Eye on Methane (MARS). (`geoapps_ch4_plume.steps.mars`)
+### Import the public methane plumes of UNEP IMEO's Eye on Methane (MARS). (`geoapps_ch4_plume.steps.eye_on_methane`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `MarsParams` | class | !!! abstract "Usage Documentation" [Models](../concepts/models.md) |
-| `import_mars_plumes` | function | Import the public UNEP IMEO Eye on Methane (MARS) plumes, with sources, sensors and provenance. |
+| `EyeOnMethaneParams` | class | !!! abstract "Usage Documentation" [Models](../concepts/models.md) |
+| `import_eye_on_methane` | function | Import the public UNEP IMEO Eye on Methane (MARS) plumes, with sources, sensors and provenance. |
 | `read_records` | function | Plume records from a ZIP, CSV or GeoJSON file; in a ZIP, every member with plume rows. |
 | `to_detection` | function | One MARS record → the fields of one detection, its source and its sensor. |
 
@@ -759,9 +759,9 @@ current).
 | Name | Kind | What it does |
 |---|---|---|
 | `ATTRIBUTION` | constant | Re-exported from `builtins`. |
+| `EYE_ON_METHANE_CSV_URL` | constant | Re-exported from `builtins`. |
+| `EYE_ON_METHANE_GEOJSON_URL` | constant | Re-exported from `builtins`. |
 | `LICENCE` | constant | Re-exported from `builtins`. |
-| `MARS_CSV_URL` | constant | Re-exported from `builtins`. |
-| `MARS_GEOJSON_URL` | constant | Re-exported from `builtins`. |
 | `POLYGONAL` | constant | Re-exported from `builtins`. |
 | `PROVIDER` | constant | Re-exported from `builtins`. |
 | `REQUIRED` | constant | Re-exported from `builtins`. |

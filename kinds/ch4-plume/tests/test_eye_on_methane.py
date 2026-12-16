@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from geoapps_ch4_plume.steps.mars import read_records, to_detection
+from geoapps_ch4_plume.steps.eye_on_methane import read_records, to_detection
 
-FIXTURE = Path(__file__).parent / "data" / "mars_fixture.csv"
+FIXTURE = Path(__file__).parent / "data" / "eye_on_methane_fixture.csv"
 
 
 def test_reads_csv_with_bom_and_normalizes_headers():

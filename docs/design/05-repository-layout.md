@@ -93,7 +93,7 @@ kinds/ch4-plume/
     ├── scene.py            SceneResult: what the EMIT chain hands to geoapps
     ├── steps/
     │   ├── demo.py         seed_demo                       from geoapps_steps.registry
-    │   ├── mars.py         import_mars_plumes              from geoapps_steps.registry
+    │   ├── eye_on_methane.py import_eye_on_methane         from geoapps_steps.registry
     │   ├── monitor.py      record_emit_scene               #8
     │   ├── emit.py         run_chain: plumax's EmitPlumes on a scene, recorded
     │   └── persistence.py  fit_ch4_persistence (weekly)    plumax's fit_persistence

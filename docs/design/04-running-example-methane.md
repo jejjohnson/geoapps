@@ -34,7 +34,7 @@ An unquantified plume ranks in the validation queue as if Q̂ = Q_ref, so it is 
 
 ## 3. Public data: the Eye on Methane plumes
 
-`import_mars_plumes` downloads the public plume list of UNEP IMEO's [Eye on Methane](https://methanedata.unep.org/download-dataset) (the Methane Alert and Response System, MARS) and imports it.
+`import_eye_on_methane` downloads the public plume list of UNEP IMEO's [Eye on Methane](https://methanedata.unep.org/download-dataset) (the Methane Alert and Response System, MARS) and imports it.
 
 **Formats.** The list is published as a ZIP of GeoJSON, whose features carry each plume's outline, and as a ZIP of CSV with the source point only. The GeoJSON is the default; the CSV also works and gives points.
 
@@ -76,12 +76,12 @@ cp geoapps.toml.example geoapps.toml
 docker compose -f deploy/compose.local.yml up --build
 ```
 
-Open http://localhost:5173, go to **Jobs** and submit `import_mars_plumes`; add `"limit": 500` to the parameters for a quick first try. **Validate** fills with the public plumes, **Sources** with their history.
+Open http://localhost:5173, go to **Jobs** and submit `import_eye_on_methane`; add `"limit": 500` to the parameters for a quick first try. **Validate** fills with the public plumes, **Sources** with their history.
 
 Without Docker, after the README's setup:
 
 ```bash
-uv run geoapps-steps submit import_mars_plumes '{"limit": 500}'
+uv run geoapps-steps submit import_eye_on_methane '{"limit": 500}'
 uv run geoapps-steps run
 ```
 
@@ -102,6 +102,6 @@ uv run geoapps-steps run
 
 ## 7. Tests specific to plumes
 
-- The MARS importer is tested against `kinds/ch4-plume/tests/data/mars_fixture.csv`, which follows the published columns; its rows are invented (sources `TST…`, country "Testland").
+- The Eye on Methane importer is tested against `kinds/ch4-plume/tests/data/eye_on_methane_fixture.csv`, which follows the published columns; its rows are invented (sources `TST…`, country "Testland").
 - GeoJSON outline tests cover a plain polygon, an outline inside a GeometryCollection, an outline without lat/lon, and a self-intersecting outline repaired into two polygons.
 - Gate F1 is checked with plume wind: with the wind blowing east, a facility directly downwind scores zero.
