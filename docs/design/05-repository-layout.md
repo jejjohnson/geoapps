@@ -99,7 +99,7 @@ kinds/ch4-plume/
     │   └── persistence.py  fit_ch4_persistence (weekly)    plumax's fit_persistence
 ```
 
-A second kind (oil spills, floods) is then a second folder under `kinds/` and an entry in the workspace, with no change to `core`, `db` or the apps. The walkthroughs say what each one would plug in.
+A second kind (oil spills, floods) is then a second folder under `kinds/` and an entry in the workspace, with no change to `core`, `db` or the apps. The walkthroughs say what each one would plug in. A kind, its steps and more can also live in another repository altogether, as a plug-in ([06-plug-ins.md](06-plug-ins.md)).
 
 ## Jobs run on Prefect
 
@@ -150,3 +150,4 @@ The open issues land in the new places: the lineage schema and its bridges (#2, 
 | 12 Dec 2026 | Six apps, one per campaign phase | Four numbered apps, with the explorer and model comparison inside app 4 |
 | 12 Dec 2026 | Prefect runs every job | A Postgres job queue, with Dagster later for reanalysis |
 | 12 Dec 2026 | Each event kind is a package under `kinds/`, found through entry points | Kinds registered inside `geoapps-core`, their steps among the workers' |
+| 16 Dec 2026 | Extensions from other repositories are plug-ins, through the same entry points, three more and a shell package ([06-plug-ins.md](06-plug-ins.md)) | Forking geoapps for a team's own workflow |

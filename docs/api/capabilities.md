@@ -36,6 +36,7 @@ current).
 | Name | Kind | What it does |
 |---|---|---|
 | `EventKind` | class | EventKind(name: str, title: str, geometry: Literal['Point', 'Polygon'], marks: type[pydantic.main.BaseModel], link: Literal['same_source', 'overlap', 'overla... |
+| `extend_kind` | function | Change the policies of a registered kind, for a plug-in that does not own it. |
 | `get_kind` | function |  |
 | `kinds` | function |  |
 | `register_kind` | function |  |
@@ -108,6 +109,8 @@ current).
 | Name | Kind | What it does |
 |---|---|---|
 | `ENTRY_POINT_GROUP` | constant | Re-exported from `builtins`. |
+| `EXTENSION_ENTRY_POINT_GROUP` | constant | Re-exported from `builtins`. |
+| `POLICY_FIELDS` | constant | Re-exported from `builtins`. |
 
 ## `geoapps_core.priority`
 

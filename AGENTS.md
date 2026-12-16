@@ -77,6 +77,7 @@ Each foundation brings a rule. Breaking one runs fine on a laptop and fails with
 ### 3. Event kinds plug in
 
 - A kind is a package under `kinds/` that registers its geometry, marks, link rule, entities and policies (`geoapps_core.register_kind`) in a light module, and its steps in another; core code, the schema and apps never branch on a kind's name or default to one. A second kind is a second folder, with no change to `core`, `db` or the apps.
+- A plug-in in another repository may change a kind's policies (`title`, `validation`, `publish`) through `geoapps_core.extend_kind` and the `geoapps.kind_extensions` entry point, never what it stores; code that reads a kind's policies asks `get_kind` rather than holding the module's constant ([`06-plug-ins.md`](docs/design/06-plug-ins.md)).
 
 ### 4. Steps are registered and typed
 
