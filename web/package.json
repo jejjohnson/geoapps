@@ -8,9 +8,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "gen:api": "openapi-typescript openapi.json -o src/shell/api/schema.d.ts"
+    "build:shell": "npm run build -w @geoapps/shell",
+    "pack:shell": "npm pack -w @geoapps/shell",
+    "gen:api": "npm run gen:api -w @geoapps/shell"
   },
   "dependencies": {
+    "@geoapps/shell": "*",
     "maplibre-gl": "4.7.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
@@ -24,5 +27,8 @@
     "openapi-typescript": "7.4.4",
     "typescript": "5.6.3",
     "vite": "5.4.11"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

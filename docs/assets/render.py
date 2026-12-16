@@ -1,7 +1,7 @@
 """Render the GeoApps assets: the icon and the two logos.
 
 Every output is a plain SVG written next to this file, and the icon also to
-``web/public/favicon.svg``. The icon shares the tile
+``web/packages/shell/public/favicon.svg``. The icon shares the tile
 of GeoStack and its siblings (a 120-unit rounded square, r = 26) in a
 lime-to-emerald gradient, beside GeoStack's blue-to-teal, GeoKnowledge's
 violet-to-teal and GeoBench's amber-to-rose. Its glyph is an app window over a
@@ -22,7 +22,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent
 # the web app serves the same icon as its favicon
-WEB = OUT.parents[1] / "web" / "public" / "favicon.svg"
+WEB = OUT.parents[1] / "web" / "packages" / "shell" / "public" / "favicon.svg"
 
 SANS = "ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 

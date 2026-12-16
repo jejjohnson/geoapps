@@ -1,6 +1,7 @@
 // Typed API client. Types come from the generated OpenAPI schema
 // (`npm run gen:api` after the backend changes), so a renamed field breaks the
-// build instead of the page (gate D1).
+// build instead of the page (gate D1). A plug-in calls its own routes with
+// `call("GET", "/api/plugins/<name>/...")`, which sends the same user header.
 import type { components } from "./schema";
 
 type S = components["schemas"];
@@ -53,7 +54,7 @@ export function setUser(user: string): void {
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
     headers: {
@@ -76,7 +77,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return (await res.json()) as T;
 }
 
-function qs(params: Record<string, string | number | undefined | null>): string {
+export function qs(params: Record<string, string | number | undefined | null>): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
   const s = p.toString();

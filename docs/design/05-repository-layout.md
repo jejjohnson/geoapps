@@ -70,7 +70,7 @@ The four apps of the design plan were drawn before the explorer and the model co
 
 The design plan keeps its app numbers where they record how a decision was reached; this table is the translation. Two more fronts reuse the same parts. The **public viewer** is the Explorer built with no API, reading the GeoParquet export and PMTiles straight from storage (workstream B). The **team table**, the grid over the database that analysts and focal points will use in place of spreadsheets, comes later as a seventh route on the same API.
 
-Each app owns a folder under `web/src/apps/` and a router module under `geoapps_api/routers/`, and nothing else. Apps share objects through the API, never by importing each other's code, and the shell owns everything they have in common.
+Each app owns a folder under `web/packages/shell/src/apps/` (the `@geoapps/shell` package, since the plug-ins of [06-plug-ins.md](06-plug-ins.md)) and a router module under `geoapps_api/routers/`, and nothing else. Apps share objects through the API, never by importing each other's code, and the shell owns everything they have in common.
 
 ## Event kinds are packages
 

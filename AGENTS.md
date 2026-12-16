@@ -18,7 +18,7 @@ It is a uv workspace of Python packages under `packages/`, one package per event
 | `packages/geoapps-flows` | Prefect: the `run-step` flow every job runs as, one deployment per step (`geoapps-flows serve`), and `scheduled-step/<step>` for every step registered with a `schedule` |
 | `packages/geoapps-api` | FastAPI: the HTTP contract, one router per app in `geoapps_api.routers` (plus `shell`, `reference` and `jobs`, which every app shares), each installed plug-in's router under `/api/plugins/<name>/` (`geoapps_api.plugins`), job submission (a flow run through Prefect's REST API, never an import of Prefect or the steps), the OpenAPI schema the web app's types are generated from |
 | `kinds/ch4-plume` | The methane plume kind: `CH4_PLUME` and its marks (needs `geoapps-core` only), and behind its `compute` extra its steps (`import_eye_on_methane`, `seed_demo`, `record_emit_scene`) and the `SceneResult` contract the EMIT chain hands to geoapps (`scene.py`); found through the `geoapps.kinds` and `geoapps.steps` entry points |
-| `web/` | `src/shell/` (the MapLibre map, tabs, the generated API client in `shell/api/`, the Jobs panel) and `src/apps/<app>/` (one folder per app, which imports the shell and never another app); types generated from the OpenAPI schema |
+| `web/` | An npm workspace. `packages/shell` is `@geoapps/shell`: the shell (the MapLibre map, tabs, the generated API client in `src/api/`, the Jobs panel), the app registry (`registerApp`), the four core apps in `src/apps/<app>/` (each imports the shell and never another app), the styles and the offline basemap in `public/`; `src/main.tsx` is geoapps' own build, which registers the core apps. A plug-in's web build uses the same package from the release tarball. Types generated from the OpenAPI schema |
 | `docs/`, `myst.yml` | The docs site: getting started, concepts, reference, and `docs/design/`, the design documents; the logo and figures under `docs/assets/` and `docs/images/` |
 | `scripts/` | `capabilities.py` (the capability index), `review_guidelines.py` (Copilot's copy of "Review guidelines") |
 | `tests/` | Repository-level tests: the capability index and the review guidelines are current |
@@ -237,7 +237,7 @@ The same in every repository of the stack; the plugin's reviewers hold the full 
 - A look's `detection_id` names a plume, not an outcome: a query that counts looks with a plume, or clear looks, joins the detection and reads its status (validated is a detection, rejected is clear, predicted is undecided).
 - History is new rows: a fact that changes over time closes its `valid` range and opens a new row; an update in place loses the as-of answer.
 - A shipped migration is never edited; a schema change is a new revision, and the models match head.
-- An API schema change comes with regenerated web types (`web/openapi.json`, `web/src/shell/api/schema.d.ts`).
+- An API schema change comes with regenerated web types (`web/openapi.json`, `web/packages/shell/src/api/schema.d.ts`).
 
 ### Known traps
 
@@ -290,7 +290,7 @@ The docs site is MyST Markdown built by the `mystmd` CLI from `myst.yml` at the 
 
 - **Pages** live under `docs/`, each listed in the `toc` of `myst.yml`; a page that is not in the toc is not built. URLs are flat (a page's URL is its file name), so keep file names unique.
 - **The design documents** in `docs/design/` are read both on GitHub and on the site. Each opens with its date and author, and a decision taken later is recorded where it changes the document (a dated note, or a row in a decisions table), not by rewriting history. A link from a site page to a numbered heading uses MyST's anchor (`#id-4-try-it`); the design documents and the README keep GitHub's (`#4-try-it`).
-- **The logo** (`docs/assets/icon.svg`, `logo-light.svg`, `logo-dark.svg`, and `web/public/favicon.svg`) is drawn by `docs/assets/render.py`; the README's overview figure by `docs/images/readme/geoapps_overview/` (HTML source, rendered to light and dark PNGs by its `render.py`). Edit the source, re-render, commit both.
+- **The logo** (`docs/assets/icon.svg`, `logo-light.svg`, `logo-dark.svg`, and `web/packages/shell/public/favicon.svg`) is drawn by `docs/assets/render.py`; the README's overview figure by `docs/images/readme/geoapps_overview/` (HTML source, rendered to light and dark PNGs by its `render.py`). Edit the source, re-render, commit both.
 - The README says what GeoApps is and how to run it; the site holds the rest.
 
 ## Plans
