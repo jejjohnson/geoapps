@@ -15,6 +15,7 @@ out=${1:-$(mktemp -d)/plug}
 
 uvx copier copy --defaults --vcs-ref HEAD \
   --data name=outreach --data kind=true --data extension=true \
+  --data "description=Outreach to operators and governments after a plume is validated, with a description long enough to wrap." \
   --data geoapps_path="$root" "$root" "$out"
 
 cd "$out"
