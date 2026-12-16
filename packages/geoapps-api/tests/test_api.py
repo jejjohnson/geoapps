@@ -30,6 +30,49 @@ def test_openapi_contract_lists_routes():
         assert p in paths
 
 
+class _EntryPoint:
+    """Stands in for an installed plug-in's ``geoapps.routers`` entry point."""
+
+    def __init__(self, name, target):
+        self.name, self._target = name, target
+
+    def load(self):
+        return self._target
+
+
+def test_plugin_routers_mount_under_their_name(monkeypatch):
+    """#47: a plug-in's router answers under /api/plugins/<name>/ and is in the OpenAPI schema."""
+    from fastapi import APIRouter, FastAPI
+
+    from geoapps_api import plugins
+
+    router = APIRouter()
+
+    @router.get("/hello")
+    def hello() -> dict:
+        return {"hello": "outreach"}
+
+    monkeypatch.setattr(plugins, "entry_points", lambda group: [_EntryPoint("outreach", router)])
+    test_app = FastAPI()
+    assert plugins.include_plugin_routers(test_app) == ["outreach"]
+    assert TestClient(test_app).get("/api/plugins/outreach/hello").json() == {"hello": "outreach"}
+    assert test_app.openapi()["paths"]["/api/plugins/outreach/hello"]["get"]["tags"] == ["outreach"]
+
+
+def test_plugin_routers_refuse_a_shared_name_and_a_non_router(monkeypatch):
+    from fastapi import APIRouter, FastAPI
+
+    from geoapps_api import plugins
+
+    twice = [_EntryPoint("outreach", APIRouter()), _EntryPoint("outreach", APIRouter())]
+    monkeypatch.setattr(plugins, "entry_points", lambda group: twice)
+    with pytest.raises(ValueError, match="outreach"):
+        plugins.include_plugin_routers(FastAPI())
+    monkeypatch.setattr(plugins, "entry_points", lambda group: [_EntryPoint("bad", object())])
+    with pytest.raises(TypeError, match="APIRouter"):
+        plugins.include_plugin_routers(FastAPI())
+
+
 @pytest.fixture()
 def client(monkeypatch, tmp_path):
     if not URL:
