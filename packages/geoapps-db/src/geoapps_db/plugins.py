@@ -30,6 +30,8 @@ class PluginSchemaError(ValueError):
 
 @dataclass(frozen=True)
 class PluginSchema:
+    """One installed plug-in's schema: its name, the schema it owns, its tables and its revisions."""
+
     name: str  # the entry-point name, also the Alembic branch label
     schema: str  # the one schema it owns
     metadata: MetaData  # its tables, all in ``schema``

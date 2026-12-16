@@ -306,7 +306,7 @@ current).
 
 | Name | Kind | What it does |
 |---|---|---|
-| `PluginSchema` | class | PluginSchema(name: str, schema: str, metadata: sqlalchemy.sql.schema.MetaData, versions: pathlib._local.Path) |
+| `PluginSchema` | class | One installed plug-in's schema: its name, the schema it owns, its tables and its revisions. |
 | `PluginSchemaError` | class | A plug-in's schema module breaks the contract: a name, a schema or a table out of place. |
 | `all_schemas` | function | The core schemas, then every installed plug-in's. |
 | `plugin_schemas` | function | Every installed plug-in's schema, checked against the contract. |
