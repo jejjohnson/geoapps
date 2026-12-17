@@ -228,6 +228,10 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
 <style>
 .ex-mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
 .ex-body { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+.plbox { display: grid; gap: 0.3rem; margin-top: 0.4rem; }
+.plbox .pl-row { display: grid; gap: 0.15rem; }
+.plbox .chip-t { display: inline-flex; align-items: center; }
+.sti { flex: none; vertical-align: -3px; margin-right: 0.2rem; }
 .ex-side { background: var(--paper); border-right: 1px solid var(--rule); padding: 0.7rem; display: grid; gap: 0.6rem; align-content: start; }
 .ex-map { position: relative; min-height: 22rem; }
 .ex-map svg { width: 100%; height: 100%; display: block; }
@@ -395,6 +399,10 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
 <p>All of it is computed from catalog metadata, not pixels: footprints and cloud cover come from geocatalog's sources, so a year of EMIT and Sentinel-2 over a continent is a metadata query, not a download, and the looks we hold replace the estimate where we have them. The statistics are an L5 product in the sense of the data levels (built across scenes to answer a question), so they are computed by a pipeline per day and per cell, versioned and refreshed on a schedule, and a window is a sum over its days, which is what makes dragging it cheap.</p>
 <p>The cells are <strong>H3</strong> hexagons at two resolutions: about 12,000 km² a cell on the globe (resolution 3) and about 5 km² in a region (resolution 7), small enough to tell one pad from the next. H3 cells nest, so the pipeline computes the fine cells once and a globe cell is an aggregate of the fine cells inside it: the median clear revisit, the longest of the longest gaps, and the share of its fine cells that nobody sees, which is how a coarse cell still says "blind in places". Equal area also keeps counts comparable between the tropics and the Arctic, which a latitude–longitude grid does not. A source takes the statistics of the fine cell it sits in.</p>
 
+<h2>Plumes as a layer</h2>
+<p>Coverage says where we could see; the plumes say what we saw, and the two belong on the same map. So each zoom can show our plumes in the time window as a layer, drawn so that it stays readable at that scale. On the <strong>globe</strong> a cell carries an orange dot sized by how many plumes it holds, because single plumes would be a field of dots at that scale. In a <strong>region</strong> each plume is drawn around its source (or on its own, if it has none) with the Labeller's marker for where it stands: a hollow violet ring for a candidate, a dashed amber ring for a draft, a teal dot once labelled, a ring around it once confirmed, dark once public. At a <strong>source</strong> the time bar already has every look, and each look that saw a plume is marked the same way.</p>
+<p>The layer has a short set of filters, taken from the Labeller's plume catalogue: the state it counts from (candidate, labelled or confirmed; labelled by default, so a map never rests on a model's guess), a smallest flux, the mission chips the map already has, and the time window over all of it. The same plumes as a list are the Labeller's Plumes tab, one click away with these filters carried over; the Labeller has no map of its own, because the scales live here.</p>
+
 <h2>Discover</h2>
 <p>Discovering is finding what we do not watch yet. The candidates come from four places: our own validated plumes that no source explains (a predicted one is the Labeller's to decide first, as nothing predicted goes downstream), a provider's reported plumes, infrastructure from an inventory (OGIM, say) that no source covers, and places where a coarse sensor such as Sentinel-2 keeps seeing large plumes. On the globe they show as a count per cell, so a basin with many of them stands out; in a region they are listed with the evidence for each, and each piece of evidence is held or catalog, never an estimate.</p>
 <p>What a candidate becomes depends on where it is. Inside an area we monitor it becomes a <strong>source</strong> (Attribution confirms it, or links it to an asset and an operator); the area already ingests every scene over it, so its history only needs recording from scenes we hold, which is the cheap kind of backfill. Outside every area it becomes a <strong>point location</strong>, with no sensor on and nothing held, or a reason to draw or grow an area. A candidate nobody wants is dismissed, and the dismissal is kept with its reason, so it is not proposed again unless new evidence arrives.</p>
@@ -479,6 +487,7 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
       <div class="chips" id="w-stat"></div>
       <div class="grp">Missions (valid looks pooled)</div>
       <div class="chips" id="w-sens"></div>
+      <div id="w-pl" class="plbox"></div>
       <div class="grp">Legend</div>
       <svg id="w-legend" viewBox="0 0 260 34" role="img" aria-label="Colour scale"></svg>
       <div id="w-cell" class="small"></div>
@@ -495,6 +504,7 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
         <div class="chips" id="g-stat"></div>
         <div class="grp">Sensors (valid looks pooled)</div>
         <div class="chips" id="g-sens"></div>
+        <div id="g-pl" class="plbox"></div>
         <div class="grp">Legend</div>
         <svg id="g-legend" viewBox="0 0 260 34" role="img" aria-label="Colour scale"></svg>
         <div id="g-cell" class="small"></div>
@@ -519,6 +529,7 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
         <div class="chips" id="flt-level"></div>
         <div class="chips" id="flt-sensor"></div>
       </div>
+      <div id="s-pl" class="plbox"></div>
       <div id="results"></div>
     </aside>
     <div class="ex-map"><svg id="map" viewBox="0 0 400 300" role="img" aria-label="Map around the source with scene footprints"></svg></div>
@@ -590,6 +601,7 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
     <tr><td>15</td><td class="k">Licence policy</td><td>A licence record per catalog in the instance config, set by admins. Reference by default; crop for points and source backfills where the licence allows; mirror only by an explicit setting. A reference is checked against its checksum when read. Raw data is never reshared.</td></tr>
     <tr><td>16</td><td class="k">Catalogs first</td><td>NASA CMR (EMIT), a STAC API (Sentinel-2), Copernicus CDS (ERA5), then Carbon Mapper's and MARS's public plumes (the latter through the existing <code>import_eye_on_methane</code> step), then OGIM into <code>ref</code>; EnMAP, Tanager and TROPOMI lists later.</td></tr>
     <tr><td>17</td><td class="k">Who may do what</td><td>Three tiers by cost. Analysts: everything free or bounded. The monitoring group: monitoring, area or over-budget backfills, point locations from candidates. The tasking group: sending requests within budgets. Admins: licence policies and budgets. Both groups default to everyone, so a solo instance never asks.</td></tr>
+    <tr><td>18</td><td class="k">Plumes as a layer</td><td>Added on 17 December 2026, from the Labeller's review: our plumes are a layer at every zoom (a count per cell on the globe, each plume by its state in a region, each look by its state on a source's time bar), filtered by the state it counts from (labelled by default), a smallest flux, the missions and the window, and linked to the Labeller's Plumes tab with the same filters. The Labeller has no map.</td></tr>
   </tbody>
 </table></div>
 
@@ -598,6 +610,7 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
   <li>Which sensors the team can task today, and through what (an API, a portal, an email); the design does not depend on the answer.</li>
   <li>The numbers to measure rather than choose: the backfill budget (from the pipelines' time per scene), the 30 % threshold per sensor and region (from the estimate/fact pairs), the tasking budgets.</li>
   <li>Whether quantification needs its own minimum-wind filter, apart from the coverage filter.</li>
+  <li>The plume layer on the globe: a count per cell (as drawn), a total flux per cell, or the share of a cell's looks with a plume; and whether other providers' plumes (Carbon Mapper, MARS's public list) are a second layer beside ours.</li>
   <li>From the Lab design and the data levels: the tolerances of a compatible change, where bridges live, sub-levels.</li>
 </ul>
 
@@ -705,12 +718,14 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
       const st = wStats(i, j), on = wSel[0] === i && wSel[1] === j;
       s += `<rect x="${i * C + 2}" y="${j * C + Y0}" width="${C - 1}" height="${C - 1}" fill="${colour(wStat, st[wStat === "revisit" ? "tau" : wStat])}" stroke="${on ? "var(--oracle)" : "none"}" stroke-width="2" data-wcell="${i},${j}"/>`;
     }
+    if (PL.on) for (let i = 0; i < 36; i++) for (let j = 0; j < 18; j++) { if (!wLand(i, j)) continue; const n = plGlobe(i, j, wStats(i, j)); if (n) s += `<circle cx="${i * C + 2 + (C - 1) / 2}" cy="${j * C + Y0 + (C - 1) / 2}" r="${Math.min(5.2, 1.3 + 1.1 * Math.sqrt(n))}" fill="#ff6a3d" stroke="var(--paper)" stroke-width="1" pointer-events="none"><title>${n} plumes</title></circle>`; }
     if (wSens.has("EMIT")) [52, -52].forEach(l => { const y = Y0 + (90 - l) / 10 * C; s += `<line x1="0" x2="400" y1="${y}" y2="${y}" stroke="var(--muted)" stroke-dasharray="4 3"/>`; });
     if (wSens.has("EMIT")) s += `<text x="4" y="${Y0 + 15.2 * C}" font-size="9" fill="var(--muted)">dashed: EMIT (on the ISS) sees only between 52° N and 52° S</text>`;
     REGIONS.forEach(st => { const [i, j] = st.c; s += `<circle cx="${i * C + 7}" cy="${j * C + Y0 + 5}" r="2.6" fill="var(--ink)"/>`; });
     s += `<text x="${7 * C - 50}" y="${5 * C + Y0 - 3}" font-size="9" fill="var(--ink)">Permian</text>`;
-    s += `<text x="4" y="10" font-size="9" fill="var(--muted)">● campaign regions · grey: no mission sees it</text>`;
+    s += `<text x="4" y="10" font-size="9" fill="var(--muted)">● campaign regions · grey: no mission sees it${PL.on ? " · orange dots: our plumes, by count" : ""}</text>`;
     document.getElementById("w-map").innerHTML = s;
+    document.getElementById("w-pl").innerHTML = plControls("globe");
     legend("w-legend", wStat);
     const [i, j] = wSel, st = wStats(i, j), reg = REGIONS.find(x => x.c[0] === i && x.c[1] === j);
     const lat = 90 - 10 * j, lon = -180 + 10 * i;
@@ -809,6 +824,55 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
   const visCand = () => CAND.filter(c => !candState[c.id] && (c.day == null || inW(c.day)));
   const known = x => x.held && x.rec;
   const validEst = x => known(x) ? x.clear : x.cloud < CLEAR_MAX;
+
+  // ---- plumes as a layer: what we saw, marked by where it stands, at every zoom ----
+  const PC = { cand: "#8a5cd0", yours: "#0b8a9a", draft: "#c08a1e" };
+  const STEPS = ["candidate", "draft", "labelled", "confirmed", "public"], RANK = { candidate: 0, draft: 1, labelled: 2, confirmed: 3, public: 4 };
+  function stMark(x, y, st, r = 5) {
+    const ring = `<circle cx="${x}" cy="${y}" r="${r + 3}" fill="none" stroke="${PC.yours}" stroke-width="1.4"/>`;
+    return st === "candidate" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--paper)" stroke="${PC.cand}" stroke-width="2"/>`
+      : st === "draft" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--paper)" stroke="${PC.draft}" stroke-width="2" stroke-dasharray="2.5 2"/>`
+      : st === "labelled" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${PC.yours}"/>`
+      : st === "confirmed" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${PC.yours}"/>${ring}`
+      : `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--ink)"/>${ring}`;
+  }
+  const stIcon = st => `<svg viewBox="0 0 20 20" width="14" height="14" class="sti" aria-hidden="true">${stMark(10, 10, st, 4)}</svg>`;
+  const PL = { on: true, from: 2, qmin: 0 };
+  // a plume's state follows its age in this mockup: the oldest are public, the newest still candidates
+  const stateAt = t => t <= -45 ? "public" : t <= -20 ? "confirmed" : t <= -6 ? "labelled" : t <= -3 ? "draft" : "candidate";
+  const idHash = s => [...String(s)].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 997;
+  function plumesAll() {
+    const out = [];
+    LOCS.forEach(l => l.scenes.forEach(x => { if (known(x) && x.det) out.push({ loc: l, c: l.c, t: x.t, st: stateAt(x.t), q: Math.round(120 + 700 * frac(Math.sin((x.t + 1) * 12.9898 + idHash(l.id)) * 43758)) }); }));
+    const c1 = CAND.find(c => c.id === "c1"); if (!candState.c1) out.push({ loc: null, c: c1.c, t: c1.day, st: "labelled", q: 520 });
+    return out;
+  }
+  const plumes = () => plumesAll().filter(p => inW(p.t) && RANK[p.st] >= PL.from && p.q >= PL.qmin);
+  const plSummary = ps => ps.length ? STEPS.map(s => [s, ps.filter(p => p.st === s).length]).filter(x => x[1]).map(([s, n]) => `${stIcon(s)}${n} ${s}`).join(" · ") : "none";
+  function plControls(scope) {
+    const ps = scope === "source" ? plumes().filter(p => p.loc === PAD) : plumes();
+    let h = `<div class="grp">Plumes layer</div><div class="chips"><button type="button" class="chip-t${PL.on ? " on" : ""}" data-plon aria-pressed="${PL.on}">${PL.on ? "shown" : "hidden"}</button></div>`;
+    if (!PL.on) return h;
+    h += `<div class="pl-row"><span class="small">count from</span><span class="chips">${[[0, "candidate"], [2, "labelled"], [3, "confirmed"]].map(([k, t]) => `<button type="button" class="chip-t${PL.from === k ? " on" : ""}" data-plfrom="${k}">${stIcon(t)}${t}</button>`).join("")}</span></div>`;
+    h += `<div class="pl-row"><span class="small">flux at least</span><span class="chips">${[0, 100, 500].map(q => `<button type="button" class="chip-t${PL.qmin === q ? " on" : ""}" data-plq="${q}">${q ? q + " kg/h" : "any"}</button>`).join("")}</span></div>`;
+    h += scope === "globe" ? `<div class="small">Orange dots: our plumes per cell in the window, sized by how many. Open a region to see them one by one.</div>`
+      : `<div class="small">${scope === "source" ? "At pad 7" : "In the Permian"}, in the window: ${plSummary(ps)}${scope === "source" ? " (marked on the time bar)" : ""}.</div><button type="button" class="bt sm" data-pllab>Open them in the Labeller's Plumes tab</button>`;
+    return h;
+  }
+  // a globe cell's count: the region from its plumes; elsewhere an illustrative number, thinned by the state and the flux chosen
+  function plGlobe(i, j, st) {
+    const reg = REGIONS.find(s => s.c[0] === i && s.c[1] === j);
+    if (reg && reg.drawn) return plumes().length;
+    if (!(st.v > 0.5) || 85 - 10 * j < -60) return 0;
+    const h = frac(Math.sin(i * 41.3 + j * 17.7) * 9137.1) ** 3, base = (reg ? 9 : 7) * h * Math.min(1.5, SC());
+    return Math.round(base * [1, 0.85, 0.75, 0.5][PL.from] * (PL.qmin >= 500 ? 0.3 : PL.qmin >= 100 ? 0.8 : 1));
+  }
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-plon]")) { PL.on = !PL.on; redraw(); return; }
+    const f = e.target.closest("[data-plfrom]"); if (f) { PL.from = +f.dataset.plfrom; redraw(); return; }
+    const q = e.target.closest("[data-plq]"); if (q) { PL.qmin = +q.dataset.plq; redraw(); return; }
+    const lb = e.target.closest("[data-pllab]"); if (lb) { lb.textContent = `opens the Labeller's Plumes tab with: ${dt(W[0])} – ${dt(W[1])}, from ${STEPS[PL.from]}${PL.qmin ? `, ≥ ${PL.qmin} kg/h` : ""}`; }
+  });
 
   // coverage of a location for a set of sensors: EMIT from its scenes, the others from the region's estimate
   function locCov(loc, sens) {
@@ -953,6 +1017,7 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
   }
   function gdraw() {
     document.getElementById("g-stat").innerHTML = chipRow(STATS, gStat, "gstat");
+    document.getElementById("g-pl").innerHTML = plControls("region");
     document.getElementById("g-sens").innerHTML = sensRow(SENS, gSens, "gsens");
     document.getElementById("g-mode").innerHTML = Object.entries(MODES).map(([k, v]) => `<button type="button" class="${k === gMode ? "on" : ""}" data-gmode="${k}" aria-pressed="${k === gMode}">${v}</button>`).join("");
     document.getElementById("g-side-stats").hidden = gMode !== "stats";
@@ -965,6 +1030,9 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
       s += `<rect x="${i * CW}" y="${j * CH + 10}" width="${CW - 1}" height="${CH - 1}" fill="${colour(gStat, st[gStat === "revisit" ? "tau" : gStat])}" stroke="${on ? "var(--oracle)" : "none"}" stroke-width="2" data-cell="${i},${j}"/>`;
     }
     LOCS.forEach(r => { const [i, j] = r.c, on = r.id === gLoc; s += `<circle cx="${i * CW + 10}" cy="${j * CH + 20}" r="${on ? 4.5 : 3}" fill="var(--ink)" stroke="${on ? "var(--oracle)" : "none"}" stroke-width="2"/><text x="${i * CW + (r.dx || (r.end ? 4 : 16))}" y="${j * CH + 24 + (r.dy || 0)}" font-size="10" text-anchor="${r.end ? "end" : "start"}" fill="var(--ink)">${esc(r.n)}</text>`; });
+    if (PL.on) { const ps = plumes(), byLoc = new Map(); ps.forEach(p => { const k = p.loc ? p.loc.id : "none"; byLoc.set(k, (byLoc.get(k) || 0) + 1); const n = byLoc.get(k) - 1, [i, j] = p.c, a = -1.2 + 0.85 * n, rr = p.loc ? 11 + 4 * (n % 2) : 0, x = i * CW + 10 + rr * Math.cos(a), y = j * CH + 20 + rr * Math.sin(a);
+      const rm = Math.min(4.6, 2.6 + p.q / 400);
+      s += `<circle cx="${x}" cy="${y}" r="${rm + 4.5}" fill="var(--paper)" opacity=".85"/>` + stMark(x, y, p.st, rm) + `<circle cx="${x}" cy="${y}" r="7" fill="transparent"><title>${p.loc ? esc(p.loc.n) : "no source"} · ${dt(p.t)} · ${p.q} kg/h · ${p.st}</title></circle>`; }); }
     if (view === "discover") visCand().forEach(c => { const [i, j] = c.c, x = i * CW + 10, y = j * CH + 20; s += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})" fill="var(--panel)" stroke="var(--oracle)" stroke-width="1.8"/><text x="${i > 14 ? x - 9 : x + 9}" y="${y + 4}" font-size="9" text-anchor="${i > 14 ? "end" : "start"}" fill="var(--oracle)">${esc(c.n)}</text>`; });
     s += `<line x1="0" x2="400" y1="${12 * CH + 10}" y2="${12 * CH + 10}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="4" y="${13 * CH + 10}" font-size="9" fill="var(--muted)">below the dashed line: outside EMIT's swaths (illustrative)</text>`;
     document.getElementById("g-map").innerHTML = s;
@@ -1061,10 +1129,10 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
     let s = `<line x1="30" x2="620" y1="34" y2="34" stroke="var(--rule)"/>`;
     for (let k = 0; k <= 4; k++) { const d = Math.round(W[0] + k * (W[1] - W[0]) / 4); s += `<text x="${X(d)}" y="62" font-size="10" text-anchor="middle" fill="var(--muted)">${dt(d)}</text>`; }
     PAD.scenes.forEach(x => { if (!inW(x.t)) return; const cx = X(x.t);
-      if (known(x)) s += x.clear ? `<circle cx="${cx}" cy="34" r="5" fill="${x.det ? "var(--oracle)" : "var(--muted)"}"/>` : `<circle cx="${cx}" cy="34" r="2.5" fill="var(--muted)" opacity=".45"/>`;
+      if (known(x)) s += x.clear ? (x.det && PL.on ? stMark(cx, 34, stateAt(x.t), 4.5) : `<circle cx="${cx}" cy="34" r="5" fill="${x.det ? "var(--oracle)" : "var(--muted)"}"/>`) : `<circle cx="${cx}" cy="34" r="2.5" fill="var(--muted)" opacity=".45"/>`;
       else s += `<circle cx="${cx}" cy="34" r="${x.cloud < CLEAR_MAX ? 4 : 2.5}" fill="none" stroke="${x.cloud < CLEAR_MAX ? "var(--sea)" : "var(--muted)"}" stroke-width="1.2"/>`; });
     R.forEach(r => { if (r.day == null || !visR(r) || !fLevel.has(r.lvl) || !fSensor.has(r.sensor)) return; const x = X(r.day), held = r.g !== "avail"; s += `<rect x="${x - 4.5}" y="${held ? 9 : 13}" width="9" height="9" transform="rotate(45 ${x} ${held ? 13.5 : 17.5})" fill="${held ? "var(--sea)" : "none"}" stroke="${r.id === sel ? "var(--oracle)" : "var(--sea)"}" stroke-width="${r.id === sel ? 2 : 1.2}"/>`; });
-    s += `<text x="30" y="8" font-size="10" fill="var(--muted)">held: ● plume ● clear · cloudy · not held: ○ likely clear (estimate) ∘ likely cloudy · ◇ other products</text>`;
+    s += `<text x="30" y="8" font-size="10" fill="var(--muted)">held: ${PL.on ? "a plume by its state" : "● plume"} · ● clear · cloudy · not held: ○ likely clear (estimate) ∘ likely cloudy · ◇ other products</text>`;
     document.getElementById("tbar").innerHTML = s;
   }
   function detail() {
@@ -1082,9 +1150,9 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
       </div>
       <div class="joblog">${log.slice(-3).map(esc).join("<br>")}</div>`;
   }
-  function draw() { const { nh, nd, ns } = padCounts(); document.getElementById("looks-pill").textContent = `${ns} scenes held · ${nh} clear looks · ${nd} with a plume`; chips("flt-level", fLevel, ["L1", "L2", "L3", "L4"]); chips("flt-sensor", fSensor, ["EMIT", "EnMAP", "Sentinel-2", "provider", "ERA5"]); list(); map(); tbar(); detail(); }
+  function draw() { document.getElementById("s-pl").innerHTML = plControls("source"); const { nh, nd, ns } = padCounts(); document.getElementById("looks-pill").textContent = `${ns} scenes held · ${nh} clear looks · ${nd} with a plume`; chips("flt-level", fLevel, ["L1", "L2", "L3", "L4"]); chips("flt-sensor", fSensor, ["EMIT", "EnMAP", "Sentinel-2", "provider", "ERA5"]); list(); map(); tbar(); detail(); }
   document.getElementById("zoom-location").addEventListener("click", e => {
-    const c = e.target.closest(".chip-t");
+    const c = e.target.closest("#flt-level .chip-t, #flt-sensor .chip-t");
     if (c) { const set = c.parentElement.id === "flt-level" ? fLevel : fSensor; const v = c.dataset.v; set.has(v) ? set.delete(v) : set.add(v); draw(); return; }
     const res = e.target.closest(".res"); if (res) { sel = res.dataset.id; draw(); return; }
     const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
