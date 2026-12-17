@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Explorer design</title>
+<title>Explorer mockup</title>
 <script>
 window.MathJax = {
   tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
@@ -305,165 +305,9 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
 @media (max-width: 720px) { .win-ranges { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <main>
-<div style="border:1px solid var(--rule);border-left:4px solid var(--sea);border-radius:6px;padding:0.6rem 0.8rem;margin:0 0 1.2rem;background:var(--panel);font-size:0.9rem">This is the review page the Explorer design was decided on, kept with its working mockup. The decisions are recorded in <a href="https://jejjohnson.github.io/geoapps/explorer">the design document</a>; where the two differ, the document wins.</div>
-<div class="eyebrow">geoapps · design 08 · the Explorer · decided 17 Dec 2026</div>
-<h1>The Explorer: globe, region and source</h1>
-<p class="lede">17 Dec 2026 · J. Emmanuel Johnson · draft. A redesign of the Explorer that exists today (a STAC search with a COG preview) into the app that decides where geoapps looks and what it takes. It owns the first links of the data model (the monitoring locations, which are areas or points, which sensors monitor each one, which scenes we ingest) and reads the rest, at three zooms (the <strong>globe</strong>, a <strong>region</strong> such as a basin, one <strong>source</strong>) over one time window you drag, with every number saying where it comes from.</p>
-
-<section class="tldr" aria-label="In short">
-  <span class="tag">In short</span>
-  <ul>
-    <li><strong>The first three links of the data model.</strong> Monitoring locations, monitoring (a sensor switched on for a location ingests every new scene that covers it), and scenes. Retrieval, detection, review and attribution run downstream, in pipelines, the Labeller and Attribution; the Explorer never decides a plume, it only shows what those found.</li>
-    <li><strong>Areas and points, with sources inside.</strong> A monitoring location is either an area (a basin: every scene over it is ingested, so every source inside it is covered, known or not) or a point (one source, watched on its own or with an extra sensor). Sources sit inside locations and take their monitoring from them.</li>
-    <li><strong>Discover, then each source in time.</strong> Discover proposes new sources inside the areas we monitor and new places outside them. The sources table shows each source's past (scenes held, and scenes in the catalogs we do not hold, which a backfill takes for the source or for the whole area), its present (what monitors it, its last clear look, how overdue that is) and its next two weeks (a free overpass, or a tasking request).</li>
-    <li><strong>Every number says where it comes from.</strong> <em>Held</em> is a fact from our database; <em>catalog</em> is a fact about what exists (a scene, its footprint, its time, its cloud cover as a whole); <em>estimate</em> is a guess about what pixels show or what will happen, and always says what it rests on. An ingest replaces an estimate with the fact.</li>
-    <li><strong>Three zooms, one app.</strong> A globe tab for coverage across the world (which mission sees where, how often clearly, how small a leak, where we are blind); a region tab for a basin or campaign area (the same on fine cells, its monitoring, its sources and candidates); a source tab for one source's scenes. Each drills into the next, with a breadcrumb back up.</li>
-    <li><strong>One time window.</strong> A start and an end on a slider over a histogram of looks, shared by every tab; every number recomputes for it, so seasonality shows when you drag it, and a backfill takes what the window holds.</li>
-    <li><strong>One grid that nests.</strong> H3 cells, coarse on the globe and fine in a region, so a globe cell aggregates the region cells inside it and one L5 coverage product serves both.</li>
-  </ul>
-</section>
-
-<h2>What is built today</h2>
-<p>The Explorer is one panel of about 150 lines over one route (<code>/api/explore/search</code>). It searches one STAC API within the current map view, by collection and dates, lists the items with their time and cloud cover, and previews any COG asset through titiler with a stretch typed by hand. It does not ingest (the panel says it is "the next step"), it knows nothing about what geoapps already holds, it reads STAC only (the route calls <code>pystac_client</code> directly, beside geocatalog's sources that already cover STAC, CMR, earthaccess and Earth Engine), and a result is a file listing rather than a product with a meaning.</p>
-<p>The design plan's stage 6 and workstream H describe more (a gain number, staging and promotion, a licence-driven copy policy), and none of it is built. This page keeps what holds up from them and rebuilds the rest around the decisions of the Lab design (contracts, levels, lanes, the preview worker).</p>
-
-
-
-<h2>Where the Explorer sits in the data model</h2>
-<p>geoapps' data follows one chain, and the Explorer is easier to read once we say which links it owns.</p>
-<div class="chart">
-  <div class="box"><span class="num">1</span><div><div class="name">Monitoring locations</div><div class="sub">The places we look at, each an area (a basin, a campaign area) or a point (one source with a small buffer). The Explorer adds them, by hand or from Discover.</div></div></div>
-  <div class="link"><span></span><span>which sensors look at each</span></div>
-  <div class="box"><span class="num">2</span><div><div class="name">Monitoring</div><div class="sub">For each location and sensor, on or off. On means every new scene of that sensor that covers the location is ingested (a standing search). The Explorer sets it.</div></div></div>
-  <div class="link"><span></span><span>ingest</span></div>
-  <div class="box"><span class="num">3</span><div><div class="name">Scenes</div><div class="sub">The tiles ingested for a location, by monitoring or by a backfill, each with its contract. The Explorer ingests them.</div></div></div>
-  <div class="link"><span></span><span>pipelines (the Lab's, once promoted)</span></div>
-  <div class="box"><span class="num">4</span><div><div class="name">Retrieval and detection</div><div class="sub">Per scene, the enhancement and the plume mask; per source inside the scene, a look in <code>monitor.observation</code>: clear or not over the source, plume or not.</div></div></div>
-  <div class="link"><span></span><span>review</span></div>
-  <div class="box"><span class="num">5</span><div><div class="name">Plumes</div><div class="sub">Born predicted, validated or rejected in the Labeller; only validated ones go on.</div></div></div>
-  <div class="link"><span></span><span>attribution</span></div>
-  <div class="box"><span class="num">6</span><div><div class="name">Sources</div><div class="sub">Plumes attributed to sources (assets with operators) in the Attribution app; a plume no source explains is a candidate for a new one.</div></div></div>
-</div>
-<p>The Explorer owns links 1 to 3 and reads the rest. It never runs a retrieval or decides a plume; it decides where we look and what we take, and it shows what the later links found (the looks, the plumes, the sources).</p>
-<p>Locations and sources are different things, and we need both. An <strong>area</strong> location is the wide net: switch EMIT on for the Permian Basin and every EMIT scene over the basin is ingested, so every source inside it is covered, including the ones nobody knows about yet (which is how most of them are found). A <strong>point</strong> location is the close look at one source: a source outside any area we monitor, or one inside an area that we want watched with a sensor the area does not use (Sentinel-2 at pad 7 only, rather than over the whole basin), or one we want to backfill on its own. A source sits inside any number of locations and takes its monitoring from all of them, so "is pad 7 monitored by EMIT?" is answered by the basin, and "by Sentinel-2?" by its own point.</p>
-
-<h2>Where every number comes from</h2>
-<p>Before a scene is ingested we know only what its catalog says: that it exists, where its footprint lies, when it was taken and how cloudy the scene was as a whole. Whether the source itself was clear, and whether there was a plume, we know only after ingest, retrieval and detection have run. So every number on the page carries one of three badges, and hovering a badge says what the number rests on.</p>
-<div class="tbl"><table>
-  <thead><tr><th>Badge</th><th>Means</th><th>Examples</th></tr></thead>
-  <tbody>
-    <tr><td class="k"><span class="pv held">held</span></td><td>a fact from our database, after ingest, retrieval, detection and review</td><td>scenes held, clear looks recorded, plumes detected</td></tr>
-    <tr><td class="k"><span class="pv cat">catalog</span></td><td>a fact about what exists, from catalog metadata, before any ingest</td><td>scenes covering a source, their times, their scene cloud cover</td></tr>
-    <tr><td class="k"><span class="pv est">estimate</span></td><td>a guess about what pixels show or what will happen</td><td>a scene not held counted as likely clear (its scene cloud cover under 30 %), and everything built on that: valid looks, revisit, overdue, the chance of a free look, tasking priority</td></tr>
-  </tbody>
-</table></div>
-<p>Once a scene is ingested its estimate is replaced by the fact, and the page says how the two compared: a backfill that expected 27 likely clear scenes reports how many really were clear over the source, which is also how we check the 30 % threshold per sensor and region.</p>
-
-<h2>What the Explorer is for</h2>
-<p>People open the Explorer to decide where to look and what to take, which comes down to two questions: which places and sources should we watch, and is each source getting the looks it needs.</p>
-<div class="chart">
-  <div class="box"><span class="num">1</span><div><div class="name">Discover: which sources and places are we missing?</div><div class="sub">Validated plumes that no source explains, a provider's reported plumes, infrastructure from an inventory, places where Sentinel-2 keeps seeing large plumes. Inside an area we monitor, a candidate becomes a source; outside, a point location (or a reason to grow an area).</div></div></div>
-  <div class="link"><span></span><span>then, for every source</span></div>
-  <div class="box"><span class="num">2</span><div><div class="name">Past: what do we have, and what exists that we do not?</div><div class="sub">Scenes held and their looks at the source; scenes the catalogs hold over it that we do not, which a backfill takes, for the source alone or for its whole area.</div></div></div>
-  <div class="link"><span></span><span></span></div>
-  <div class="box"><span class="num">3</span><div><div class="name">Now: what monitors it, and are we seeing it?</div><div class="sub">The sensors it gets through its areas and points, its last clear look, and how overdue that is for its place. In the Permian, compressor station 12 has had no clear look for 52 days, where its usual wait is 18; EMIT passed five times since, all cloudy.</div></div></div>
-  <div class="link"><span></span><span></span></div>
-  <div class="box"><span class="num">4</span><div><div class="name">Next two weeks: will we see it?</div><div class="sub">The chance that no free look comes through monitoring; where that is high and the source is overdue, a tasking request.</div></div></div>
-</div>
-<p>The running example is the Permian Basin, an area location with EMIT switched on, and a source inside it, pad 7. geoapps holds fifteen EMIT scenes over the pad since mid-September, ten of them clear over the pad and five of those with a plume, and the catalogs list one more, last week's overpass, which we do not hold yet.</p>
-
-<h2>Three zooms: globe, region and source</h2>
-<p>The work happens at three extents, and each asks its own question. On the <strong>globe</strong> the question is about missions: where each sensor or constellation looks, how often it gets a clear look, how small a leak it would see, where several overlap and where nobody looks, and how much of what exists we have taken. That is the view for planning (which mission to task or to buy, where a new area would be blind), a map of statistics over the whole world on coarse cells.</p>
-<p>A <strong>region</strong> is a source with everything around it: a basin, a campaign area, a field of pads and compressor stations. The region tab maps the same statistics on fine cells, where they finally resolve a pad from its neighbour. Its map has two views, because both questions come up. <strong>Statistics</strong> shows the coverage on bins (the fine H3 cells), which answers how often and how clearly each part of the region is seen. <strong>Scenes</strong> shows the overpasses themselves: each EMIT swath in the window over the region, solid if we hold it and dashed if not, with its scene cloud, and at every source under it what that look showed (a plume, clear, cloudy over the source, or, for a scene we do not hold, likely clear or likely cloudy). You step through the overpasses one date at a time, or draw them all at once, where the overlap shows which parts of the region the swaths keep missing. When the region is itself an area location (the Permian Basin here), the tab holds its monitoring switches; either way it lists the sources inside it, each with its past, now and next two weeks, and the candidates of Discover.</p>
-<p>A <strong>source</strong> is one emitter, and the question there is about scenes: which exist over it, which we hold, which are worth taking. That is a list of products rather than a map of statistics, and the sections from "At a source" down are about this tab. The tab links to the source's page in Attribution, and back.</p>
-<p>I would keep the three as tabs of one Explorer rather than separate apps. They read the same catalogs and contracts, filter by the same sensors, levels and time window, and the natural path is a drill-down: a blind area on the globe is where you open a region, the most overdue source in a region is where you open its tab, and a source whose looks are sparse sends you back up to see which sensor would fill them. A breadcrumb (World › Permian Basin › pad 7) keeps the way back.</p>
-
-<h2>The time window</h2>
-<p>Every tab reads one time window, a start \(t_0\) and an end \(t_1\) set with a range slider over a histogram of looks per week, and every number on the page is computed for it (its length is the \(T\) in the statistics below). Dragging it is how seasonality shows: the same region in a summer window and an autumn one differs by the cloud, and a source that looks well covered over twelve months can have a two-month hole in the season that matters. Presets cover the usual cases (the last 90 days, the last 12 months, a season), and the window, the zoom, the sensors and the statistic live in the page's address, so a view can be sent to someone as a link.</p>
-<p>The window is also what a backfill takes and where the source tab searches: a result outside it is not listed, and scenes the catalogs hold inside it that we do not show on the time bar as hollow marks.</p>
-<p>A window that reaches past today is the overpass planner, which comes later: predicted overpasses of the sensors that pass by themselves (EMIT from the station's orbit, Sentinel-2 from its schedule), and the windows in which a taskable sensor can be asked. The mockup stops at today.</p>
-
-<h2>Coverage statistics</h2>
-<p>The globe and region tabs map the same few coverage statistics, for a chosen set of sensors and the time window, on cells of two sizes. For a grid cell \(c\), a sensor \(s\) and a window of length \(T\), let \(\mathcal{L}_{c,s}\) be the scenes whose footprint covers the cell (a catalog fact) and \(\mathcal{V}_{c,s} \subseteq \mathcal{L}_{c,s}\) the valid ones: known clear over the cell for the scenes we hold and have run, likely clear (scene cloud cover under 30 %) for the rest, which makes \(\mathcal{V}\) an estimate wherever we do not hold the scenes. The statistics are</p>
-\[ \bar{\tau}_{c,s} = \frac{T}{\lvert \mathcal{V}_{c,s} \rvert} \]
-<p>the mean time between valid looks (the clear revisit; with the longest gap beside it, since a mean hides a three-month hole), the same for a set of sensors \(S\) with the valid looks pooled,</p>
-\[ \bar{\tau}_{c,S} = \frac{T}{\lvert \bigcup_{s \in S} \mathcal{V}_{c,s} \rvert} \]
-<p>counting looks within the same hour once, and the chance of at least one valid look within \(d\) days,</p>
-\[ p_{c,S}(d) = 1 - \exp(-d / \bar{\tau}_{c,S}) \]
-<p>where looks are treated as a Poisson process (a simplification: real overpasses are periodic and clouds are seasonal). Intuitively, \(\bar{\tau}\) says how long you wait for a clear look and \(p(d)\) whether you will get one this week. At pad 7, the ten clear looks we hold and the one likely clear scene we do not give eleven valid looks in the ninety days to 16 December, so \(\bar{\tau}\) = 8.2 days and \(p(7)\) = 0.57; pooling Sentinel-2's clear looks shortens the wait, though Sentinel-2 sees only the largest plumes.</p>
-<p>That last point is why both tabs also map the <strong>detection limit</strong>: each look we hold records one (<code>monitor.observation</code>), so the median detection limit per cell and sensor says not only how often a place is seen but how small a leak would be seen there. The remaining statistics are counts: scenes and valid looks per sensor, the number of sensors that see a cell, the share of covering scenes that we hold, and on the globe the share of a cell that nobody sees and the number of validated plumes in it that no location explains.</p>
-<p>All of it is computed from catalog metadata, not pixels: footprints and cloud cover come from geocatalog's sources, so a year of EMIT and Sentinel-2 over a continent is a metadata query, not a download, and the looks we hold replace the estimate where we have them. The statistics are an L5 product in the sense of the data levels (built across scenes to answer a question), so they are computed by a pipeline per day and per cell, versioned and refreshed on a schedule, and a window is a sum over its days, which is what makes dragging it cheap.</p>
-<p>The cells are <strong>H3</strong> hexagons at two resolutions: about 12,000 km² a cell on the globe (resolution 3) and about 5 km² in a region (resolution 7), small enough to tell one pad from the next. H3 cells nest, so the pipeline computes the fine cells once and a globe cell is an aggregate of the fine cells inside it: the median clear revisit, the longest of the longest gaps, and the share of its fine cells that nobody sees, which is how a coarse cell still says "blind in places". Equal area also keeps counts comparable between the tropics and the Arctic, which a latitude–longitude grid does not. A source takes the statistics of the fine cell it sits in.</p>
-
-<h2>Discover</h2>
-<p>Discovering is finding what we do not watch yet. The candidates come from four places: our own validated plumes that no source explains (a predicted one is the Labeller's to decide first, as nothing predicted goes downstream), a provider's reported plumes, infrastructure from an inventory (OGIM, say) that no source covers, and places where a coarse sensor such as Sentinel-2 keeps seeing large plumes. On the globe they show as a count per cell, so a basin with many of them stands out; in a region they are listed with the evidence for each, and each piece of evidence is held or catalog, never an estimate.</p>
-<p>What a candidate becomes depends on where it is. Inside an area we monitor it becomes a <strong>source</strong> (Attribution confirms it, or links it to an asset and an operator); the area already ingests every scene over it, so its history only needs recording from scenes we hold, which is the cheap kind of backfill. Outside every area it becomes a <strong>point location</strong>, with no sensor on and nothing held, or a reason to draw or grow an area. A candidate nobody wants is dismissed, and the dismissal is kept with its reason, so it is not proposed again unless new evidence arrives.</p>
-
-<h2>Past: holdings and backfill</h2>
-<p>A source's past has two parts. What we hold is a fact: the scenes ingested over it, and for each the look the pipelines recorded (clear over the source or not, plume or not). What exists and we do not hold is a catalog fact (the scenes, their times and their scene cloud cover) with one estimate on top, how many of them are likely clear.</p>
-<p>A <strong>backfill</strong> turns the second part into the first, at either scale. A <strong>source backfill</strong> takes the scenes covering one source in the window, as a crop around it where the licence allows, which is how we see what information exists for a source we have just started caring about. An <strong>area backfill</strong> takes every scene over the whole area, which covers every source inside it at once, known or not, and costs as much as the area is large. Either way it is one registered job over the window and a set of products by contract (EMIT L2B by default), and it does two things. For scenes we already hold that were never run for a source (always the case for a new source inside a monitored area), it records the looks, which needs no download. For scenes we do not hold, it ingests them, newest first, so the recent history arrives first and a job stopped half way still leaves something useful; they go through staging like any ingest, and the licence decides reference, crop or copy, so backfilling a catalog we only reference costs rows, not storage.</p>
-<p>At pad 7 over the last twelve months the catalogs list 49 EMIT scenes we do not hold, about 27 of them likely clear by their scene cloud cover; in the mockup the backfill finds 21 of them clear over the pad, and from then on those numbers are held. Adding a point location proposes a source backfill, and drawing an area proposes an area backfill. This is a backfill of data, not of results: re-running a changed pipeline over the history is the Lab's backfill (in the Promote step of the Lab design), and it runs over the rows this one brings in.</p>
-
-<h2>Now: monitoring and overdue</h2>
-<p>Monitoring is link 2 of the chain: a location is monitored by a sensor when every new scene of that sensor covering it is ingested, and it is what the earlier drafts called a standing search. The switches live on locations, the area's in the region tab and a point's on its source's row, and a source shows what it gets from all of them (EMIT through the basin, Sentinel-2 through its own point). Switching a sensor on asks whether to backfill the window too.</p>
-<p>Whether monitoring keeps up is measured per source, against what is usual for its place. For a source \(k\) with clear revisit \(\bar{\tau}_k\) in the window and its last valid look at \(t_k\), the source is overdue by</p>
-\[ o_k = \frac{t_1 - t_k}{\bar{\tau}_k} \]
-<p>where \(t_1\) is the end of the window. Intuitively, \(o_k = 1\) is the usual wait and 3 is three revisits gone with no clear look, which says more than a count of days (52 days is normal at some places and alarming at others). It is an estimate wherever the last look is a scene we do not hold yet, and the table says so. In the Permian, compressor station 12 is 52 days past its last clear look with a revisit of 18 days, so \(o\) = 2.9, and its row shows why: EMIT covered it five times since, all cloudy. Pad 7 was seen 7 days ago (a likely clear scene we do not hold yet), \(o\) = 0.9.</p>
-<p>The Watchlist already raises alerts on watched places, and I would have it raise one on an overdue source too, and keep the Explorer as the place that says why.</p>
-
-<h2>Next two weeks: free looks and tasking</h2>
-<p>Looking ahead, a source gets its next look from one of two places. A free one comes by itself through monitoring, from the sensors that monitor it (through its areas and points) and pass on their own schedule; a tasked one comes from a request to a sensor that points where it is asked (Tanager, EnMAP, PRISMA), which costs something. Tasking is worth it where a source is overdue and no free look is likely to come, so the priority is</p>
-\[ \pi_k = o_k \exp(-d / \bar{\tau}^{\mathrm{free}}_k) \]
-<p>where \(\bar{\tau}^{\mathrm{free}}_k\) is the clear revisit from the sensors monitoring \(k\) that we do not task (the exponential is 1 when none is on) and \(d\) the horizon of the request (14 days in the mockup). Intuitively, the first factor is how badly we need a look and the second the chance that none comes by itself within \(d\) days (the Poisson simplification again). Both are estimates, and they rest only on the catalog and our own looks. In the Permian, compressor station 12 gets \(\pi\) = 1.33 and pad 7 0.15, so the station goes first. Once persistence is defined, the first factor can become what one look would narrow in it.</p>
-<p>A request is a set of rows (source, time window, sensor, priority, status), and it is fulfilled when a scene covering the source comes in through the ingest. The ones that come back cloudy are counted too, so the hit rate of tasking per sensor and season becomes a number we can read rather than a guess.</p>
-
-<h2>At a source: what is there</h2>
-<p>At pad 7 the analyst asks three questions in order.</p>
-<div class="chart">
-  <div class="box"><span class="num">1</span><div><div class="name">What is there?</div><div class="sub">Our fifteen scenes, ten clear looks and five plumes on the time bar; beside them, what public catalogs hold that we do not: last week's EMIT overpass (its L2B enhancement and its L1B radiance), an EnMAP scene forty minutes later, a cloudy Sentinel-2 scene, a provider's plume list.</div></div></div>
-  <div class="link"><span></span><span>filter by contract, sort by value</span></div>
-  <div class="box"><span class="num">2</span><div><div class="name">Is it worth it?</div><div class="sub">The EMIT overpass is likely a new clear look (4 % scene cloud); the Sentinel-2 scene likely not (62 %); the EMIT L1B is the same overpass as its L2B, so it counts once.</div></div></div>
-  <div class="link"><span></span><span>preview, inspect</span></div>
-  <div class="box"><span class="num">3</span><div><div class="name">Bring it in</div><div class="sub">Ingest the EMIT L2B to staging (a reference, as its licence allows), look at it, promote it; and open the EnMAP scene in the Lab as a coincident variant for the sensor comparison.</div></div></div>
-</div>
-
-<h2>At a source: ours and theirs</h2>
-<p>Two layers share the map and the time bar. <strong>Holdings</strong> are what geoapps already has at the place: ingested scenes with their looks (<code>monitor.observation</code>, each with its valid fraction and detection limit), plumes by status, and model fields such as the ERA5 wind it has fetched. <strong>Available</strong> are the results of a search that we do not hold. A result that matches a holding (the same scene id, or the same overpass at another level) is marked as such, so nothing is ingested twice by accident.</p>
-<p>The time bar is where the first question gets answered at a glance: our looks as filled marks (orange with a plume, grey when clear, faint when cloudy), scenes we do not hold as hollow ones (bold when likely clear), and the gaps between them as the thing a campaign cares about. The same bar later carries the forecast of the next overpass, if the planner app is built.</p>
-
-<h2>At a source: searching by contract</h2>
-<p>A search goes through geocatalog's sources (<code>STACSource</code>, <code>CMRSource</code>, <code>EarthAccessSource</code>, <code>GEESource</code>), which already normalise every catalog's answer to one row (<code>SourceRow</code>), and each row is then matched to the reader that declares a contract for its product (geotoolz #928). So a result reads as a product, not a file:</p>
-<div class="tbl"><table>
-  <thead><tr><th>Product</th><th>Contract</th><th>Catalog</th></tr></thead>
-  <tbody>
-    <tr><td class="k">EMIT L2B CH₄ enhancement</td><td>L2 · CH₄ enhancement · scene (COG)</td><td>NASA CMR (LP DAAC)</td></tr>
-    <tr><td class="k">EMIT L1B radiance</td><td>L1 · spectral radiance · scene (swath, netCDF)</td><td>NASA CMR (LP DAAC)</td></tr>
-    <tr><td class="k">EnMAP L1B</td><td>L1 · spectral radiance · scene (swath)</td><td>DLR's catalog; reader to come (geotoolz #880)</td></tr>
-    <tr><td class="k">Sentinel-2 L1C</td><td>L1 · TOA reflectance · scene (grid)</td><td>a STAC API</td></tr>
-    <tr><td class="k">A provider's plume list</td><td>L4 · plumes · collection</td><td>the provider's API</td></tr>
-    <tr><td class="k">ERA5 single levels</td><td>L4 · reanalysis · 10 m wind · field</td><td>Copernicus CDS</td></tr>
-  </tbody>
-</table></div>
-<p>The filters are the contract's parts (level, quantity, shape, stage) and the sensor, and a product without a reader is still listed, marked "no reader yet", because knowing it exists is half of the first question. A catalog that needs an account says so through <code>AuthStatus</code> before the search, not after it fails.</p>
-
-<h2>Is it worth it?</h2>
-<p>Ingesting is worth it when it sharpens a number geoapps reports. For a source the number the design plan used is the persistence of its emissions, estimated from the looks: with \(N_{\mathrm{det}}\) looks with a plume among \(N_{\mathrm{valid}}\) valid ones, the posterior of the probability \(P\) that the source is emitting at a look is</p>
-\[ P \sim \mathrm{Beta}(1 + N_{\mathrm{det}}, 1 + N_{\mathrm{valid}} - N_{\mathrm{det}}) \]
-<p>where a look is valid when the source was inside the scene's valid footprint (not cloudy, not off the swath). Intuitively, every new valid look narrows the posterior whatever it shows. At the pad, \(N_{\mathrm{det}} = 5\) and \(N_{\mathrm{valid}} = 10\) give a posterior standard deviation of 0.139; one more valid look brings it to 0.133, three to 0.125, ten to 0.104. Before ingest, though, whether a scene is a new valid look is itself an estimate (from its scene cloud cover), and the posterior is the design plan's placeholder, so a result shows only whether it is likely a new clear look, marked as an estimate; the gain in persistence waits for the scene to be ingested and run, and for persistence to be defined.</p>
-<div class="note"><span class="tag">To settle</span><p>Persistence is an L5 product with your own definition, and the Beta posterior above is the design plan's placeholder. The Explorer should show the gain in whatever persistence geoapps adopts, so this section waits on that definition; the count of new valid looks is useful on its own until then.</p></div>
-
-<h2>Look before you take</h2>
-<p>A COG previews in place through titiler, with the stretch chosen from the contract (an enhancement in ppm·m gets a sequential ramp from zero; a reflectance a true-colour composite) rather than typed by hand. A product that is not a COG (EMIT's L1B swath is netCDF) is read by its reader on the Lab's preview worker, on a window around the source, so the same machinery serves both apps.</p>
-<p>"Inspect" opens one scene in the Lab's inspector with no pipeline around it: its contract card, its map, its histogram with density, its spectrum at a clicked pixel. That is often enough to decide that a scene is worth ingesting, or that the plume a provider reports is not in it.</p>
-<p>Coincident scenes are found with geocatalog's <code>matchup</code> (an EMIT and an EnMAP overpass within an hour, footprints intersecting), and a matched pair is offered as such: ingest both, and open them in the Lab as a sensor comparison on real data.</p>
-
-<h2>Bring it in</h2>
-<p>Ingesting runs the product's own ingest adapter (the one its contract belongs to) as a registered job with typed parameters, so an analyst's ingest from the Explorer and an engineer's scheduled one are the same run. It lands in a <strong>staging</strong> collection, and promotion moves it into the collection where it counts for looks, persistence and the export; staging that nobody promotes expires. This is the same pattern as the Lab's sandbox and promotion, applied to data.</p>
-<p>What is kept is decided by the catalog's licence, never per click: a <strong>reference</strong> (the URL and the metadata; reads go back to the provider), a <strong>crop</strong> around the source, or a <strong>mirror</strong>. Raw inputs stay where the team's own pipelines keep them, and a geoapps instance never reshares a provider's raw data.</p>
-<p>"Open in Lab" starts a pipeline lane from the product at the barrier its contract names: an EMIT L2B lane below the L2 barrier, so it skips retrieval; an EMIT L1B lane at L1, through retrieval; a provider's plume list at L4, where it can be compared with our own plumes at the result contract.</p>
-
-
-<h2 id="mockup">Mockup</h2>
+<div class="eyebrow">geoapps · design 08 · the mockup</div>
+<h1>The Explorer, as a working mockup</h1>
+<p class="lede">This is the mockup the Explorer design was decided on, without the review around it. Drag the two ends of the time window and every number recomputes; click the Permian cell on the globe to open its region, switch the region between its statistics and scenes views, and open pad 7 from the sources table to see its looks and results. The data are illustrative. The decisions are recorded in <a href="https://jejjohnson.github.io/geoapps/explorer" target="_top">the design document</a>, and <a href="08-explorer-review.html" target="_top">the review page</a> keeps the reasoning and the open questions as they stood when it was decided; where they differ, the design document wins.</p>
 <p class="small">Illustrative screens, not built; the land, the grids, the sources and their values are made up to show the layout (squares stand in for H3 hexagons), except the arithmetic, which follows the formulas above. Hover a badge to see what a number rests on. Drag the window or pick a preset and watch every tab recompute. On the globe, click the Permian cell to open its region. In the region, switch the map between Statistics and Scenes and step through the overpasses; switch the basin's monitoring on or off, or add Sentinel-2 to one source as a point; backfill a source (try the "last 12 months" preset first) or the whole area; tick sources and draft a tasking request; in Discover, add a candidate as a source and backfill it. Pad 7 opens its source tab, where you can filter, click a result, then try Ingest and Promote.</p>
 <div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="globe" role="tab" aria-selected="true">Globe</button><button type="button" class="tab-x" data-tab="region" role="tab" aria-selected="false">Region</button><button type="button" class="tab-x" data-tab="location" role="tab" aria-selected="false">Source</button></div>
 <div class="ex-window" id="win">
@@ -526,82 +370,6 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
   <div class="detail" id="detail"></div>
   <div class="tbar"><svg id="tbar" viewBox="0 0 640 70" role="img" aria-label="Time bar of looks and available scenes in the window"></svg></div>
 </div>
-
-<h2>What exists and what is needed</h2>
-<div class="tbl"><table>
-  <thead><tr><th>Piece</th><th>Today</th><th>Needed</th><th>Where</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Monitoring locations</td><td>watched places in the Watchlist</td><td>one table of areas and points (geometry, kind), added by hand or from Discover; which sources each contains, from Attribution's sources and their geometry</td><td>geoapps (db, api)</td></tr>
-    <tr><td class="k">Monitoring</td><td>none; scenes come in by scripts</td><td>a switch per location and sensor that ingests every new covering scene (a crop for a point); what each source gets from its areas and points; overdue per source; an overdue alert in the Watchlist</td><td>geoapps (db, steps, flows)</td></tr>
-    <tr><td class="k">Provenance badges</td><td>none</td><td>every number on the page marked held, catalog or estimate, with what it rests on; estimates replaced by facts on ingest, and the comparison kept</td><td>geoapps (api, web)</td></tr>
-    <tr><td class="k">Coverage statistics</td><td>none</td><td>a pipeline that turns catalog footprints and cloud cover into per-day, per-cell scenes and likely clear looks, merged with the looks we hold, so any window is a sum; revisit and longest gap from them; versioned and refreshed on a schedule</td><td>geoapps (steps), geocatalog sources</td></tr>
-    <tr><td class="k">Scenes view</td><td>COG previews of single items</td><td>the region's overpasses as footprints over the map, held or not, with their scene cloud and the look at each source under them; one date at a time or all at once</td><td>geoapps (api, web)</td></tr>
-    <tr><td class="k">Grid</td><td>none</td><td>H3 cells at two resolutions (3 on the globe, 7 in a region), coarse cells aggregated from their children; shared with any other L5 map</td><td>geoapps (core, steps)</td></tr>
-    <tr><td class="k">Time window</td><td>dates typed into the search</td><td>one window shared by every tab, with presets, kept in the address with the zoom, sensors and statistic</td><td>geoapps (web)</td></tr>
-    <tr><td class="k">Regions</td><td>none</td><td>a region as a named area (a basin, a campaign), often an area location itself, holding sources</td><td>geoapps (db, api)</td></tr>
-    <tr><td class="k">Discover</td><td>none</td><td>candidates from unexplained validated plumes, provider reports, an infrastructure inventory and coarse-sensor hotspots; a source inside a monitored area, a point location outside, or dismissed, dismissals kept</td><td>geoapps (core, db, api)</td></tr>
-    <tr><td class="k">Backfill</td><td>none</td><td>one job over a source (a crop) or an area (every scene), the window and products: record looks from held scenes, ingest the rest newest first, through staging; proposed when a point is added or an area drawn</td><td>geoapps (steps, db)</td></tr>
-    <tr><td class="k">Tasking</td><td>none</td><td>the priority per source, requests as rows (source, window, sensor, status), fulfilled by ingested scenes, hit rate per sensor and season</td><td>geoapps (core, db, steps)</td></tr>
-    <tr><td class="k">Overpass planner</td><td>none</td><td>predicted overpasses of the free sensors, tasking windows of the others</td><td>later</td></tr>
-    <tr><td class="k">Catalogs</td><td><code>pystac_client</code> in the route; geocatalog's STAC, CMR, earthaccess and Earth Engine sources unused</td><td>search through geocatalog's sources, one normalised row per product</td><td>geoapps (api)</td></tr>
-    <tr><td class="k">Contracts on results</td><td>none</td><td>each row matched to the reader that declares its contract</td><td>geotoolz #926, #928</td></tr>
-    <tr><td class="k">Holdings layer</td><td><code>monitor.observation</code> rows, plumes, runs</td><td>a holdings query by place and time: scenes, looks, plumes, model fields</td><td>geoapps (db, api)</td></tr>
-    <tr><td class="k">Preview</td><td>titiler on COG assets, stretch by hand</td><td>stretch from the contract; non-COG products on the preview worker</td><td>geoapps (web), Lab's preview worker (geoapps #86)</td></tr>
-    <tr><td class="k">Inspect</td><td>none</td><td>the Lab's inspector on one scene</td><td>geoapps #87</td></tr>
-    <tr><td class="k">Coincident scenes</td><td><code>geocatalog.matchup</code></td><td>matched pairs offered in results</td><td>geoapps (api)</td></tr>
-    <tr><td class="k">Ingest</td><td>a script with parameters in code</td><td>the product's ingest adapter as a registered job; staging, promote, expire; licence policy per catalog</td><td>geoapps (steps, db)</td></tr>
-    <tr><td class="k">Open in Lab</td><td>none</td><td>a lane started at the product's contract</td><td>geoapps #87</td></tr>
-  </tbody>
-</table></div>
-
-<h2>Phasing</h2>
-<ol class="phases">
-  <li><b>Locations and monitoring.</b> Areas and points, the switch per sensor, ingest of every new covering scene, what each source gets from them.</li>
-  <li><b>Globe and region, from metadata, over a window.</b> Per-day scenes and likely clear looks per fine H3 cell for EMIT and Sentinel-2, merged with the looks we hold, aggregated to the globe; the shared time window; provenance badges from the start.</li>
-  <li><b>Now.</b> Last clear look and overdue per source; the Watchlist's overdue alert.</li>
-  <li><b>Search through geocatalog, holdings beside it.</b> One search over the configured catalogs, our looks and plumes on the same map and time bar, duplicates marked.</li>
-  <li><b>Contracts and value.</b> Results carry their contract and whether they are likely a new clear look; filters by level, quantity, shape and sensor.</li>
-  <li><b>Ingest and backfill.</b> The product's adapter as a job, the licence policy, staging; looks recorded from held scenes; the archive ingested newest first.</li>
-  <li><b>Discover.</b> The candidates and their evidence, add or dismiss.</li>
-  <li><b>Tasking.</b> The priority, requests as rows, fulfilment by ingest, the hit rate.</li>
-  <li><b>Look and hand over.</b> Stretch from the contract, non-COG previews and Inspect on the preview worker, coincident pairs, Open in Lab.</li>
-  <li><b>The planner.</b> The window past today: predicted overpasses and tasking windows.</li>
-</ol>
-
-<h2>Decisions</h2>
-<p>Taken with the maintainer on 17 December 2026, one question at a time.</p>
-<div class="tbl"><table>
-  <thead><tr><th>#</th><th>Question</th><th>Decision</th></tr></thead>
-  <tbody>
-    <tr><td>1</td><td class="k">Areas and points</td><td>One locations table with a polygon geometry and an optional <code>source_id</code>. A point is a location linked to a source, a 5 km buffer around it that is also its crop, and it moves with the source. Overlapping locations combine their sensors (union); ingest skips scenes it already holds.</td></tr>
-    <tr><td>2</td><td class="k">Three tabs</td><td>One app, three tabs (Globe, Region, Source), one window and one set of filters. The globe can move out later if the planner and tasking grow, as it reads only the coverage product.</td></tr>
-    <tr><td>3</td><td class="k">What a region is</td><td>Any polygon: an area location (with its monitoring switches), a reference area from <code>ref</code> (basins, countries, concessions) or a drawn box. "Monitor this region" turns one of the last two into an area location.</td></tr>
-    <tr><td>4</td><td class="k">Likely clear</td><td>Scene cloud cover under 30 % to start, every estimate kept beside its fact; a threshold per sensor and region once there are enough pairs; the provider's cloud mask read at the source wherever it is a COG (Sentinel-2's scene classification), badged catalog. A probability per look later.</td></tr>
-    <tr><td>5</td><td class="k">Valid or useful looks</td><td>Valid by default; a "useful for ≥ Q kg/h" filter that recomputes everything with looks whose detection limit is at most Q (held for looks we hold, an estimate from the sensor's usual limit and the ERA5 wind otherwise). A probability-of-detection filter later, from geobench's detection curves.</td></tr>
-    <tr><td>6</td><td class="k">Statistics</td><td>Globe: clear revisit by default; longest gap, share nobody sees and detection limit as main chips. Region: days since the last valid look (a staleness map) by default; clear revisit, longest gap and detection limit as main chips; a summary line above the map. Expected useful looks with the filters.</td></tr>
-    <tr><td>7</td><td class="k">The window</td><td>A compare mode (a second window, maps of A, B or B − A, change columns in the tables), off by default and built after the single window. The local time of the overpass as a filter beside the sensors.</td></tr>
-    <tr><td>8</td><td class="k">Overdue</td><td>\(o = (t_1 - t_k) / \bar{\tau}_k\), shown as overdue from 2; the Watchlist alerts at 3 (about 5 % by chance). An optional target per location (a clear look every N days) alerts whenever it is broken. With the Q filter on, overdue counts useful looks.</td></tr>
-    <tr><td>9</td><td class="k">Discovery</td><td>First inputs: our unexplained validated plumes and Sentinel-2 hotspots, Carbon Mapper's and MARS's public plumes, OGIM. Discovery inputs are a registered extension point (MARS's internal lists come through its plug-in). A source inside a monitored area: any analyst; a point location outside: the monitoring group; dismiss: anyone, with a reason, kept and reversible.</td></tr>
-    <tr><td>10</td><td class="k">Backfill</td><td>Recording looks from held scenes starts on its own when a source is added. A source backfill is proposed (12 months, the products its monitoring uses, newest first) and runs with one click under a budget (100 scenes to start). An area backfill, or anything over the budget, needs the monitoring group, after the estimate (scenes, likely clear, processing time).</td></tr>
-    <tr><td>11</td><td class="k">Tasking</td><td>Requests as rows, an adapter per provider (an API, or an export to send) as a registered extension point, the horizon d per sensor, cost as a monthly budget per sensor, and \(\pi_k = w_k o_k \exp(-d_s / \bar{\tau}^{\mathrm{free}}_k)\) with a weight per source (1 by default, raised for large sources, or by the MARS plug-in for a verification after a notification).</td></tr>
-    <tr><td>12</td><td class="k">Grid</td><td>H3 resolution 3 on the globe and 7 in a region; a globe cell takes the median revisit, the worst gap and the share nobody sees of its children. Stored per day, cell and sensor, non-zero only. A source's looks come from its own geometry, never from the grid.</td></tr>
-    <tr><td>13</td><td class="k">Scope</td><td>Our holdings and the catalogs, side by side. Holdings are read only through <code>geoapps_db.repo</code>; writes stay with ingest, backfill, the Labeller and Attribution.</td></tr>
-    <tr><td>14</td><td class="k">Staging</td><td>Every ingest lands in staging and is promoted on its own when its checks pass (the reader read it with the expected contract, the footprint covers the location, no duplicate, the look recorded); failures wait for a person with the reason. Staged scenes count in nothing; staging expires after 14 days. Withdrawal for what checks miss.</td></tr>
-    <tr><td>15</td><td class="k">Licence policy</td><td>A licence record per catalog in the instance config, set by admins. Reference by default; crop for points and source backfills where the licence allows; mirror only by an explicit setting. A reference is checked against its checksum when read. Raw data is never reshared.</td></tr>
-    <tr><td>16</td><td class="k">Catalogs first</td><td>NASA CMR (EMIT), a STAC API (Sentinel-2), Copernicus CDS (ERA5), then Carbon Mapper's and MARS's public plumes (the latter through the existing <code>import_eye_on_methane</code> step), then OGIM into <code>ref</code>; EnMAP, Tanager and TROPOMI lists later.</td></tr>
-    <tr><td>17</td><td class="k">Who may do what</td><td>Three tiers by cost. Analysts: everything free or bounded. The monitoring group: monitoring, area or over-budget backfills, point locations from candidates. The tasking group: sending requests within budgets. Admins: licence policies and budgets. Both groups default to everyone, so a solo instance never asks.</td></tr>
-  </tbody>
-</table></div>
-
-<h2>Still open</h2>
-<ul>
-  <li>Which sensors the team can task today, and through what (an API, a portal, an email); the design does not depend on the answer.</li>
-  <li>The numbers to measure rather than choose: the backfill budget (from the pipelines' time per scene), the 30 % threshold per sensor and region (from the estimate/fact pairs), the tasking budgets.</li>
-  <li>Whether quantification needs its own minimum-wind filter, apart from the coverage filter.</li>
-  <li>From the Lab design and the data levels: the tolerances of a compatible change, where bridges live, sub-levels.</li>
-</ul>
-
-<footer><p>Built on: the Explorer as it is (<code>web/packages/shell/src/apps/explore/ExplorerPanel.tsx</code>, <code>packages/geoapps-api/src/geoapps_api/routers/explore.py</code>), the design plan's stage 6 and workstream H, the Lab design (<code>docs/design/07-workbench-and-lab.md</code>), geocatalog's sources and matchup. It becomes <code>docs/design/08-explorer.md</code>.</p></footer>
 </main>
 <script>
 {
@@ -1113,6 +881,6 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
   redraw();
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+
 </body>
 </html>
