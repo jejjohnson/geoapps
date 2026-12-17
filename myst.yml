@@ -39,6 +39,7 @@ project:
         - file: docs/design/06-plug-ins.md
         - file: docs/design/07-workbench-and-lab.md
         - file: docs/design/08-explorer.md
+        - file: docs/design/09-labeller.md
         - title: Walkthroughs
           file: docs/design/walkthroughs/README.md
           children:
