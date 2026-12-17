@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watchlist mockup</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>
+:root {
+  --paper: #F1F5F6; --panel: #E4ECEF; --ink: #0E1E28; --muted: #4E616C; --rule: #C6D3D9;
+  --sea: #0A6B68; --sea-soft: #D3E7E5; --oracle: #985710; --oracle-soft: #F3E4CF;
+  --code-bg: #E9EFF1; --unit: #5B4A9A; --unit-soft: #E6E2F3; --ex: #2F5E8C; --ex-soft: #DCE7F2;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --step: clamp(15.5px, 1.05vw + 12px, 17.5px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+    --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+    --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+  --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+  --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step); line-height: 1.62; overflow-x: clip;
+  padding-left: max(16px, 5vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 5vw, env(safe-area-inset-right, 0px)); }
+main { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 5rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw + 1rem, 2.9rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--sea); text-underline-offset: 2px; }
+.series { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); margin-bottom: 1.4rem; }
+.series a { text-decoration: none; }
+.series b { color: var(--ink); font-weight: 600; }
+.eyebrow { font-family: var(--display); font-size: 0.82rem; font-weight: 600; color: var(--sea); margin-bottom: 0.4rem; }
+.lede { font-size: 1.12rem; color: var(--muted); margin-top: 0.9rem; }
+.tag { font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; margin: 0.8rem 0 !important; }
+.tldr { border-top: 2px solid var(--ink); padding-top: 1rem; margin-top: 2rem; }
+.tldr ul { margin: 0.6rem 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.chart { display: grid; }
+.box { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.9rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 0.85rem 1rem; }
+.box .num { font-family: var(--display); font-weight: 700; font-size: 1.05rem; color: var(--sea); line-height: 1.3; }
+.box .name { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+.box .sub { color: var(--muted); font-size: 0.95rem; }
+.box.focus { background: var(--oracle-soft); border-color: var(--oracle); }
+.box.focus .num { color: var(--oracle); }
+.box .sig { grid-column: 1 / -1; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 0.6rem; row-gap: 0.25rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--rule); font-size: 0.88rem; }
+.box .sig .d { font-family: var(--display); font-weight: 600; font-size: 0.78rem; color: var(--muted); padding-top: 0.1rem; }
+.box .sig .d.gate { color: var(--oracle); }
+.box .sig .d.app { color: var(--ex); }
+.link { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 0.9rem; padding: 0.15rem 1rem; }
+.link span:first-child { justify-self: center; width: 1px; background: var(--rule); min-height: 1.6rem; }
+.link span:last-child { font-family: var(--display); font-size: 0.8rem; color: var(--muted); align-self: center; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; padding: 0 0.4rem; border-radius: 4px; background: var(--unit-soft); color: var(--unit); white-space: nowrap; }
+.tbl { overflow-x: auto; margin: 1rem 0 1.4rem; border-top: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--display); font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.ex { border: 1px solid var(--ex); border-radius: 6px; overflow: hidden; margin: 1rem 0 1.4rem; }
+.ex-h { background: var(--ex-soft); padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; border-bottom: 1px solid var(--ex); }
+.ex-h .tag { color: var(--ex); }
+.ex-h strong { font-family: var(--display); font-weight: 600; }
+.ex-b { padding: 0.7rem 1rem 0.3rem; font-size: 0.95rem; }
+.ex-b .tbl { margin: 0.4rem 0 0.6rem; border-top: 0; }
+.ex.mini { border-left: 3px solid var(--ex); border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0 6px 6px 0; background: var(--ex-soft); padding: 0.7rem 1rem; font-size: 0.96rem; }
+.ex.mini .tag { color: var(--ex); display: block; margin-bottom: 0.25rem; }
+.ex.mini p:last-child { margin-bottom: 0; }
+.def { background: var(--panel); border-radius: 6px; padding: 0.9rem 1rem; margin: 1rem 0 1.4rem; font-size: 0.97rem; }
+.def .tag { color: var(--sea); display: block; margin-bottom: 0.3rem; }
+.def h3 { margin: 0 0 0.6rem; }
+.def p:last-child { margin-bottom: 0; }
+.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.8rem; align-items: baseline; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); font-size: 0.92rem; }
+.where .wl { grid-column: 1 / -1; font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.layers { display: grid; gap: 0; margin: 1rem 0 1.4rem; }
+.layer { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 6px; padding: 0.7rem 1rem; background: var(--paper); }
+.layer .ln { font-family: var(--display); font-weight: 600; }
+.layer .lw { font-size: 0.9rem; color: var(--muted); }
+.layer .lr { font-size: 0.86rem; margin-top: 0.3rem; }
+.layer.db { border-color: var(--oracle); background: var(--oracle-soft); }
+.layer.side { border-style: dashed; }
+.down { font-family: var(--display); font-size: 0.78rem; color: var(--muted); padding: 0.25rem 1rem; display: flex; gap: 0.5rem; align-items: center; }
+.down::before { content: "↓"; color: var(--sea); font-weight: 700; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.rules > div { border: 1px solid var(--rule); border-top: 3px solid var(--sea); border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.94rem; }
+.rules b { font-family: var(--display); display: block; margin-bottom: 0.2rem; }
+.note { border-left: 3px solid var(--oracle); background: var(--oracle-soft); padding: 0.85rem 1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0 1.4rem; font-size: 0.97rem; }
+.note .tag { color: var(--oracle); display: block; margin-bottom: 0.3rem; }
+.note p:last-child { margin-bottom: 0; }
+pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 1rem 0 1.4rem; }
+pre .c { color: var(--sea); }
+.uc { border: 1px solid var(--unit); border-radius: 6px; margin: 1rem 0 1.4rem; overflow: hidden; }
+.uc-h { background: var(--unit-soft); padding: 0.55rem 1rem; border-bottom: 1px solid var(--unit); font-family: var(--display); font-weight: 600; font-size: 0.95rem; }
+.uc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 1rem; align-items: center; padding: 0.4rem 1rem; border-bottom: 1px dashed var(--rule); font-size: 0.93rem; }
+.uc-row:last-child { border-bottom: 0; }
+.uc-row > div { overflow-x: auto; }
+.uc-row .r { color: var(--muted); }
+.uc-row.ok .r { color: var(--sea); font-weight: 600; font-family: var(--display); }
+@media (max-width: 560px) { .uc-row { grid-template-columns: minmax(0, 1fr); } .box .sig { grid-template-columns: minmax(0, 1fr); } .box .sig .d { padding-top: 0.4rem; } }
+footer { margin-top: 3rem; font-size: 0.88rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; }
+.small { font-size: 0.86rem; color: var(--muted); }
+.phases { padding-left: 1.3rem; display: grid; gap: 0.45rem; }
+.phases b { font-family: var(--display); }
+.mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.mock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.mock-bar span { color: var(--muted); }
+.pill { background: var(--unit-soft); color: var(--unit) !important; border-radius: 999px; padding: 0 0.55rem; font-size: 0.75rem; }
+.btn { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.btn.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+#btn-prev { margin-left: auto; }
+.mock-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); }
+.bank { padding: 0.6rem; background: var(--paper); }
+.bank { border-right: 1px solid var(--rule); }
+.pv-meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.4rem; }
+.bank-h { font-weight: 700; margin-bottom: 0.4rem; }
+.bank-g { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0.6rem 0 0.25rem; }
+.chipb { border: 1px solid var(--rule); border-radius: 4px; padding: 0.15rem 0.4rem; margin-bottom: 0.25rem; background: var(--panel); font-size: 0.78rem; }
+.canvas { padding: 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; column-gap: 0.9rem; align-content: start;
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 14px 14px; }
+.cap { font-size: 0.72rem; color: var(--muted); text-align: center; border: 1px dashed var(--oracle); background: var(--oracle-soft); border-radius: 4px; padding: 0.2rem 0.4rem; }
+.cap.in { margin-bottom: 0.3rem; } .cap.out { margin-top: 0.3rem; }
+.nd { display: grid; }
+.blk { font: inherit; text-align: left; border: 1px solid var(--sea); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.35rem 0.6rem; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; font-weight: 600; }
+.blk small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.blk.has { background: var(--sea-soft); }
+.blk:not(.has) { font-weight: 500; border-color: var(--rule); }
+.blk span { flex: 0 0 auto; }
+.blk.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.blk.pv { border-color: var(--oracle); }
+.blk:focus-visible { outline: 2px solid var(--oracle); outline-offset: 2px; }
+.kids { margin: 0.3rem 0 0.1rem 0.8rem; padding-left: 0.6rem; border-left: 2px solid var(--sea); display: grid; }
+.arr { text-align: center; color: var(--sea); line-height: 1.1; font-size: 0.8rem; }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.8rem; align-items: start; }
+.cmp .tbl { margin: 0; font-family: var(--body); }
+.swipe { position: relative; }
+.swipe svg { width: 100%; height: auto; display: block; border-radius: 4px; }
+.sw-b { position: absolute; inset: 0 0 auto 0; }
+.sw-b svg { border-left: 2px solid var(--oracle); }
+.swipe input { width: 100%; margin-top: 0.4rem; accent-color: var(--oracle); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cell { grid-column: 1; display: grid; align-self: start; }
+.cell.b { grid-column: 1 / -1; }
+.cell.q { align-self: stretch; grid-template-rows: 1fr auto; }
+.cell.q::before { content: ""; width: 1px; justify-self: center; background: var(--sea); opacity: .5; min-height: 0.6rem; }
+.cell.side { grid-column: 2; grid-row: 8 !important; align-self: start; }
+.lvl { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.lvl .ln { flex: 1; border-top: 1.5px dashed var(--unit); }
+.lvl .lv { font-size: 0.72rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.55rem; white-space: nowrap; }
+.rr { font-style: normal; font-size: 0.68rem; color: var(--paper); background: var(--oracle); border-radius: 999px; padding: 0 0.4rem; }
+.prm { margin: 0.15rem 0 0.1rem 0.6rem; font-size: 0.76rem; }
+.prm summary { cursor: pointer; color: var(--muted); padding: 0.1rem 0; }
+.prm[open] summary { color: var(--ink); }
+.prm-rows { display: grid; gap: 0.25rem; padding: 0.35rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); margin-top: 0.15rem; }
+.pr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.pr code { font-size: 0.74rem; min-width: 5.5rem; }
+.pc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; flex: 1; }
+.pc select, .pc input { font: inherit; font-size: 0.76rem; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.3rem; max-width: 11rem; }
+.pc input[type=number] { width: 5.2rem; }
+.fx { color: var(--muted); }
+.pb { font-size: 0.66rem; border-radius: 999px; padding: 0 0.4rem; background: var(--panel); color: var(--muted); border: 1px solid var(--rule); }
+.pb.b-set { background: var(--oracle); color: var(--paper); border-color: var(--oracle); }
+.pb.b-exposed { color: var(--sea); border-color: var(--sea); }
+.pb.b-from-input { color: var(--ex); border-color: var(--ex); }
+.pb.b-fitted { color: var(--unit); border-color: var(--unit); }
+.br { font-style: normal; font-size: 0.68rem; color: var(--ex); border: 1px dashed var(--ex); border-radius: 999px; padding: 0 0.4rem; }
+.xl { font-style: normal; font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lane { display: grid; border: 1px dashed var(--ex); border-radius: 6px; padding: 0.4rem; background: color-mix(in srgb, var(--ex-soft) 60%, transparent); }
+.lane .cap { border-color: var(--ex); background: var(--ex-soft); }
+.join { font-size: 0.72rem; color: var(--oracle); text-align: center; padding: 0.15rem 0; }
+.side-arr { font-size: 0.75rem; color: var(--ex); text-align: left; padding-top: 0.25rem; }
+.side-arr::before { content: "← "; font-weight: 700; }
+@media (max-width: 720px) {
+  .canvas { display: flex; flex-direction: column; }
+  .cell, .cell.side { align-self: stretch; }
+  .side-arr::before { content: "↓ "; }
+  .mock-body { grid-template-columns: minmax(0, 1fr); }
+  .bank { border-right: 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .bank .bank-h, .bank .bank-g { width: 100%; margin: 0.2rem 0 0; }
+  .bank .chipb { margin: 0; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.insp { border-top: 1px solid var(--rule); background: var(--paper); }
+.insp-h { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; padding: 0.55rem 0.8rem; border-bottom: 1px dashed var(--rule); }
+.edges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.btn.on, .tab.on { background: var(--oracle-soft); border-color: var(--oracle); color: var(--ink); }
+.insp-b { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.8rem; padding: 0.8rem; align-items: start; }
+.viewer { display: grid; gap: 0.4rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tab { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
+.view svg { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-family: var(--display); }
+.view .tbl { margin: 0; font-family: var(--body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.cc { border: 1px solid var(--rule); border-top: 3px solid var(--oracle); border-radius: 6px; padding: 0.6rem 0.8rem; background: var(--paper); font-family: var(--display); font-size: 0.85rem; }
+.cc-h { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; margin-bottom: 0.4rem; }
+.cc-rows { display: grid; gap: 0.35rem; }
+.cc-rows .fr { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; align-items: baseline; }
+.cc-rows .fr small { flex-basis: 100%; }
+.cc-rows > div { line-height: 1.35; }
+.cc-rows small { display: block; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+.cc-rows .chip { white-space: normal; }
+td.i1 { padding-left: 1.1rem; font-weight: 500; }
+td.i2 { padding-left: 2.2rem; font-weight: 400; }
+@media (max-width: 720px) { .insp-b { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+.ex-mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.ex-body { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+.ex-side { background: var(--paper); border-right: 1px solid var(--rule); padding: 0.7rem; display: grid; gap: 0.6rem; align-content: start; }
+.ex-map { position: relative; min-height: 22rem; }
+.ex-map svg { width: 100%; height: 100%; display: block; }
+.ex-search { display: grid; gap: 0.35rem; }
+.ex-search .inp { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.25rem 0.45rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.chip-t { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.55rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.chip-t.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.grp { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.2rem; }
+.res { border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--panel); cursor: pointer; display: grid; gap: 0.15rem; }
+.res.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.res .t { font-weight: 600; }
+.res .m { color: var(--muted); font-size: 0.74rem; }
+.res .pills { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.lv { font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lv.warn { color: var(--oracle); background: var(--oracle-soft); }
+.lv.good { color: var(--sea); background: var(--sea-soft); }
+.detail { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.7rem 0.8rem; display: grid; gap: 0.45rem; }
+.detail .row2 { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.kv { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.15rem 0.6rem; font-size: 0.8rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.bt { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.bt.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt[disabled] { opacity: 0.5; cursor: not-allowed; }
+.tbar { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.5rem 0.8rem; }
+.tbar svg { width: 100%; height: auto; display: block; }
+.ex-tabs { display: flex; gap: 0.3rem; margin-top: 0.6rem; }
+.tab-x { font: inherit; font-family: var(--display); font-size: 0.82rem; border: 1px solid var(--rule); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 0.25rem 0.9rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.tab-x.on { background: var(--paper); color: var(--ink); font-weight: 600; }
+.ex-tabs + .ex-mock { margin-top: 0; border-top-left-radius: 0; }
+.joblog { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.crumbs { color: var(--ink); }
+.crumb { font: inherit; border: 0; background: none; padding: 0; color: var(--sea); text-decoration: underline; cursor: pointer; }
+.srank { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.srank th, .srank td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--rule); }
+.srank td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.srank tr[data-src] { cursor: pointer; }
+.srank tr.sel td { background: var(--oracle-soft); }
+.srank-wrap { overflow-x: auto; }
+#w-map circle, #w-map text, #w-map line, #g-map circle, #g-map text, #g-map line { pointer-events: none; }
+@media (max-width: 720px) {
+  .ex-body { grid-template-columns: minmax(0, 1fr); }
+  .ex-side { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ex-map { min-height: 15rem; }
+  .kv { grid-template-columns: 7rem minmax(0, 1fr); }
+}
+.ex-map { position: relative; }
+.map-mode { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; flex-wrap: wrap; gap: 2px; z-index: 1; }
+.map-mode button { font: inherit; font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.5rem; background: var(--paper); color: var(--muted); cursor: pointer; }
+.map-mode button.on { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.passlist .res { padding: 0.3rem 0.45rem; }
+.pv { display: inline-block; font-size: 0.64rem; line-height: 1.4; border-radius: 3px; padding: 0 0.3rem; margin-left: 0.25rem; vertical-align: 1px; cursor: help; font-weight: 600; letter-spacing: 0.02em; }
+.pv.held { color: var(--paper); background: var(--sea); }
+.pv.est { color: var(--oracle); border: 1px dashed var(--oracle); }
+.bt.sm { font-size: 0.72rem; padding: 0.05rem 0.45rem; }
+.bt.ok { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt.no { background: var(--oracle); border-color: var(--oracle); color: var(--paper); }
+.bars { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3rem; gap: 0.15rem 0.5rem; align-items: center; font-size: 0.76rem; }
+.bars .bar { height: 0.5rem; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.bars .bar span { display: block; height: 100%; background: var(--sea); }
+.checks { display: grid; gap: 0.2rem; font-size: 0.78rem; }
+.checks .ck { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0.3rem; }
+.ck .ic { font-weight: 700; }
+.ck .ic.ok { color: var(--sea); } .ck .ic.warn { color: var(--oracle); }
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.4rem; }
+.qrow .pi { font-family: var(--mono); font-size: 0.74rem; }
+.kbd { font-family: var(--mono); font-size: 0.66rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 3px; padding: 0 0.25rem; margin-left: 0.3rem; color: var(--muted); }
+.bt.ok .kbd, .bt.no .kbd { color: var(--paper); border-color: var(--paper); opacity: 0.85; }
+.slider { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3rem; gap: 0.5rem; align-items: center; font-size: 0.78rem; }
+.slider input { width: 100%; accent-color: var(--oracle); }
+.ex-map svg [data-rc] { cursor: pointer; }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; }
+@media (max-width: 720px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.lz-body { grid-template-columns: 12.5rem minmax(0, 1fr); }
+.inbox { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--oracle-soft); border-bottom: 1px solid var(--rule); }
+.inbox .grp { margin: 0 0.2rem 0 0; }
+.inb { font: inherit; font-size: 0.78rem; border: 1px solid var(--oracle); border-radius: 999px; background: var(--paper); color: var(--ink); padding: 0.1rem 0.6rem; cursor: pointer; }
+.inb .ic { color: var(--oracle); font-weight: 700; margin-right: 0.3rem; }
+.qlist { display: grid; gap: 0.25rem; }
+.qi { font: inherit; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; border: 1px solid var(--rule); border-radius: 6px; padding: 0.3rem 0.45rem; background: var(--panel); color: var(--ink); cursor: pointer; }
+.qi .t { font-weight: 600; font-size: 0.8rem; }
+.qi .pi { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.qi .m { grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; }
+.qi .lv { grid-column: 1 / -1; justify-self: start; }
+.qi.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.qi.done { opacity: 0.65; }
+.map-tools { position: absolute; top: 6px; left: 6px; display: flex; gap: 0.35rem; align-items: center; z-index: 2; }
+.map-tools .bt { background: var(--paper); }
+.mt-base { font-size: 0.7rem; color: var(--ink); background: var(--paper); border-radius: 4px; padding: 0 0.35rem; opacity: 0.9; }
+.lpop { position: absolute; top: 34px; left: 6px; z-index: 3; width: min(17rem, calc(100% - 12px)); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 0.5rem 0.6rem; display: grid; gap: 0.3rem; }
+.opts { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.opt { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 5px; padding: 0.08rem 0.45rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.opt.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.opt.chk::before { content: "☐ "; } .opt.chk.on::before { content: "☑ "; }
+.opr { display: grid; gap: 0.15rem; font-size: 0.74rem; color: var(--muted); }
+.opr input { width: 100%; accent-color: var(--sea); }
+.ex-map-full { min-height: 0; }
+.facts { font-size: 0.8rem; }
+.facts .sep { color: var(--muted); margin: 0 0.4rem; }
+.verdicts .bt { padding: 0.3rem 0.8rem; font-size: 0.82rem; }
+.fold { border-top: 1px dashed var(--rule); padding-top: 0.3rem; }
+.fold summary { cursor: pointer; font-size: 0.78rem; color: var(--muted); }
+.fold[open] summary { margin-bottom: 0.3rem; }
+.ex-map svg .hit { cursor: pointer; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; margin-left: auto; }
+.seg button { font: inherit; font-size: 0.76rem; border: 0; background: var(--panel); color: var(--muted); padding: 0.1rem 0.6rem; cursor: pointer; }
+.seg button.on { background: var(--sea); color: var(--paper); }
+.stats { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+.pc { font: inherit; text-align: left; display: grid; gap: 0.2rem; border: 0; background: none; padding: 0; color: var(--ink); }
+.pc[data-goq] { cursor: pointer; }
+.thumb { width: 100%; height: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+.ts { width: 100%; height: auto; display: block; }
+.ts .hit { cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.legend i { display: inline-block; vertical-align: -1px; margin-right: 0.3rem; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--sea); }
+.dot.sea { background: var(--sea); } .dot.hollow { border-color: var(--oracle); background: var(--paper); }
+.tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--muted); }
+.band { width: 7px; height: 11px; background: var(--rule); }
+@media (max-width: 720px) { .lz-body { grid-template-columns: minmax(0, 1fr); } .qlist { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); } }
+.sfind { position: relative; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.sfind input { width: 100%; box-sizing: border-box; font: inherit; font-family: var(--mono); font-size: 0.76rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.3rem 0.5rem; background: var(--panel); color: var(--ink); }
+.sdrop { position: absolute; left: 0.7rem; right: 0.7rem; top: calc(100% - 0.2rem); z-index: 4; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 0.4rem; display: grid; gap: 0.2rem; }
+.sdrop[hidden] { display: none; }
+.sopt { font: inherit; text-align: left; display: grid; border: 0; border-radius: 5px; background: none; color: var(--ink); padding: 0.25rem 0.4rem; cursor: pointer; }
+.sopt:hover, .sopt:focus { background: var(--sea-soft); }
+.sopt .nm { font-family: var(--mono); font-size: 0.74rem; overflow-wrap: anywhere; }
+.sopt .m { font-size: 0.72rem; color: var(--muted); }
+.ex-map.drawing svg { cursor: crosshair; touch-action: none; }
+.kept { background: var(--sea-soft); border-radius: 6px; padding: 0.3rem 0.5rem; }
+.vseg { display: flex; flex-wrap: wrap; gap: 2px; padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.vseg button { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.6rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.vseg button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mapbox { position: relative; }
+.ex-map .mapbox svg { height: auto; }
+.vbox { padding: 0.4rem; display: grid; gap: 0.3rem; }
+.vbox svg.alt { width: 100%; height: auto; display: block; }
+.vet { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.vet th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 0.4rem 0.3rem 0.15rem; font-weight: 400; }
+.vet td { padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--rule); }
+.vet td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vet .ic { font-weight: 700; } .vet .ic.ok { color: var(--sea); } .vet .ic.warn { color: var(--oracle); }
+#lz-queue.redrawing .lz-body, .redraw-body { grid-template-columns: minmax(0, 1fr) 15rem; }
+#lz-queue.redrawing .ex-side { display: none; }
+.live { background: var(--paper); border-left: 1px solid var(--rule); padding: 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
+.live[hidden] { display: none; }
+.lv-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.5rem; margin: 0; font-size: 0.78rem; }
+.lv-kv dt { color: var(--muted); } .lv-kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.lv-kv small { display: block; color: var(--muted); font-size: 0.68rem; }
+.okv { color: var(--sea); font-weight: 600; } .warnv { color: var(--oracle); font-weight: 600; }
+svg.mini { width: 100%; height: auto; display: block; background: var(--panel); border-radius: 4px; }
+@media (max-width: 720px) { #lz-queue.redrawing .lz-body, .redraw-body { grid-template-columns: minmax(0, 1fr); } .live { border-left: 0; border-top: 1px solid var(--rule); } }
+.ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; font-size: 0.72rem; padding: 0.2rem 0; }
+#c-body > .ladder { padding: 0.45rem 0.7rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.ladder .st { border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.5rem; color: var(--muted); background: var(--panel); }
+.ladder .st.done { color: var(--sea); border-color: var(--sea); }
+.ladder .st.now { color: var(--paper); background: var(--sea); border-color: var(--sea); font-weight: 600; }
+.ladder .st.rej { color: var(--paper); background: var(--oracle); border-color: var(--oracle); font-weight: 600; }
+.ladder .st.off { opacity: 0.4; }
+.ladder .ar { color: var(--muted); }
+.cmptbl { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.cmptbl th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0.2rem; }
+.cmptbl td { padding: 0.08rem 0.2rem; border-bottom: 1px solid var(--rule); }
+.cmptbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmptbl th { white-space: nowrap; }
+.cmptbl td.dl { color: var(--muted); }
+.redraw-body { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+@media (max-width: 720px) { .redraw-body { grid-template-columns: minmax(0, 1fr); } }
+.key { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; font-size: 0.72rem; color: var(--ink); padding: 0.1rem 0.1rem 0.2rem; }
+.key i, .cmptbl th i { display: inline-block; vertical-align: middle; margin-right: 0.3rem; }
+.k-line { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.k-dash { width: 16px; height: 0; border-top: 2.5px dashed var(--c); }
+.k-dot { width: 16px; height: 0; border-top: 2.5px dotted var(--c); }
+.k-bar { width: 10px; height: 10px; background: var(--c); opacity: 0.8; }
+.k-pt { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.pf { display: inline-block; width: 0.8rem; text-align: center; font-weight: 700; color: var(--muted); }
+.pf.no { color: var(--oracle); }
+.sti { flex: none; vertical-align: -3px; margin-right: 0.2rem; }
+.ladder .st { display: inline-flex; align-items: center; }
+.ladder .st.now .sti circle[fill="var(--paper)"] { fill: var(--paper); }
+.st-key { padding-top: 0.3rem; }
+.st-key .st { color: var(--ink); background: var(--paper); border-color: var(--rule); }
+.stp { display: inline-block; justify-self: start; font-size: 0.7rem; line-height: 1.5; border: 1px solid var(--rule); border-radius: 0.7rem; padding: 0.05rem 0.45rem 0.05rem 0.25rem; background: var(--paper); color: var(--ink); }
+.stp .x, .legend .x { color: var(--oracle); margin: 0 0.25rem 0 0.15rem; }
+.pc.nc { opacity: 0.55; }
+.pc .lnk { color: var(--sea); text-decoration: underline; }
+.lim { width: 14px; height: 9px; background: var(--unit); opacity: 0.25; border-top: 1px solid var(--unit); }
+.legend .sti { margin-right: 0.3rem; }
+.cat-body { grid-template-columns: 15rem minmax(0, 1fr); }
+.cat-main { padding: 0.6rem; display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.cf { display: grid; gap: 0.3rem; }
+.cf summary { font-weight: 600; cursor: pointer; margin-bottom: 0.3rem; }
+.cf[open] { display: grid; gap: 0.3rem; }
+.cfl { display: grid; gap: 0.15rem; font-size: 0.76rem; color: var(--muted); }
+.cfl.ck2 { display: flex; gap: 0.35rem; align-items: center; }
+.cfl input[type=range] { width: 100%; accent-color: var(--sea); }
+.cf .inp, .cres-h .inp { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.4rem; }
+.inp.num { width: 5rem; }
+.cres-h { gap: 0.5rem; }
+.chips.act { align-items: center; }
+.ctab { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.ctab th, .ctab td { padding: 0.25rem 0.28rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ctab td:nth-child(-n+3), .ctab th, .ctab td:nth-child(7) { white-space: nowrap; }
+.ctab th { font-weight: 600; color: var(--muted); }
+.ctab td.n, .ctab th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.ctab tbody tr { cursor: pointer; }
+.ctab .sub { display: block; font-size: 0.68rem; color: var(--muted); }
+.ctab tbody tr:hover td { background: var(--sea-soft); }
+.ctab tr.sel td { background: var(--oracle-soft); }
+.ctab tr.blw td.n:first-of-type { color: var(--muted); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding-top: 0.3rem; }
+.pg { font: inherit; font-size: 0.76rem; min-width: 1.7rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--panel); color: var(--ink); padding: 0.1rem 0.3rem; cursor: pointer; }
+.pg.on { background: var(--sea); border-color: var(--sea); color: var(--paper); font-weight: 600; }
+.pc.psel { outline: 2px solid var(--oracle); outline-offset: 2px; border-radius: 4px; }
+svg.cmap .hit { cursor: pointer; }
+@media (max-width: 720px) { .cat-body { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+svg.ico { width: 14px !important; height: 14px !important; display: inline-block !important; vertical-align: -2px; }
+.nbadge { display: inline-block; min-width: 1.2rem; border-radius: 999px; background: var(--oracle); color: var(--paper); font-size: 0.68rem; padding: 0 0.35rem; margin-left: 0.25rem; text-align: center; }
+.nbadge:empty { display: none; }
+.coming { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.coming .grp { margin: 0 0.2rem 0 0; }
+.cu { font: inherit; font-size: 0.76rem; border: 1px dashed var(--muted); border-radius: 999px; background: var(--panel); color: var(--ink); padding: 0.1rem 0.6rem; cursor: pointer; text-align: left; }
+.cu b { font-weight: 600; }
+.wl-body { display: grid; grid-template-columns: 20rem minmax(0, 1fr); }
+.alist { display: grid; gap: 0.3rem; }
+.arow { font: inherit; text-align: left; border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--panel); color: var(--ink); cursor: pointer; display: grid; gap: 0.15rem; }
+.arow.sel { outline: 2px solid var(--sea); outline-offset: 1px; }
+.arow.unseen { border-left: 4px solid var(--oracle); }
+.arow .t { font-weight: 600; display: flex; gap: 0.4rem; align-items: baseline; flex-wrap: wrap; }
+.arow .m { color: var(--muted); font-size: 0.74rem; }
+.arow .when { margin-left: auto; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+.rb { display: inline-block; font-size: 0.68rem; border-radius: 4px; padding: 0 0.35rem; color: #fff; line-height: 1.5; white-space: nowrap; }
+.st-chip { display: inline-block; font-size: 0.7rem; border-radius: 999px; padding: 0 0.5rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); white-space: nowrap; }
+.st-chip.hot { border-color: var(--oracle); background: var(--oracle-soft); }
+.st-chip.new { border-color: var(--ex); background: var(--ex-soft); }
+.st-chip.soon { border-style: dashed; border-color: var(--muted); }
+.st-chip.done { color: var(--muted); }
+.adetail { padding: 0.8rem 0.9rem; display: grid; gap: 0.65rem; align-content: start; background: var(--paper); }
+.adetail h3 { font-size: 1.05rem; }
+.why { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.why li { border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.55rem; background: var(--panel); font-size: 0.8rem; display: grid; gap: 0.15rem; }
+.why .wn { color: var(--muted); font-size: 0.74rem; }
+.ev { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; }
+.evc { border: 1px solid var(--rule); border-radius: 6px; padding: 0.45rem 0.55rem; background: var(--panel); font-size: 0.78rem; display: grid; gap: 0.25rem; align-content: start; }
+.evc .h { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.evc svg { width: 100%; height: auto; display: block; }
+.acts { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.acts select { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.15rem 0.3rem; }
+.crow { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; flex-basis: 100%; }
+.cu.up { border-color: var(--ex); border-style: solid; background: var(--ex-soft); }
+.ready b.yes { color: var(--sea); } .ready b.no { color: var(--oracle); }
+.plug[disabled] { opacity: 0.55; cursor: not-allowed; }
+.plug { font: inherit; font-size: 0.78rem; border: 1px dashed var(--unit); color: var(--unit); background: var(--unit-soft); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.note { border-left: 3px solid var(--sea); background: var(--sea-soft); padding: 0.35rem 0.55rem; border-radius: 4px; font-size: 0.8rem; }
+.note.warn { border-left-color: var(--oracle); background: var(--oracle-soft); }
+.hist { font-size: 0.75rem; color: var(--muted); display: grid; gap: 0.1rem; margin: 0; padding-left: 1rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.lnk2 { font: inherit; font-size: 0.76rem; border: 0; background: none; color: var(--sea); text-decoration: underline; cursor: pointer; padding: 0; }
+.toast { font-size: 0.78rem; color: var(--muted); min-height: 1.1rem; }
+.sites { display: grid; }
+.srow { display: grid; grid-template-columns: minmax(7rem, 1.2fr) 7.6rem minmax(5.5rem, 1fr) 5.6rem minmax(6.5rem, 1fr) 6rem; gap: 0.5rem; align-items: center; padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); font-size: 0.8rem; }
+.srow.h { background: var(--panel); color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.srow.cl { cursor: pointer; }
+.srow.cl:hover { background: var(--panel); }
+.srow svg { width: 100%; height: auto; display: block; }
+.srow .nm { font-weight: 600; }
+.srow .sub2 { color: var(--muted); font-size: 0.72rem; }
+.srow .lab { display: none; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.sgrp { padding: 0.35rem 0.8rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--panel); border-bottom: 1px solid var(--rule); }
+.plot svg { width: 100%; height: auto; display: block; }
+.cols2w { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.7rem; }
+.ctr { display: flex; gap: 0.25rem; align-items: center; }
+.ctr i { width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1.5px solid var(--unit); display: inline-block; }
+.ctr i.f { background: var(--unit); }
+.wcards { display: grid; gap: 0.5rem; padding: 0.7rem 0.8rem; background: var(--paper); }
+.wcard { border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); padding: 0.5rem 0.65rem; display: grid; gap: 0.25rem; font-size: 0.8rem; }
+.wcard.paused { opacity: 0.6; }
+.wcard .t { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+.wcard .m { color: var(--muted); }
+.ed { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--paper); }
+.ed > div { padding: 0.7rem 0.8rem; display: grid; gap: 0.6rem; align-content: start; }
+.ed > div + div { border-left: 1px solid var(--rule); background: var(--panel); }
+.fld { display: grid; gap: 0.25rem; }
+.fld > label, .fld > .lb { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.fld input[type=text], .fld select { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.4rem; }
+.fld .seg { margin-left: 0; flex-wrap: wrap; }
+.rrow { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) auto; gap: 0.1rem 0.4rem; align-items: center; font-size: 0.8rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--rule); }
+.rrow small { grid-column: 2 / 4; color: var(--muted); font-size: 0.72rem; }
+.rrow input[type=number] { font: inherit; font-size: 0.78rem; width: 5rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.1rem 0.3rem; }
+.rrow.off { color: var(--muted); }
+.rp-list { margin: 0; padding-left: 1rem; font-size: 0.76rem; display: grid; gap: 0.1rem; }
+@media (max-width: 720px) {
+  .wl-body, .ed, .cols2w { grid-template-columns: minmax(0, 1fr); }
+  .ed > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  .srow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .srow.h { display: none; }
+  .srow .lab { display: block; }
+  .srow .st-chip { white-space: normal; }
+  .alist { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+<main>
+<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="alerts" role="tab" aria-selected="true">Alerts <span class="nbadge" id="t-new"></span></button><button type="button" class="tab-x" data-tab="sites" role="tab" aria-selected="false">Sites</button><button type="button" class="tab-x" data-tab="watches" role="tab" aria-selected="false">Watches</button></div>
+<div class="ex-mock" id="wz-alerts">
+  <div class="mock-bar"><b>Watchlist · Alerts</b><span id="a-count"></span><span class="pill">now: 29 Nov 08:10 UTC</span></div>
+  <div class="coming" id="a-coming"></div>
+  <div class="ex-body wl-body">
+    <aside class="ex-side"><div id="a-filt"></div><div id="a-list" class="alist"></div></aside>
+    <div class="adetail" id="a-detail"></div>
+  </div>
+</div>
+<div class="ex-mock" id="wz-sites" hidden>
+  <div class="mock-bar"><b>Watchlist · Sites</b><span>every source under your watches, what needs attention first</span><span class="seg" id="s-from"><button type="button" data-from="2" class="on">from labelled</button><button type="button" data-from="3">from confirmed</button></span></div>
+  <div id="s-body"></div>
+</div>
+<div class="ex-mock" id="wz-source" hidden>
+  <div class="mock-bar"><b>Watchlist · Source</b><span id="src-crumbs" class="crumbs"></span><span class="seg" id="src-from"><button type="button" data-from="2" class="on">from labelled</button><button type="button" data-from="3">from confirmed</button></span></div>
+  <div id="src-body" class="detail"></div>
+</div>
+<div class="ex-mock" id="wz-watches" hidden>
+  <div class="mock-bar"><b>Watchlist · Watches</b><span>yours and your team's</span><button type="button" class="bt pri sm" id="w-new" style="margin-left:auto">New watch</button></div>
+  <div id="w-body"></div>
+</div>
+<div class="ex-mock" id="wz-edit" hidden>
+  <div class="mock-bar"><b>Watchlist · Watch</b><span id="e-crumbs" class="crumbs"></span></div>
+  <div id="e-body"></div>
+</div>
+</main>
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = s => document.querySelector(s);
+  const NOW = 75;                       // 29 Nov 2026; day 0 is 15 Sep, when the Permian Basin was first monitored
+  const D0 = Date.UTC(2026, 8, 15);
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const day = d => { const t = new Date(D0 + d * 864e5); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+  const C = { cand: "#8a5cd0", yours: "#0b8a9a", draft: "#c08a1e" };
+  const RANK = { candidate: 0, draft: 1, labelled: 2, confirmed: 3, public: 4 };
+  const RULE = {
+    plume: { n: "New plume", c: "#0b8a9a" }, source: { n: "New source", c: "#2F5E8C" }, persist: { n: "Persistent", c: "#985710" },
+    ended: { n: "Ended", c: "#5B4A9A" }, back: { n: "Back on", c: "#b3403a" }, overdue: { n: "Overdue", c: "#5f6e77" },
+  };
+  const RORDER = ["plume", "source", "persist", "ended", "back", "overdue"];
+  const rb = r => `<span class="rb" style="background:${RULE[r].c}">${RULE[r].n}</span>`;
+  const f2 = x => x.toFixed(2);
+
+  // ---- the sources and their looks: a plume, a plume below its limit, a clear look, a rejected candidate (a clear look), no valid look ----
+  const L = (d, k, o = {}) => ({ d, k, ...o });
+  const SRC = [
+    { id: "pad7", n: "pad 7", a: "D", type: "well pad", attr: { fac: "pad 7", d: 15 }, tau: 8, sensors: "EMIT, Sentinel-2", xy: [0.32, 0.38], looks: [
+      L(6, "plume", { q: 380, s: 140, st: "public" }), L(12, "clear"), L(15, "cloudy"), L(19, "plume", { q: 520, s: 180, st: "confirmed" }), L(27, "rejected"), L(31, "cloudy"),
+      L(35, "clear"), L(41, "cloudy"), L(47, "plume", { q: 300, s: 120, st: "confirmed" }), L(52, "cloudy"), L(55, "below", { q: 90, s: 70, st: "labelled" }), L(60, "clear"),
+      L(65, "plume", { q: 450, s: 160, st: "labelled", id: 3911 }), L(69, "cloudy"), L(74, "plume", { q: 410, s: 150, st: "labelled", id: 4102, by: "JM", sensor: "EMIT" })] },
+    { id: "tb9", n: "tank battery 9", a: "D", type: "tank battery", attr: { fac: "tank battery 9", d: 12 }, tau: 9, sensors: "Tanager, EMIT", xy: [0.27, 0.66], looks: [
+      L(3, "clear"), L(10, "plume", { q: 150, s: 50, st: "confirmed" }), L(17, "cloudy"), L(22, "clear"), L(29, "plume", { q: 110, s: 40, st: "labelled" }), L(36, "clear"),
+      L(44, "cloudy"), L(50, "plume", { q: 130, s: 45, st: "labelled" }), L(64, "cloudy"), L(72, "plume", { q: 120, s: 40, st: "labelled", id: 4088, by: "JM", sensor: "Tanager" })] },
+    { id: "gp6", n: "gas plant 6", a: "D", type: "gas plant", attr: { fac: "gas plant 6", d: 6 }, tau: 7, sensors: "EMIT, Sentinel-2", repair: 52, xy: [0.13, 0.8], looks: [
+      L(1, "clear"), L(4, "plume", { q: 600, s: 220, st: "confirmed" }), L(11, "clear"), L(18, "plume", { q: 750, s: 260, st: "confirmed" }), L(25, "plume", { q: 520, s: 190, st: "public" }),
+      L(33, "clear"), L(40, "plume", { q: 480, s: 170, st: "confirmed", id: 4011, by: "AR, JM", sensor: "EMIT" }), L(47, "clear"), L(56, "clear"), L(61, "cloudy"), L(65, "clear"), L(70, "clear"), L(74, "cloudy")] },
+    { id: "cs4", n: "compressor station 4", a: "M", type: "compressor station", attr: { fac: "compressor station 4", d: 3 }, tau: 7, sensors: "EMIT, Sentinel-2", xy: [0.66, 0.52], looks: [
+      L(2, "plume", { q: 300, s: 110, st: "confirmed" }), L(9, "clear"), L(16, "plume", { q: 280, s: 100, st: "confirmed" }), L(30, "clear"), L(48, "plume", { q: 260, s: 95, st: "labelled" }),
+      L(53, "clear"), L(55, "cloudy"), L(58, "clear"), L(63, "clear"), L(70, "clear"), L(74, "cloudy")] },
+    { id: "cs12", n: "compressor station 12", a: "M", type: "compressor station", attr: { fac: "compressor station 12", d: 0 }, tau: 18, sensors: "EMIT", xy: [0.75, 0.78], looks: [
+      L(5, "clear"), L(23, "clear"), L(33, "cloudy"), L(41, "cloudy"), L(49, "cloudy"), L(58, "cloudy"), L(66, "cloudy")] },
+    { id: "p9", n: "pad 9", a: "D", type: "well pad", attr: { fac: "pad 9", d: 0 }, tau: 12, sensors: "EMIT", xy: [0.43, 0.56], looks: [
+      L(8, "clear"), L(20, "clear"), L(38, "clear"), L(55, "clear"), L(68, "plume", { q: 240, s: 90, st: "labelled", id: 3920, review: true }), L(74, "clear")] },
+    { id: "p14", n: "pad 14", a: "D", type: "well pad", attr: { fac: "pad 14", d: 0 }, tau: 18, sensors: "EMIT, Sentinel-2", xy: [0.16, 0.28], looks: [
+      L(2, "clear"), L(14, "cloudy"), L(24, "cloudy"), L(34, "cloudy"), L(44, "cloudy"), L(52, "cloudy"), L(59, "clear"), L(66, "clear"), L(74, "clear")] },
+    { id: "gp2", n: "gas plant 2", a: "M", type: "gas plant", attr: { fac: "gas plant 2", d: 0 }, tau: 11, sensors: "EMIT", xy: [0.82, 0.62], looks: [
+      L(6, "clear"), L(14, "clear"), L(27, "clear"), L(39, "clear"), L(51, "clear"), L(62, "clear"), L(70, "plume", { q: 180, s: 90, st: "candidate", id: 4040 })] },
+    { id: "p12", n: "pad 12", a: "M", type: "well pad", attr: { fac: "pad 12", d: 29 }, tau: 14, sensors: "EMIT", xy: [0.7, 0.3], looks: [
+      L(7, "clear"), L(21, "clear"), L(28, "plume", { q: 200, s: 80, st: "confirmed" }), L(35, "clear"), L(49, "clear"), L(63, "clear")] },
+    { id: "p18", n: "pad 18", a: "D", type: "well pad", attr: { fac: "pad 18", d: 33 }, tau: 10, sensors: "EMIT", xy: [0.38, 0.2], looks: [
+      L(31, "plume", { q: 300, s: 110, st: "confirmed", found: true, attributed: 33 }), L(40, "clear"), L(52, "clear"), L(60, "cloudy"), L(68, "clear")] },
+    { id: "tb2", n: "tank battery 2", a: "M", type: "tank battery", attr: { fac: "tank battery 2", d: 59 }, tau: 12, sensors: "EMIT", xy: [0.6, 0.15], looks: [
+      L(57, "plume", { q: 520, s: 200, st: "labelled", found: true, attributed: 59 }), L(66, "clear"), L(73, "clear")] },
+  ];
+  const S = Object.fromEntries(SRC.map(s => [s.id, s]));
+  const AREA = { D: "Delaware sub-basin", M: "Midland sub-basin" };
+  const isPl = l => l.k === "plume" || l.k === "below";
+  const slug = s => s.n.replace(/ /g, "-");
+  const EXT = { Labeller: ["label", "its plumes and labels"], Attribution: ["attribute", "who operates it"], Explorer: ["explore", "its scenes and coverage"] };
+  const extMsg = (app, s) => `Opens ${s.n} in ${app === "Attribution" ? "" : "the "}${app}, at /${EXT[app][0]}/sources/${slug(s)}: ${EXT[app][1]} (another app; not in this mockup).`;
+  const plumeMsg = id => { let l = null; SRC.forEach(s => s.looks.forEach(x => { if (x.id === id) l = x; })); return l && l.st === "candidate" ? `Opens plume ${id} in the Labeller's candidate mode, at /label/candidates/${id}, since it is still a candidate (another app; not in this mockup).` : `Opens plume ${id} in the Labeller's Plumes tab, at /label/plumes/${id}: its outline over the scene, its lifecycle and who labelled it (another app; not in this mockup).`; };
+  const lookMsg = (s, d) => `Opens the ${day(d)} scene over ${s.n} in the Labeller's Scene tab (another app; not in this mockup).`;
+
+  // ---- the arithmetic: persistence, its posterior, the end counter, overdue ----
+  // N_valid clear looks and N_det plumes, counting plumes that reached the state; a founding plume is not counted (data model §7)
+  function counts(s, from, until = 1e9, after = -1e9) {
+    let n = 0, N = 0;
+    for (const l of s.looks) {
+      if (l.d <= after || l.d > until || l.k === "cloudy" || l.found) continue;
+      if (!isPl(l)) { N++; continue; }
+      if (RANK[l.st] >= from) { N++; n++; }
+    }
+    return [n, N];
+  }
+  const binom = (m, j) => { let r = 1; for (let i = 1; i <= j; i++) r = r * (m - j + i) / i; return r; };
+  // Pr(P > p₀ | data) for P ~ Beta(1 + n, 1 + N − n) = Pr(Bin(N + 1, p₀) ≤ n)
+  const prAbove = (n, N, p) => { let s = 0; for (let j = 0; j <= n; j++) s += binom(N + 1, j) * p ** j * (1 - p) ** (N + 1 - j); return s; };
+  const lfact = k => { let s = 0; for (let i = 2; i <= k; i++) s += Math.log(i); return s; };
+  const betaPdf = (x, a, b) => Math.exp((a - 1) * Math.log(Math.max(x, 1e-12)) + (b - 1) * Math.log(Math.max(1 - x, 1e-12)) + lfact(a + b - 1) - lfact(a - 1) - lfact(b - 1));
+  const quant = (n, N, q) => { let lo = 0, hi = 1; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (1 - prAbove(n, N, m) < q) lo = m; else hi = m; } return (lo + hi) / 2; };
+  // the end counter: from the last counted plume, or a claimed repair if later; P̂ = n/N up to it; need = ⌈log α / log(1 − P̂)⌉ clear looks with no plume
+  function counterAt(s, from, start, isRepair, alpha = 0.05) {
+    const [n, N] = counts(s, from, start);
+    if (N < 2) return null;
+    const p = Math.min(0.9, Math.max(0.05, n / N));
+    const need = Math.ceil(Math.log(alpha) / Math.log(1 - p));
+    const nextPl = s.looks.find(l => l.d > start && isPl(l) && RANK[l.st] >= from && !l.found);
+    const clear = s.looks.filter(l => l.d > start && (!nextPl || l.d < nextPl.d) && (l.k === "clear" || l.k === "rejected"));
+    return { start, repair: isRepair, p, n, N, need, clear, got: Math.min(clear.length, need), verified: clear.length >= need ? clear[need - 1].d : null, broken: nextPl ? nextPl.d : null };
+  }
+  function counter(s, from, alpha = 0.05) {
+    const pl = s.looks.filter(l => isPl(l) && RANK[l.st] >= from && !l.found);
+    let start = pl.length ? pl[pl.length - 1].d : null, rep = false;
+    if (s.repair != null && (start == null || s.repair > start)) { start = s.repair; rep = true; }
+    return start == null ? null : counterAt(s, from, start, rep, alpha);
+  }
+  const lastValid = (s, t = NOW) => { const v = s.looks.filter(l => l.k !== "cloudy" && l.d <= t); return v.length ? v[v.length - 1].d : s.looks[0].d - (s.tau || 10); };
+  const overdue = (s, t = NOW) => s.tau ? (t - lastValid(s, t)) / s.tau : 0;
+  const P0 = 0.4;
+
+  // ---- watches, their targets, and the alerts this morning ----
+  const LOC = { permian: "Permian Basin (EMIT, Sentinel-2; monitored since 15 Sep)", pad7pt: "pad 7 (a point; Sentinel-2)" };
+  const AREAS = { delaware: "Delaware sub-basin", midland: "Midland sub-basin", pecos: "Pecos valley, west of the basin" };
+  const TGT = { loc: "Monitoring location", area: "Drawn area", src: "Sources", fac: "Facility", kind: "Kind", op: "Operator" };
+  const inTarget = (tg, s) => tg.t === "loc" ? (tg.v === "permian" || s.id === "pad7") : tg.t === "area" ? (tg.v === "delaware" ? s.a === "D" : tg.v === "midland" ? s.a === "M" : false)
+    : tg.t === "src" ? tg.v.includes(s.id) : tg.t === "fac" ? s.id === tg.v : tg.t === "kind";
+  const monitored = tg => !(tg.t === "area" && tg.v === "pecos");
+  const tgText = tg => tg.t === "loc" ? LOC[tg.v].split(" (")[0] : tg.t === "area" ? `the drawn area “${AREAS[tg.v]}”` : tg.t === "src" ? (tg.v.length ? tg.v.map(i => S[i].n).join(", ") : "no sources yet") : tg.t === "fac" ? `the facility ${S[tg.v].n}` : "every methane plume source";
+  const W = [
+    { id: 1, n: "Permian · new plumes ≥ 100 kg/h", team: "MARS Permian", subs: ["you", "JM", "AR", "MK"], tg: { t: "loc", v: "permian" }, r: { plume: { q0: 100 } }, from: 2, del: "now" },
+    { id: 2, n: "Permian · new sources", subs: ["you"], tg: { t: "loc", v: "permian" }, r: { source: {} }, from: 2, del: "now" },
+    { id: 3, n: "Delaware · persistent sources", subs: ["you"], tg: { t: "area", v: "delaware" }, r: { persist: { p0: 0.4 } }, from: 2, del: "digest" },
+    { id: 4, n: "My sites · overdue", subs: ["you"], tg: { t: "loc", v: "permian" }, r: { overdue: { o0: 3 } }, from: 2, del: "digest" },
+    { id: 5, n: "Permian · ended and back on", subs: ["you"], tg: { t: "loc", v: "permian" }, r: { ended: { alpha: 0.05 }, back: {} }, from: 2, del: "now" },
+  ];
+  const DEL = { app: "in the app", now: "in the app and by email at once", digest: "in the app and in the 08:00 digest" };
+  const ALERTS = [
+    { id: 119, src: "tb9", d: 75, t: "00:52", st: "raised", plume: 4088, cause: "JM labelled plume 4088",
+      m: [{ w: 1, r: "plume", txt: "Plume 4088, 120 ± 40 kg/h, at or above 100 kg/h. Seen by Tanager on 26 Nov at 18:20, labelled by JM at 00:52." }] },
+    { id: 117, src: "pad7", d: 75, t: "00:31", st: "raised", hold: true, plume: 4102, cause: "JM labelled plume 4102",
+      m: [{ w: 1, r: "plume", txt: "Plume 4102, 410 ± 150 kg/h, at or above 100 kg/h. EMIT on 28 Nov at 18:20, labelled by JM at 00:31." },
+        { w: 3, r: "persist", txt: "Pr(P > 0.4) = 0.90, at or above 0.9: 6 plumes in 10 clear looks, Beta(7, 5). It was 0.83 before this plume. The alert holds while this is true and resolves below 0.8." }] },
+    { id: 112, src: "cs4", d: 70, t: "19:05", st: "seen", cause: "a clear EMIT look on 24 Nov",
+      m: [{ w: 5, r: "ended", txt: "4 clear looks with no plume since its last on 2 Nov, and (1 − 0.6)⁴ = 0.026 is under α = 0.05, so the quiet is unlikely to be luck. P̂ = 0.6, from 3 plumes in 5 clear looks." }] },
+    { id: 109, src: "p9", d: 69, t: "01:10", st: "seen", plume: 3920, cause: "MK labelled plume 3920", asked: "review asked of Attribution by AR 23 Nov 08:40: the plume lines up with pad 7's flare stack, 600 m upwind",
+      m: [{ w: 1, r: "plume", txt: "Plume 3920, 240 ± 90 kg/h, at or above 100 kg/h. EMIT on 22 Nov, labelled by MK." }] },
+    { id: 104, src: "p14", d: 56, t: "06:00", st: "resolved", at: "13 Nov 17:40", cause: "the daily overdue check", resolvedBy: "Resolved on its own by a clear Sentinel-2 look on 13 Nov.",
+      m: [{ w: 4, r: "overdue", txt: "o = 3.0: 54 days since its last clear look on 17 Sep, with a clear revisit of 18 days (a gap that long happens by chance about 5 % of the time)." }] },
+    { id: 101, src: "pad7", d: 66, t: "02:15", st: "seen", plume: 3911, cause: "JM labelled plume 3911",
+      m: [{ w: 1, r: "plume", txt: "Plume 3911, 450 ± 160 kg/h, at or above 100 kg/h. EMIT on 19 Nov, labelled by JM." }] },
+    { id: 98, src: "gp6", d: 41, t: "01:40", st: "seen", plume: 4011, cause: "AR labelled plume 4011", outreach: "Outreach started by you on 28 Oct (geoapps-mars). Reply recorded on 7 Nov: repaired on 6 Nov, which opened the repair counter.",
+      m: [{ w: 1, r: "plume", txt: "Plume 4011, 480 ± 170 kg/h, at or above 100 kg/h. EMIT on 25 Oct, labelled by AR and confirmed by JM on 27 Oct." }] },
+  ];
+  ALERTS.forEach(a => { a.hist = [`raised ${day(a.d)} ${a.t} after ${a.cause}`]; if (a.st !== "raised") a.hist.push("seen"); if (a.asked) a.hist.push(a.asked); if (a.outreach) a.hist.push("outreach started 28 Oct; reply 7 Nov: repaired on 6 Nov"); if (a.st === "resolved") a.hist.push(`resolved ${a.at}`); });
+
+  // ---- the replay: a watch's rules on the days the target has been monitored, as validated at the time ----
+  function replay(w) {
+    const ev = [], t0 = Math.max(NOW - 90, 0);
+    if (!monitored(w.tg)) return { ev, t0 };
+    for (const s of SRC.filter(s => inTarget(w.tg, s))) {
+      const pls = s.looks.filter(l => isPl(l) && RANK[l.st] >= w.from);
+      if (w.r.plume) pls.filter(l => l.q >= w.r.plume.q0 && (!l.found || l.attributed != null)).forEach(l => ev.push({ d: l.found ? l.attributed : l.d + 1, s, r: "plume", x: `${l.q} kg/h` }));
+      if (w.r.source) pls.filter(l => l.found && l.attributed != null).forEach(l => ev.push({ d: l.attributed, s, r: "source", x: `confirmed by Attribution after a ${l.q} kg/h plume` }));
+      if (w.r.persist && !s.isNew) {
+        let open = false;
+        for (const l of s.looks) {
+          if (l.k === "cloudy" || l.found) continue;
+          const [n, N] = counts(s, w.from, l.d); if (!N) continue;
+          const pr = prAbove(n, N, w.r.persist.p0);
+          if (!open && pr >= 0.9) { open = true; ev.push({ d: l.d + (isPl(l) ? 1 : 0), s, r: "persist", x: `Pr = ${f2(pr)}, ${n} in ${N}` }); }
+          else if (open && pr < 0.8) open = false;
+        }
+      }
+      if (w.r.ended || w.r.back) {
+        let endedAt = null;
+        const starts = pls.filter(l => !l.found).map(l => [l.d, false]);
+        if (s.repair != null) starts.push([s.repair, true]);
+        starts.sort((a, b) => a[0] - b[0]);
+        for (const [i, [st, rep]] of starts.entries()) {
+          // a later start (the next plume, or a claimed repair) supersedes this counter
+          const next = starts[i + 1] ? starts[i + 1][0] : Infinity;
+          const c = counterAt(s, w.from, st, rep, w.r.ended ? w.r.ended.alpha : 0.05);
+          if (c && c.verified != null && c.verified < next && (c.broken == null || c.verified < c.broken)) {
+            if (w.r.ended) ev.push({ d: c.verified, s, r: "ended", x: `${c.need} clear looks after ${day(st)}` });
+            endedAt = c.verified;
+          }
+          if (endedAt != null && w.r.back) { const b = pls.find(l => l.d > endedAt); if (b) { ev.push({ d: b.d + 1, s, r: "back", x: `${b.q} kg/h` }); endedAt = null; } }
+        }
+      }
+      if (w.r.overdue && s.tau) {
+        let open = false;
+        for (let d = t0; d <= NOW; d++) {
+          const o = overdue(s, d);
+          if (!open && o >= w.r.overdue.o0) { open = true; ev.push({ d, s, r: "overdue", x: `o = ${o.toFixed(1)}` }); }
+          else if (open && o < w.r.overdue.o0) open = false;
+        }
+      }
+    }
+    ev.sort((a, b) => a.d - b.d);
+    return { ev: ev.filter(e => e.d >= t0 && e.d <= NOW), t0 };
+  }
+  const nAlerts = ev => new Set(ev.map(e => e.s.id + "@" + e.d)).size;
+
+  // ---- small drawings ----
+  function stMark(x, y, st, r = 5) {
+    const ring = `<circle cx="${x}" cy="${y}" r="${r + 3}" fill="none" stroke="${C.yours}" stroke-width="1.4"/>`;
+    return st === "candidate" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--paper)" stroke="${C.cand}" stroke-width="2"/>`
+      : st === "draft" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--paper)" stroke="${C.draft}" stroke-width="2" stroke-dasharray="2.5 2"/>`
+      : st === "labelled" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.yours}"/>`
+      : st === "confirmed" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.yours}"/>${ring}`
+      : `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--ink)"/>${ring}`;
+  }
+  const tri = (x, y, r = 4) => `<path d="M${x} ${y - r} L${x + r} ${y + r * 0.8} L${x - r} ${y + r * 0.8} Z" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.3"/>`;
+  const cross = (x, y, r = 3.5) => `<path d="M${x - r} ${y - r} L${x + r} ${y + r} M${x + r} ${y - r} L${x - r} ${y + r}" stroke="var(--muted)" stroke-width="1.5"/>`;
+  function lookMark(l, x, y, big = 1) {
+    if (l.k === "cloudy") return `<rect x="${x - 4 * big}" y="${y - 7 * big}" width="${8 * big}" height="${14 * big}" rx="2" fill="var(--rule)" opacity="0.7"/>`;
+    if (l.k === "clear") return tri(x, y, 3.6 * big);
+    if (l.k === "rejected") return cross(x, y, 3.2 * big);
+    return stMark(x, y, l.st, (l.k === "below" ? 2.8 : 4) * big);
+  }
+  function strip(s, n = 10, w = 130) {
+    const ls = s.looks.slice(-n), step = w / n;
+    return `<svg viewBox="0 0 ${w} 22" role="img" aria-label="last ${ls.length} looks">${ls.map((l, i) => lookMark(l, step * (i + 0.5) + (n - ls.length) * step, 11)).join("")}</svg>`;
+  }
+  function stripDated(s, n = 10) {
+    const ls = s.looks.slice(-n), w = 320, step = w / n;
+    return `<svg viewBox="0 0 ${w} 40" role="img" aria-label="last looks">${ls.map((l, i) => { const x = step * (i + 0.5), lab = (ls.length - 1 - i) % 2 === 0; return `<g data-look="${l.d}" style="cursor:pointer"><rect x="${x - step / 2}" y="0" width="${step}" height="24" fill="transparent"/>${lookMark(l, x, 12, 1.15)}</g>` + (lab ? `<text x="${x}" y="35" font-size="9" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)">${day(l.d)}</text>` : ""); }).join("")}</svg>`;
+  }
+  function ciBar(n, N, p0 = P0) {
+    if (!N) return "";
+    const lo = quant(n, N, 0.05), hi = quant(n, N, 0.95), m = (1 + n) / (2 + N), X = v => 4 + v * 112;
+    return `<svg viewBox="0 0 120 14" role="img" aria-label="90 % interval ${f2(lo)} to ${f2(hi)}"><line x1="4" y1="7" x2="116" y2="7" stroke="var(--rule)" stroke-width="2"/><line x1="${X(lo)}" y1="7" x2="${X(hi)}" y2="7" stroke="${C.yours}" stroke-width="5" stroke-linecap="round"/><circle cx="${X(m)}" cy="7" r="2.6" fill="var(--ink)"/><line x1="${X(p0)}" y1="1" x2="${X(p0)}" y2="13" stroke="#985710" stroke-width="1.5" stroke-dasharray="2 1.5"/></svg>`;
+  }
+  function posterior(n, N, p0 = P0, w = 320, h = 182) {
+    const a = 1 + n, b = 1 + N - n, X = v => 22 + v * (w - 44), ymax = Math.max(1.05, ...Array.from({ length: 101 }, (_, i) => betaPdf(i / 100, a, b))) * 1.1;
+    const Y = v => 118 - v / ymax * 90;
+    const pts = Array.from({ length: 101 }, (_, i) => [i / 100, betaPdf(i / 100, a, b)]);
+    const pr = prAbove(n, N, p0), lo = quant(n, N, 0.05), hi = quant(n, N, 0.95);
+    const area = `M${X(p0)} ${Y(0)} ` + pts.filter(p => p[0] >= p0).map(p => `L${X(p[0])} ${Y(p[1])}`).join(" ") + ` L${X(1)} ${Y(0)} Z`;
+    const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map(v => `<line x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(0) + 4}" stroke="var(--muted)"/><text x="${X(v)}" y="${Y(0) + 15}" font-size="10" text-anchor="middle" fill="var(--muted)">${v}</text>`).join("");
+    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="posterior of persistence"><path d="${area}" fill="#985710" opacity="0.22"/><path d="M${pts.map(p => `${X(p[0])} ${Y(p[1])}`).join(" L")}" fill="none" stroke="var(--ink)" stroke-width="1.8"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(0)}" stroke="var(--muted)"/>${ticks}<line x1="${X(p0)}" y1="14" x2="${X(p0)}" y2="${Y(0)}" stroke="#985710" stroke-width="1.5" stroke-dasharray="3 2"/><text x="${X(p0) + 4}" y="22" font-size="11" fill="#985710">p₀ = ${p0}</text><text x="${w - 8}" y="22" font-size="11" text-anchor="end" fill="var(--ink)" font-weight="600">Pr(P > ${p0}) = ${f2(pr)}</text><text x="${X(0.5)}" y="${Y(0) + 28}" font-size="9.5" text-anchor="middle" fill="var(--muted)">persistence P, Beta(${a}, ${b})</text><line x1="${X(lo)}" y1="${Y(0) + 40}" x2="${X(hi)}" y2="${Y(0) + 40}" stroke="${C.yours}" stroke-width="4" stroke-linecap="round"/><text x="${X(0.5)}" y="${Y(0) + 56}" font-size="9.5" text-anchor="middle" fill="var(--muted)">90 % interval: ${f2(lo)} to ${f2(hi)}</text></svg>`;
+  }
+  function timeline(s, from) {
+    const w = 620, h = 210, X = d => 46 + d / 77 * (w - 60), Y = q => 186 - q / 800 * 140, base = 192;
+    let g = "";
+    [0, 200, 400, 600, 800].forEach(q => { g += `<line x1="46" y1="${Y(q)}" x2="${w - 14}" y2="${Y(q)}" stroke="var(--rule)" stroke-width="0.6"/><text x="40" y="${Y(q) + 3.5}" font-size="9.5" text-anchor="end" fill="var(--muted)">${q}</text>`; });
+    g += `<text x="6" y="40" font-size="9.5" fill="var(--muted)">kg/h</text>`;
+    [[0, "15 Sep"], [16, "1 Oct"], [30, "15 Oct"], [47, "1 Nov"], [61, "15 Nov"], [77, "1 Dec"]].forEach(([d, t]) => { g += `<text x="${X(d)}" y="${h - 2}" font-size="9.5" text-anchor="middle" fill="var(--muted)">${t}</text>`; });
+    g += `<line x1="${X(NOW)}" y1="26" x2="${X(NOW)}" y2="${base + 4}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="1.5 2.5"/><text x="${X(NOW) - 3}" y="30" font-size="9" text-anchor="end" fill="var(--ink)">now</text>`;
+    for (const l of s.looks) g += l.k === "cloudy" ? `<rect x="${X(l.d) - 3}" y="30" width="6" height="${base - 30}" fill="var(--rule)" opacity="0.55"/>` : "";
+    // the episode: from the first counted plume to the last, then the counter
+    const pls = s.looks.filter(l => isPl(l) && RANK[l.st] >= from);
+    const c = counter(s, from);
+    if (pls.length) {
+      const a = pls[0].d, b = pls[pls.length - 1].d;
+      g += `<line x1="${X(a)}" y1="16" x2="${X(b)}" y2="16" stroke="${C.yours}" stroke-width="6" stroke-linecap="round"/>`;
+      if (c && c.got) {
+        const e = c.verified != null ? c.verified : NOW;
+        g += `<line x1="${X(c.start)}" y1="16" x2="${X(e)}" y2="16" stroke="#5B4A9A" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${X(e) + (c.verified != null ? 6 : -4)}" y="12" font-size="9.5" text-anchor="${c.verified != null ? "start" : "end"}" fill="#5B4A9A">${c.verified != null ? `ended ${day(c.verified)}` : `${c.got} of ${c.need} clear looks`}</text>`;
+      }
+      g += `<text x="${X(a)}" y="9" font-size="9.5" fill="var(--muted)">plumes</text>`;
+    }
+    if (s.repair != null) g += `<line x1="${X(s.repair)}" y1="22" x2="${X(s.repair)}" y2="${base}" stroke="#5B4A9A" stroke-width="1.2" stroke-dasharray="3 3"/><text x="${X(s.repair) + 3}" y="36" font-size="9.5" fill="#5B4A9A">repair claimed ${day(s.repair)}</text>`;
+    for (const l of s.looks) {
+      if (l.k === "cloudy") continue;
+      g += `<g data-look="${l.d}" style="cursor:pointer"><rect x="${X(l.d) - 7}" y="26" width="14" height="${base - 20}" fill="transparent"/>`;
+      if (isPl(l)) g += stMark(X(l.d), Y(l.q), l.st, l.k === "below" ? 3.2 : 4.5) + (l.found ? `<text x="${X(l.d)}" y="${Y(l.q) - 9}" font-size="9" text-anchor="middle" fill="var(--muted)">founding</text>` : "");
+      else g += l.k === "clear" ? tri(X(l.d), base, 4) : cross(X(l.d), base, 3.4);
+      g += `</g>`;
+    }
+    if (s.tau && overdue(s) >= 2) g += `<text x="${X(lastValid(s)) + 6}" y="${base - 8}" font-size="9.5" fill="var(--oracle)">no clear look since ${day(lastValid(s))} (o = ${overdue(s).toFixed(1)})</text>`;
+    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="looks over time">${g}</svg>`;
+  }
+  const legend = `<div class="legend small"><span><svg width="16" height="14" aria-hidden="true">${stMark(8, 7, "labelled", 4)}</svg>labelled plume</span><span><svg width="18" height="16" aria-hidden="true">${stMark(9, 8, "confirmed", 4)}</svg>confirmed</span><span><svg width="18" height="16" aria-hidden="true">${stMark(9, 8, "public", 4)}</svg>public</span><span><svg width="16" height="14" aria-hidden="true">${stMark(8, 7, "candidate", 4)}</svg>candidate</span><span><svg width="14" height="14" aria-hidden="true">${stMark(7, 7, "labelled", 2.8)}</svg>below its limit</span><span><svg width="14" height="14" aria-hidden="true">${tri(7, 7, 4)}</svg>clear, no plume</span><span><svg width="14" height="14" aria-hidden="true">${cross(7, 7, 3.2)}</svg>rejected candidate</span><span><svg width="12" height="14" aria-hidden="true"><rect x="2" y="0" width="8" height="14" rx="2" fill="var(--rule)"/></svg>no valid look</span></div>`;
+  const ctrDots = c => `<span class="ctr" aria-label="${c.got} of ${c.need}">${Array.from({ length: c.need }, (_, i) => `<i class="${i < c.got ? "f" : ""}"></i>`).join("")}</span>`;
+
+  // ---- status of a source, for Sites and the coming up strip ----
+  function status(s, from) {
+    if (s.isNew) return { t: "new source", cls: "new", g: 0 };
+    const [n, N] = counts(s, from), pr = N ? prAbove(n, N, P0) : 0, o = overdue(s), c = counter(s, from);
+    const recent = s.looks.some(l => isPl(l) && RANK[l.st] >= from && l.d >= NOW - 4);
+    const waiting = s.looks.filter(l => isPl(l) && RANK[l.st] < from && l.d >= NOW - 30).length;
+    if (pr >= 0.9 && s.a === "D") return { t: "persistent", cls: "hot", g: 1 };
+    if (recent) return { t: "new plume", cls: "hot", g: 1 };
+    if (o >= 3) return { t: `overdue (o = ${o.toFixed(1)})`, cls: "hot", g: 1 };
+    if (o >= 2) return { t: `overdue soon (o = ${o.toFixed(1)})`, cls: "soon", g: 2 };
+    if (c && c.repair && c.verified == null) return { t: `verifying repair, ${c.got} of ${c.need}`, cls: "soon", g: 2 };
+    if (pr >= 0.8 && s.a === "D") return { t: `near persistent (${f2(pr)})`, cls: "soon", g: 2 };
+    if (waiting) return { t: from === 3 ? `${waiting} plume${waiting > 1 ? "s" : ""} not yet confirmed` : `${waiting} plume waiting in the Labeller`, cls: "soon", g: 2 };
+    if (s.looks.some(l => l.review)) return { t: "a plume in review at Attribution", cls: "soon", g: 2 };
+    if (c && c.verified != null) return { t: `ended ${day(c.verified)}`, cls: "done", g: 3 };
+    return { t: "quiet", cls: "done", g: 4 };
+  }
+  const GRP = ["New", "Open alerts", "Coming up", "Ended", "Quiet"];
+
+  // ---- tabs ----
+  let tab = "alerts", from = 2;
+  function showTab(t) {
+    tab = t;
+    ["alerts", "sites", "source", "watches", "edit"].forEach(k => { $("#wz-" + k).hidden = k !== t; });
+    const top = t === "source" ? "sites" : t === "edit" ? "watches" : t;
+    document.querySelectorAll(".tab-x").forEach(b => { const on = b.dataset.tab === top; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    if (t === "alerts") adraw(); if (t === "sites") sdraw(); if (t === "watches") wdraw();
+  }
+  document.querySelector(".ex-tabs").addEventListener("click", e => { const b = e.target.closest(".tab-x"); if (b) showTab(b.dataset.tab); });
+
+  // ---- Alerts ----
+  // nothing here decides a plume or a source: an alert is new until opened, then holding (a condition still true) or earlier
+  let aSel = 117, aFilt = "inbox", sticky = false;
+  const ALERT_F = { inbox: "Inbox", earlier: "Earlier", all: "All" };
+  const inInbox = a => a.st === "raised" || (a.st === "seen" && a.hold);
+  const UP = [
+    { id: 4103, q: 650, s: 260, app: "Attribution", txt: "labelled by AR; 1.4 km from pad 14 and no known source explains it, so Attribution decides whose it is before it can be watched" },
+    { id: 4040, q: 180, s: 90, app: "Labeller", txt: "a candidate at gas plant 2, waiting in the Labeller's queue" },
+  ];
+  function comingUp() {
+    const out = [];
+    for (const s of SRC) {
+      const o = overdue(s), c = counter(s, 2), [n, N] = counts(s, 2), pr = N ? prAbove(n, N, P0) : 0;
+      if (o >= 2 && o < 3) out.push([s, `<b>${esc(s.n)}</b> · overdue on ${day(lastValid(s) + Math.ceil(3 * s.tau))} unless a clear look comes first (o = ${o.toFixed(1)})`]);
+      if (c && c.repair && c.verified == null) out.push([s, `<b>${esc(s.n)}</b> · repair verified after ${c.need - c.got} more clear looks with no plume (${c.got} of ${c.need})`]);
+      if (s.a === "D" && pr >= 0.8 && pr < 0.9) out.push([s, `<b>${esc(s.n)}</b> · Pr(P > 0.4) = ${f2(pr)}, opens at 0.90`]);
+    }
+    return out;
+  }
+  function adraw() {
+    const newN = ALERTS.filter(a => a.st === "raised").length;
+    $("#t-new").textContent = newN || "";
+    $("#a-count").textContent = newN ? `${newN} new since you last looked (28 Nov 18:02)` : "nothing new since you last looked";
+    $("#a-coming").innerHTML = `<div class="crow"><span class="grp">Waiting upstream</span>` + UP.map(u => `<button type="button" class="cu up" data-up="${u.id}"><b>plume ${u.id}</b> · ${u.q} ± ${u.s} kg/h · ${esc(u.txt)}</button>`).join("")
+      + `</div><div class="crow"><span class="grp">Coming up</span>` + comingUp().map(([s, t]) => `<button type="button" class="cu" data-src="${s.id}">${t}</button>`).join("") + `</div>`;
+    const cnt = k => ALERTS.filter(a => k === "inbox" ? inInbox(a) : !inInbox(a)).length;
+    $("#a-filt").innerHTML = `<div class="chips">${Object.entries(ALERT_F).map(([k, t]) => `<button type="button" class="chip-t ${aFilt === k ? "on" : ""}" data-af="${k}">${t}${k === "all" ? "" : ` (${cnt(k)})`}</button>`).join("")}</div>`;
+    const ls = ALERTS.filter(a => aFilt === "all" || (aFilt === "inbox" ? inInbox(a) : !inInbox(a)));
+    if (!ls.some(a => a.id === aSel) && ls.length && !sticky) aSel = ls[0].id;
+    $("#a-list").innerHTML = ls.length ? ls.map(a => {
+      const s = S[a.src], rs = [...new Set(a.m.map(m => m.r))], rd = ready(a);
+      return `<button type="button" class="arow ${a.id === aSel ? "sel" : ""} ${a.st === "raised" ? "unseen" : ""}" data-aid="${a.id}"><span class="t">${esc(s.n)}<span class="when">${day(a.d)} ${a.t}</span></span><span>${rs.map(rb).join(" ")}${a.hold && a.st !== "resolved" ? ` <span class="st-chip hot">holding</span>` : ""}${rd && rd.ok ? ` <span class="st-chip new">ready to notify</span>` : ""}</span><span class="m">${esc(a.m[0].txt.split(". ")[0])}${a.m.length > 1 ? ` · and ${a.m.length - 1} more` : ""}</span>${a.muted ? `<span class="m">muted for you until ${a.muted}</span>` : ""}</button>`;
+    }).join("") : `<p class="small">Nothing here.</p>`;
+    const a = ALERTS.find(x => x.id === aSel);
+    if (!a || (!ls.includes(a) && !sticky)) { $("#a-detail").innerHTML = `<p class="small">Pick an alert.</p>`; return; }
+    if (a.st === "raised") { a.st = "seen"; a.hist.push("seen by you 29 Nov 08:10"); a.fresh = true; sticky = true; }
+    adetail(a);
+  }
+  function plumeOf(a) { for (const s of SRC) { const l = s.looks.find(l => l.id === a.plume); if (l) return [s, l]; } return null; }
+  // ready to notify: every plume behind the alert confirmed, persistence holding on confirmed plumes, the source attributed
+  function ready(a) {
+    if (!a.m.some(m => m.r === "plume" || m.r === "persist" || m.r === "back")) return null;
+    const s = S[a.src], P = a.plume ? plumeOf(a) : null, ck = [];
+    if (P) ck.push([RANK[P[1].st] >= 3, `Plume ${P[1].id} confirmed by a second analyst`, RANK[P[1].st] >= 3 ? `${P[1].st}${P[1].by ? ` (${P[1].by})` : ""}` : `${P[1].st} by ${P[1].by || "one analyst"}; no second analyst yet`]);
+    if (a.m.some(m => m.r === "persist")) { const [n, N] = counts(s, 3), pr = prAbove(n, N, 0.4); ck.push([pr >= 0.9, "Persistent counting confirmed plumes only", `Pr(P > 0.4) = ${f2(pr)} from ${n} in ${N}`]); }
+    ck.push([!!s.attr && !s.looks.some(l => l.review), "Source attributed (Attribution confirmed)", s.looks.some(l => l.review) ? "a plume's link is in review" : s.attr ? `to the ${s.attr.fac} facility and its operator, confirmed ${day(s.attr.d)}` : "not yet"]);
+    return { ck, ok: ck.every(c => c[0]) };
+  }
+  function adetail(a) {
+    const s = S[a.src], P = a.plume ? plumeOf(a) : null, rd = ready(a);
+    const stTxt = a.st === "resolved" ? "resolved" : a.fresh ? "new, now seen" : a.hold ? "holding" : "seen";
+    let h = `<div class="row2"><h3><button type="button" class="lnk2" style="font:inherit" data-go="source" data-src="${s.id}">${esc(s.n)}</button></h3><span class="st-chip ${a.st !== "resolved" && (a.fresh || a.hold) ? "hot" : "done"}">${stTxt}</span><span class="small">${AREA[s.a]} · raised ${day(a.d)} ${a.t} after ${esc(a.cause)}</span></div>`;
+    h += `<div><div class="grp">Why it fired</div><ul class="why">${a.m.map(m => { const w = W.find(x => x.id === m.w); return `<li><span>${rb(m.r)} <span class="wn"><button type="button" class="lnk2" data-wopen="${w.id}">${esc(w.n)}</button>${w.team ? ` · team watch (${esc(w.team)})` : " · your watch"}</span></span><span>${esc(m.txt)}</span></li>`; }).join("")}</ul></div>`;
+    // the evidence
+    let ev = `<div class="evc"><span class="h">Last looks</span>${stripDated(s)}</div>`;
+    if (P) { const [, l] = P; ev += `<div class="evc"><span class="h">The plume</span><span><button type="button" class="lnk2" data-plume="${l.id}"><b>Plume ${l.id}</b></button> · ${l.q} ± ${l.s} kg/h</span><span>${esc(l.sensor || "EMIT")} · ${day(l.d)} · <svg class="ico" width="14" height="14" aria-hidden="true">${stMark(7, 7, l.st, 4)}</svg> ${l.st}${l.by ? ` by ${l.by}` : ""}</span></div>`; }
+    if (a.m.some(m => m.r === "persist")) { const [n, N] = counts(s, 2); ev += `<div class="evc"><span class="h">Persistence, from labelled</span><div class="plot">${posterior(n, N)}</div></div>`; }
+    if (a.m.some(m => m.r === "ended")) { const c = counter(s, 2); ev += `<div class="evc"><span class="h">The end counter</span>${ctrDots(c)}<span>${c.got} of ${c.need} clear looks with no plume after ${day(c.start)}: ${c.clear.slice(0, c.need).map(l => day(l.d)).join(", ")}</span></div>`; }
+    if (a.m.some(m => m.r === "overdue")) ev += `<div class="evc"><span class="h">Coverage</span><span>clear revisit ${s.tau} days; the alert opened at o = 3.0 on 10 Nov and resolved when a clear look came on 13 Nov</span></div>`;
+    h += `<div class="ev">${ev}</div>`;
+    // ready to notify, and the plug-in's action behind it
+    if (rd) h += `<div class="evc ready"><span class="h">Ready to notify?</span>${rd.ck.map(([ok, t, x]) => `<span><b class="${ok ? "yes" : "no"}">${ok ? "✓" : "✗"}</b> ${esc(t)} <span class="small">· ${esc(x)}</span></span>`).join("")}${a.outreach ? `<span class="small">${esc(a.outreach)}</span>` : `<span><button type="button" class="plug" data-act="plug" ${rd.ok ? "" : "disabled"}>Start outreach <small>· geoapps-mars</small></button> <span class="small">${rd.ok ? "a plug-in's action" : "opens when every check holds"}</span></span>`}</div>`;
+    // what a person can do here: mute it for themselves, ask the app that owns a decision, tune the watch
+    if (a.st !== "resolved") h += `<div class="acts"><select data-act="mute" aria-label="Mute"><option value="">Mute ${esc(s.n)} for me…</option><option>for 7 days</option><option>for 30 days</option><option>until 1 Jan</option></select>${P ? `<select data-act="ask" aria-label="Something looks wrong"><option value="">Something looks wrong…</option><option value="label">Not a plume: ask the Labeller for a second opinion</option><option value="attr">Not this source: ask Attribution to review</option></select>` : ""}${a.m.some(m => m.r === "plume") && P ? `<button type="button" class="bt sm" data-act="tune">Fewer like this</button>` : ""}</div>`;
+    if (a.note) h += `<div class="note">${esc(a.note)}${a.offer ? ` <button type="button" class="bt sm" data-act="offer">Open the watch at ${a.offer.q0} kg/h</button>` : ""}</div>`;
+    if (a.resolvedBy) h += `<div class="note">${esc(a.resolvedBy)}</div>`;
+    h += `<div class="links"><span class="small">Open</span><button type="button" class="lnk2" data-go="source" data-src="${s.id}">its page here</button><button type="button" class="lnk2" data-ext="Labeller">in the Labeller</button><button type="button" class="lnk2" data-ext="Attribution">in Attribution</button><button type="button" class="lnk2" data-ext="Explorer">in the Explorer</button></div>`;
+    h += `<div class="toast" id="a-toast"></div><div><div class="grp">History</div><ul class="hist">${a.hist.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    $("#a-detail").innerHTML = h;
+  }
+  function tune(a) {
+    const P = plumeOf(a), pm = a.m.find(m => m.r === "plume"), w = W.find(x => x.id === pm.w);
+    const q0 = Math.ceil((P[1].q + 1) / 50) * 50, old = nAlerts(replay(w).ev), nw = nAlerts(replay({ ...w, r: { ...w.r, plume: { q0 } } }).ev);
+    a.offer = { w: w.id, q0 };
+    return `“${w.n}” fires at ${w.r.plume.q0} kg/h. At ${q0} kg/h it would have raised ${nw} alert${nw === 1 ? "" : "s"} since 15 Sep instead of ${old}, and not this one. Nothing changes until you save the watch.`;
+  }
+  $("#wz-alerts").addEventListener("click", e => {
+    const r = e.target.closest("[data-aid]"); if (r) { sticky = false; aSel = +r.dataset.aid; ALERTS.forEach(x => { x.fresh = false; }); adraw(); return; }
+    const f = e.target.closest("[data-af]"); if (f) { sticky = false; aFilt = f.dataset.af; ALERTS.forEach(x => { x.fresh = false; }); adraw(); return; }
+    const up = e.target.closest("[data-up]"); if (up) { const u = UP.find(x => x.id === +up.dataset.up); $("#a-coming").querySelector(".uptoast")?.remove(); $("#a-coming").insertAdjacentHTML("beforeend", `<span class="small uptoast" style="flex-basis:100%">${esc(u.app === "Attribution" ? `Opens plume ${u.id} in Attribution, at /attribute/plumes/${u.id}, where it is decided whose it is. It reaches the Watchlist once Attribution confirms a source, and fires the new source rule then (another app; not in this mockup).` : plumeMsg(u.id))}</span>`); return; }
+    const cu = e.target.closest(".cu"); if (cu) { openSource(cu.dataset.src, "alerts"); return; }
+    const a = ALERTS.find(x => x.id === aSel); if (!a) return;
+    const b = e.target.closest("[data-act]");
+    if (b && b.dataset.act === "plug") { $("#a-toast").textContent = "A plug-in's action, not core: geoapps-mars opens its outreach form with this alert's evidence frozen, and a reply comes back here as feedback."; return; }
+    if (b && b.dataset.act === "tune") { a.note = tune(a); adetail(a); return; }
+    if (b && b.dataset.act === "offer") { const w = W.find(x => x.id === a.offer.w); openEditor(w, { plume: { q0: a.offer.q0 } }); return; }
+    const g = e.target.closest("[data-go]"); if (g) { openSource(g.dataset.src, "alerts"); return; }
+    const wo = e.target.closest("[data-wopen]"); if (wo) { openEditor(W.find(w => w.id === +wo.dataset.wopen)); return; }
+    const pl = e.target.closest("[data-plume]"); if (pl) { $("#a-toast").textContent = plumeMsg(+pl.dataset.plume); return; }
+    const lk = e.target.closest("[data-look]"); if (lk) { $("#a-toast").textContent = lookMsg(S[a.src], +lk.dataset.look); return; }
+    const x = e.target.closest("[data-ext]"); if (x) { $("#a-toast").textContent = extMsg(x.dataset.ext, S[a.src]); return; }
+  });
+  $("#wz-alerts").addEventListener("change", e => {
+    const a = ALERTS.find(x => x.id === aSel), sel = e.target.closest("select"); if (!a || !sel || !sel.value) return;
+    const s = S[a.src];
+    if (sel.dataset.act === "mute") { a.muted = sel.value.replace("for 7 days", "6 Dec").replace("for 30 days", "29 Dec").replace("until ", ""); a.hist.push(`muted for you until ${a.muted}`); a.note = `${s.n} is muted for you until ${a.muted}, on every watch. Nothing changes for anyone else, and its counts go on.`; a.offer = null; }
+    if (sel.dataset.act === "ask") {
+      if (sel.value === "label") { a.hist.push(`second opinion asked of the Labeller by you 29 Nov 08:12`); a.note = `Asked the Labeller for a second opinion on plume ${a.plume}. The label stands until a second analyst answers; if they reject it, the plume leaves every count and this alert resolves. The Watchlist changes nothing itself.`; }
+      else { a.hist.push(`review asked of Attribution by you 29 Nov 08:12`); a.note = `Asked Attribution to review the link from plume ${a.plume} to ${s.n}. If it moves, the alert moves with it; until then nothing changes here.`; }
+      a.offer = null;
+    }
+    adraw();
+  });
+
+  // ---- Sites ----
+  function sdraw() {
+    document.querySelectorAll("#s-from button").forEach(b => b.classList.toggle("on", +b.dataset.from === from));
+    const rows = SRC.map(s => ({ s, st: status(s, from) })).sort((x, y) => x.st.g - y.st.g);
+    let h = `<div class="sites"><div class="srow h"><span>Source</span><span>State</span><span>Last 10 looks</span><span>Last clear look</span><span>Persistence (p₀ = 0.4)</span><span>Latest plume</span></div>`, g = -1;
+    for (const { s, st } of rows) {
+      if (st.g !== g) { g = st.g; h += `<div class="sgrp">${GRP[g]}</div>`; }
+      const [n, N] = counts(s, from), lv = lastValid(s), o = overdue(s);
+      const lp = [...s.looks].reverse().find(isPl);
+      h += `<div class="srow cl" data-src="${s.id}" role="button" tabindex="0"><span><span class="nm">${esc(s.n)}</span><br><span class="sub2">${AREA[s.a]} · ${esc(s.type)}</span></span><span><span class="lab">State</span><span class="st-chip ${st.cls}">${esc(st.t)}</span></span><span><span class="lab">Last looks</span>${strip(s)}</span><span><span class="lab">Last clear look</span>${s.isNew ? "28 Nov (the founding look)" : `${day(lv)} · ${NOW - lv} d${s.tau ? `<br><span class="sub2">o = ${o.toFixed(1)}</span>` : ""}`}</span><span><span class="lab">Persistence</span>${N ? `${n} of ${N} · Pr ${f2(prAbove(n, N, P0))}` : "not counted yet"}${ciBar(n, N)}</span><span><span class="lab">Latest plume</span>${lp ? `<button type="button" class="lnk2" data-plume="${lp.id || ""}" data-pd="${lp.d}" data-ps="${s.id}">${day(lp.d)} · ${lp.q} kg/h</button> <svg class="ico" width="14" height="14" aria-hidden="true">${stMark(7, 7, lp.st, 4)}</svg>` : "none"}</span></div>`;
+    }
+    $("#s-body").innerHTML = h + `</div><div class="detail">${legend}<span class="small">The interval bar is the 90 % interval of P, the dot its mean and the dashed tick p₀. Counting from confirmed leaves labelled plumes out of persistence; their looks are not counted either, since their outcome is not decided yet.</span></div>`;
+  }
+  $("#s-from").addEventListener("click", e => { const b = e.target.closest("[data-from]"); if (b) { from = +b.dataset.from; sdraw(); } });
+  $("#s-body").addEventListener("click", e => {
+    const pl = e.target.closest("[data-plume]");
+    if (pl) { const t = pl.closest(".srow").querySelector(".stoast") || pl.closest(".srow").appendChild(Object.assign(document.createElement("span"), { className: "stoast small" })); t.style.gridColumn = "1 / -1"; t.textContent = pl.dataset.plume ? plumeMsg(+pl.dataset.plume) : `Opens ${S[pl.dataset.ps].n}'s plume of ${day(+pl.dataset.pd)} in the Labeller's Plumes tab (another app; not in this mockup).`; return; }
+    const r = e.target.closest("[data-src]"); if (r) openSource(r.dataset.src, "sites");
+  });
+  $("#s-body").addEventListener("keydown", e => { const r = e.target.closest("[data-src]"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openSource(r.dataset.src, "sites"); } });
+
+  // ---- a source's page ----
+  let srcId = "pad7", srcBack = "sites";
+  function openSource(id, back) { srcId = id; srcBack = back; showTab("source"); srcdraw(); }
+  function srcdraw() {
+    const s = S[srcId], st = status(s, from), [n, N] = counts(s, from), c = counter(s, from);
+    document.querySelectorAll("#src-from button").forEach(b => b.classList.toggle("on", +b.dataset.from === from));
+    $("#src-crumbs").innerHTML = `<button type="button" class="crumb" data-back>${srcBack === "alerts" ? "Alerts" : "Sites"}</button> › ${esc(s.n)}`;
+    const meas = s.looks.filter(l => l.k === "plume" && RANK[l.st] >= from && !l.found), all = s.looks.filter(l => isPl(l) && RANK[l.st] >= from && !l.found);
+    const mean = meas.length ? Math.round(meas.reduce((t, l) => t + l.q, 0) / meas.length) : null, tavg = N ? Math.round(all.reduce((t, l) => t + l.q, 0) / N) : null;
+    let h = `<div class="row2"><h3>${esc(s.n)}</h3><span class="st-chip ${st.cls}">${esc(st.t)}</span><span class="small">${AREA[s.a]} · ${esc(s.type)} · ${esc(s.sensors)}${s.tau ? ` · clear revisit ${s.tau} days` : ""}</span></div>`;
+    h += `<div class="stats"><span>${N} clear looks counted</span><span>${n} plume${n === 1 ? "" : "s"}${all.some(l => l.k === "below") ? " (1 below its limit)" : ""}</span>${N ? `<span>persistence ${n}/${N} = ${f2(n / N)}</span><span>Pr(P > 0.4) = ${f2(prAbove(n, N, P0))}</span>` : ""}${mean != null ? `<span>mean of measurable ${mean} kg/h</span>` : ""}${tavg != null ? `<span>time-averaged ≈ ${tavg} kg/h</span>` : ""}${s.tau ? `<span>last clear look ${day(lastValid(s))} (o = ${overdue(s).toFixed(1)})</span>` : ""}</div>`;
+    h += `<div class="cols2w"><div class="plot">${timeline(s, from)}</div><div class="plot">${s.isNew ? `<p class="small">A source founded by a plume does not count that plume, so its persistence starts from Beta(1, 1) and stays there until it is looked at again. Attribution has not linked it to a facility.</p>` : posterior(n, N)}</div></div><div class="toast" id="src-toast"></div>${legend}`;
+    if (c && (c.repair || c.verified != null)) h += `<div class="note">${ctrDots(c)} ${c.repair ? `Repair claimed on ${day(s.repair)}. P̂ = ${f2(c.p)} (${c.n} plumes in ${c.N} clear looks before it), so with α = 0.05 the repair is verified after ${c.need} clear looks with no plume. ${c.got} so far (${c.clear.map(l => day(l.d)).join(", ")}).` : `Ended ${day(c.verified)}: ${c.need} clear looks with no plume after ${day(c.start)}, and (1 − ${f2(c.p)})^${c.need} = ${(1 - c.p) ** c.need < 0.01 ? ((1 - c.p) ** c.need).toFixed(3) : ((1 - c.p) ** c.need).toFixed(3)} is under α = 0.05.`} The event's own bounds close at the first clear look after the last plume; the alert waits for this.</div>`;
+    const al = ALERTS.filter(a => a.src === s.id);
+    h += `<div><div class="grp">Alerts it raised</div>${al.length ? `<ul class="hist">${al.map(a => `<li><button type="button" class="lnk2" data-alert="${a.id}">${day(a.d)} ${a.t}</button> ${a.m.map(m => RULE[m.r].n.toLowerCase()).join(" and ")} · ${a.st}</li>`).join("")}</ul>` : `<p class="small">None since 15 Sep.</p>`}</div>`;
+    h += `<div><div class="grp">Watched by</div><div class="chips">${W.filter(w => !w.paused && inTarget(w.tg, s)).map(w => `<span class="chip-t">${esc(w.n)}</span>`).join("")}</div></div>`;
+    h += `<div class="links"><span class="small">The same source</span><button type="button" class="lnk2" data-ext="Labeller">in the Labeller (its plumes and labels)</button><button type="button" class="lnk2" data-ext="Attribution">in Attribution (who operates it)</button><button type="button" class="lnk2" data-ext="Explorer">in the Explorer (its scenes and coverage)</button></div>`;
+    $("#src-body").innerHTML = h;
+  }
+  $("#src-from").addEventListener("click", e => { const b = e.target.closest("[data-from]"); if (b) { from = +b.dataset.from; srcdraw(); } });
+  $("#wz-source").addEventListener("click", e => {
+    if (e.target.closest("[data-back]")) { showTab(srcBack); return; }
+    const a = e.target.closest("[data-alert]"); if (a) { aSel = +a.dataset.alert; aFilt = "all"; showTab("alerts"); return; }
+    const lk = e.target.closest("[data-look]"); if (lk) { const l = S[srcId].looks.find(x => x.d === +lk.dataset.look); $("#src-toast").textContent = l && l.id ? plumeMsg(l.id) : lookMsg(S[srcId], +lk.dataset.look); return; }
+    const x = e.target.closest("[data-ext]"); if (x) $("#src-toast").textContent = extMsg(x.dataset.ext, S[srcId]);
+  });
+
+  // ---- Watches ----
+  const ruleText = r => RORDER.filter(k => r[k]).map(k => k === "plume" ? `new plume ≥ ${r.plume.q0} kg/h` : k === "persist" ? `persistent (Pr(P > ${r.persist.p0}) ≥ 0.9)` : k === "ended" ? `ended (α = ${r.ended.alpha})` : k === "overdue" ? `overdue (o ≥ ${r.overdue.o0})` : RULE[k].n.toLowerCase()).join(", ");
+  let wToast = "";
+  function wdraw() {
+    $("#w-body").innerHTML = `<div class="wcards">${W.map(w => {
+      const rp = replay(w), last = ALERTS.filter(a => a.m.some(m => m.w === w.id)).sort((x, y) => y.d - x.d || y.t.localeCompare(x.t))[0];
+      return `<div class="wcard ${w.paused ? "paused" : ""}"><span class="t">${esc(w.n)}${w.team ? `<span class="pill">team · ${esc(w.team)} · ${w.subs.length} people</span>` : `<span class="pill">yours</span>`}${w.paused ? `<span class="st-chip done">paused</span>` : ""}</span><span>${rp.ev.length ? "" : ""}${ruleText(w.r)} · in ${esc(tgText(w.tg))}</span><span class="m">counts from ${w.from === 2 ? "labelled" : "confirmed"} · ${DEL[w.del]} · ${nAlerts(rp.ev)} alert${nAlerts(rp.ev) === 1 ? "" : "s"} in the replay since 15 Sep${last ? ` · last fired ${day(last.d)} ${last.t}` : ""}</span><span class="row2"><button type="button" class="bt sm" data-wedit="${w.id}">Edit</button><button type="button" class="bt sm" data-wpause="${w.id}">${w.paused ? "Resume" : "Pause"}</button></span></div>`;
+    }).join("")}${wToast ? `<p class="small">${esc(wToast)}</p>` : ""}</div>`;
+    wToast = "";
+  }
+  $("#w-body").addEventListener("click", e => {
+    const ed = e.target.closest("[data-wedit]"); if (ed) { openEditor(W.find(w => w.id === +ed.dataset.wedit)); return; }
+    const p = e.target.closest("[data-wpause]"); if (p) { const w = W.find(w => w.id === +p.dataset.wpause); w.paused = !w.paused; wdraw(); }
+  });
+  $("#w-new").addEventListener("click", () => openEditor(null));
+
+  // ---- the editor ----
+  let DR = null;
+  const RDEF = { plume: { q0: 100 }, source: {}, persist: { p0: 0.4 }, ended: { alpha: 0.05 }, back: {}, overdue: { o0: 3 } };
+  const RHELP = {
+    plume: "a plume at or above Q₀ reaches the state counted from",
+    source: "Attribution confirms a source we did not know, after a plume that none explained",
+    persist: "while Pr(P > p₀) ≥ 0.9; closes below 0.8",
+    ended: "enough clear looks with no plume after the last one, or after a claimed repair, that the quiet is unlikely by chance",
+    back: "a plume at a source whose last event ended or whose repair was verified",
+    overdue: "no clear look for o times the source's clear revisit",
+  };
+  function openEditor(w, over) {
+    DR = w ? JSON.parse(JSON.stringify(w)) : { id: null, n: "New watch", subs: ["you"], tg: { t: "loc", v: "permian" }, r: { plume: { q0: 100 } }, from: 2, del: "app" };
+    if (over) Object.assign(DR.r, over);
+    showTab("edit"); edraw();
+  }
+  function tgControl() {
+    const tg = DR.tg;
+    if (tg.t === "loc") return `<select data-e="tgv">${Object.entries(LOC).map(([k, t]) => `<option value="${k}" ${tg.v === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+    if (tg.t === "area") return `<select data-e="tgv">${Object.entries(AREAS).map(([k, t]) => `<option value="${k}" ${tg.v === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select><span class="small">In the app you draw the area on the map; these are areas drawn earlier.</span>`;
+    if (tg.t === "src") return `<div class="chips">${SRC.map(s => `<button type="button" class="chip-t ${tg.v.includes(s.id) ? "on" : ""}" data-esrc="${s.id}">${esc(s.n)}</button>`).join("")}</div>`;
+    if (tg.t === "fac") return `<select data-e="tgv">${SRC.filter(s => !s.isNew).map(s => `<option value="${s.id}" ${tg.v === s.id ? "selected" : ""}>${esc(s.n)}</option>`).join("")}</select><span class="small">A facility groups every source on its site.</span>`;
+    return `<span class="small">Every source of the kind ch4_plume, wherever it is.</span>`;
+  }
+  function emap() {
+    const X = f => 66 + f * 224, Y = f => 18 + f * 150;
+    const inA = v => DR.tg.t === "area" && DR.tg.v === v, inL = DR.tg.t === "loc" && DR.tg.v === "permian" || DR.tg.t === "kind";
+    let g = `<rect x="62" y="12" width="232" height="162" rx="14" fill="${inL ? "var(--sea-soft)" : "none"}" stroke="var(--muted)" stroke-width="1.2"/><text x="290" y="168" font-size="9.5" text-anchor="end" fill="var(--muted)">Permian Basin (monitored)</text>`;
+    g += `<path d="M70 20 L176 20 L170 168 L70 168 Z" fill="${inA("delaware") ? "var(--sea-soft)" : "none"}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="74" y="162" font-size="9" fill="var(--muted)">Delaware</text>`;
+    g += `<path d="M188 20 L288 20 L288 168 L182 168 Z" fill="${inA("midland") ? "var(--sea-soft)" : "none"}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="284" y="32" font-size="9" text-anchor="end" fill="var(--muted)">Midland</text>`;
+    g += `<path d="M6 60 L54 52 L56 150 L8 158 Z" fill="${inA("pecos") ? "var(--oracle-soft)" : "none"}" stroke="${inA("pecos") ? "var(--oracle)" : "var(--muted)"}" stroke-dasharray="4 3"/><text x="30" y="172" font-size="9" text-anchor="middle" fill="var(--muted)">Pecos valley</text>`;
+    if (DR.tg.t === "loc" && DR.tg.v === "pad7pt") g += `<circle cx="${X(0.32)}" cy="${Y(0.38)}" r="13" fill="var(--sea-soft)" stroke="var(--sea)"/>`;
+    for (const s of SRC) { const on = inTarget(DR.tg, s) && monitored(DR.tg); g += `<circle cx="${X(s.xy[0])}" cy="${Y(s.xy[1])}" r="4" fill="${on ? C.yours : "var(--paper)"}" stroke="${on ? C.yours : "var(--muted)"}" stroke-width="1.3"><title>${esc(s.n)}</title></circle>`; }
+    return `<svg viewBox="0 0 300 180" role="img" aria-label="the watch's target over the basin">${g}</svg>`;
+  }
+  function erep() {
+    const { ev, t0 } = replay(DR), nw = Math.ceil((NOW - t0 + 1) / 7);
+    const bins = Array.from({ length: nw }, () => ({}));
+    ev.forEach(e => { const b = bins[Math.min(nw - 1, Math.floor((e.d - t0) / 7))]; b[e.r] = (b[e.r] || 0) + 1; });
+    const mx = Math.max(3, ...bins.map(b => Object.values(b).reduce((t, v) => t + v, 0)));
+    const bw = 280 / nw;
+    let g = "";
+    bins.forEach((b, i) => { let y = 100; RORDER.forEach(r => { if (!b[r]) return; const hh = b[r] / mx * 84; y -= hh; g += `<rect x="${10 + i * bw + 2}" y="${y}" width="${bw - 4}" height="${hh}" fill="${RULE[r].c}"/>`; }); g += i % 2 === 0 ? `<text x="${10 + (i + 0.5) * bw}" y="114" font-size="8.5" text-anchor="middle" fill="var(--muted)">${day(t0 + i * 7)}</text>` : ""; });
+    g += `<line x1="10" y1="100" x2="290" y2="100" stroke="var(--muted)"/><text x="10" y="12" font-size="9" fill="var(--muted)">alerts a week (max ${mx})</text>`;
+    const na = nAlerts(ev), used = RORDER.filter(r => DR.r[r]);
+    let h = `<div class="grp">Replay</div>`;
+    if (!monitored(DR.tg)) return h + `<div class="note warn">Nothing to replay: no monitoring location covers this area, so we have no looks there.</div>`;
+    h += `<div><b style="font-size:1.4rem">${na}</b> alert${na === 1 ? "" : "s"} since 15 Sep <span class="small">(the last 90 days; the Permian Basin has been monitored for ${NOW - t0} of them), about ${(na / ((NOW - t0) / 7)).toFixed(1)} a week</span></div>`;
+    h += `<div class="plot"><svg viewBox="0 0 300 120" role="img" aria-label="alerts per week">${g}</svg></div><div class="legend small">${used.map(r => `<span><i style="width:10px;height:10px;background:${RULE[r].c};border-radius:2px"></i>${RULE[r].n} (${ev.filter(e => e.r === r).length})</span>`).join("")}</div>`;
+    h += ev.length ? `<div class="small">The last it would have raised</div><ul class="rp-list">${ev.slice(-6).reverse().map(e => `<li>${day(e.d)} · ${esc(e.s.n)} · ${RULE[e.r].n.toLowerCase()} · ${esc(e.x)}</li>`).join("")}</ul>` : `<p class="small">It would have raised nothing.</p>`;
+    return h + `<p class="small">Replayed on the rows as they were validated at the time; plumes that were only labelled later count from their label's date.</p>`;
+  }
+  function edraw() {
+    $("#e-crumbs").innerHTML = `<button type="button" class="crumb" data-eback>Watches</button> › ${esc(DR.id ? DR.n : "new watch")}`;
+    const seg = (key, opts, cur) => `<span class="seg">${opts.map(([v, t, dis]) => `<button type="button" data-${key}="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled title='after Attribution’s redesign'" : ""}>${t}</button>`).join("")}</span>`;
+    let L1 = `<div class="fld"><label for="e-name">Name</label><input type="text" id="e-name" value="${esc(DR.n)}"></div>`;
+    L1 += `<div class="fld"><span class="lb">Target</span>${seg("etg", Object.entries(TGT).map(([k, t]) => [k, t, k === "op"]), DR.tg.t)}${tgControl()}</div>`;
+    if (!monitored(DR.tg)) L1 += `<div class="note warn">No monitoring location covers this area, so we record no looks there: only imported plumes would reach this watch, and persistent, ended, back on and overdue can never fire. <button type="button" class="lnk2" data-eext>Add a monitoring location in the Explorer</button></div>`;
+    L1 += `<div class="fld"><span class="lb">Rules</span>${RORDER.map(r => { const on = !!DR.r[r], v = DR.r[r] || RDEF[r]; const inp = r === "plume" ? `Q₀ <input type="number" min="0" step="50" value="${v.q0}" data-ei="q0" ${on ? "" : "disabled"}> kg/h` : r === "persist" ? `p₀ <input type="number" min="0.05" max="0.95" step="0.05" value="${v.p0}" data-ei="p0" ${on ? "" : "disabled"}>` : r === "ended" ? `α <input type="number" min="0.01" max="0.2" step="0.01" value="${v.alpha}" data-ei="alpha" ${on ? "" : "disabled"}>` : r === "overdue" ? `o ≥ <input type="number" min="1" max="6" step="0.5" value="${v.o0}" data-ei="o0" ${on ? "" : "disabled"}>` : "";
+      return `<div class="rrow ${on ? "" : "off"}"><input type="checkbox" data-er="${r}" ${on ? "checked" : ""} aria-label="${RULE[r].n}"><span>${rb(r)}</span><span>${inp}</span><small>${RHELP[r]}</small></div>`; }).join("")}</div>`;
+    L1 += `<div class="fld"><span class="lb">Counts from</span>${seg("efrom", [[2, "labelled"], [3, "confirmed"]], DR.from)}</div>`;
+    L1 += `<div class="fld"><span class="lb">Delivery</span>${seg("edel", [["app", "in the app"], ["now", "+ email at once"], ["digest", "+ 08:00 digest"]], DR.del)}</div>`;
+    L1 += `<div class="fld"><span class="lb">People</span><div class="chips">${["you", "JM", "AR", "MK"].map(p => `<button type="button" class="chip-t ${DR.subs.includes(p) ? "on" : ""}" data-esub="${p}" ${p === "you" ? "disabled" : ""}>${p}${p === "you" ? " (owner)" : ""}</button>`).join("")}</div><span class="small">${DR.subs.length > 1 ? "A team watch: everyone has their own seen; Keep and Dismiss are shared." : "Only you."}</span></div>`;
+    L1 += `<div class="row2"><button type="button" class="bt pri sm" data-esave>Save</button><button type="button" class="bt sm" data-eback>Cancel</button></div>`;
+    $("#e-body").innerHTML = `<div class="ed"><div>${L1}</div><div><div class="plot">${emap()}</div><div id="e-rep">${erep()}</div></div></div>`;
+  }
+  $("#wz-edit").addEventListener("click", e => {
+    if (e.target.closest("[data-eback]")) { showTab("watches"); return; }
+    if (e.target.closest("[data-eext]")) { e.target.closest("[data-eext]").textContent = "Opens the Explorer at this area (another app; not in this mockup)"; return; }
+    const t = e.target.closest("[data-etg]"); if (t && !t.disabled) { const k = t.dataset.etg; DR.tg = k === "loc" ? { t: k, v: "permian" } : k === "area" ? { t: k, v: "delaware" } : k === "src" ? { t: k, v: ["pad7"] } : k === "fac" ? { t: k, v: "gp6" } : { t: k }; edraw(); return; }
+    const s = e.target.closest("[data-esrc]"); if (s) { const v = DR.tg.v, i = v.indexOf(s.dataset.esrc); if (i >= 0) v.splice(i, 1); else v.push(s.dataset.esrc); edraw(); return; }
+    const f = e.target.closest("[data-efrom]"); if (f) { DR.from = +f.dataset.efrom; edraw(); return; }
+    const d = e.target.closest("[data-edel]"); if (d) { DR.del = d.dataset.edel; edraw(); return; }
+    const p = e.target.closest("[data-esub]"); if (p && !p.disabled) { const i = DR.subs.indexOf(p.dataset.esub); if (i >= 0) DR.subs.splice(i, 1); else DR.subs.push(p.dataset.esub); if (DR.subs.length > 1 && !DR.team) DR.team = "shared"; if (DR.subs.length === 1) delete DR.team; edraw(); return; }
+    if (e.target.closest("[data-esave]")) {
+      DR.n = $("#e-name").value || "Unnamed watch";
+      if (DR.id) { const i = W.findIndex(w => w.id === DR.id); W[i] = DR; wToast = `Saved “${DR.n}”.`; } else { DR.id = Math.max(...W.map(w => w.id)) + 1; W.push(DR); wToast = `Created “${DR.n}”. It starts with what is validated from now on; the replay is only a preview.`; }
+      showTab("watches");
+    }
+  });
+  $("#wz-edit").addEventListener("change", e => {
+    const r = e.target.closest("[data-er]"); if (r) { if (r.checked) DR.r[r.dataset.er] = { ...RDEF[r.dataset.er] }; else delete DR.r[r.dataset.er]; edraw(); return; }
+    const v = e.target.closest("[data-e=tgv]"); if (v) { DR.tg.v = v.value; edraw(); }
+  });
+  $("#wz-edit").addEventListener("input", e => {
+    const i = e.target.closest("[data-ei]"); if (!i) return;
+    const k = i.dataset.ei, x = parseFloat(i.value); if (!isFinite(x)) return;
+    const r = k === "q0" ? "plume" : k === "p0" ? "persist" : k === "alpha" ? "ended" : "overdue";
+    if (DR.r[r]) { DR.r[r][k] = x; $("#e-rep").innerHTML = erep(); }
+  });
+
+  adraw();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+</body>
+</html>
