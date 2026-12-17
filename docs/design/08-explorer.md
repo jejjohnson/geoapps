@@ -10,23 +10,16 @@ Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked 
 - **Every number says where it comes from.** *Held* is a fact from our database, *catalog* a fact about what exists, *estimate* a guess about what pixels show or what will happen, and an ingest replaces an estimate with the fact.
 - **Three zooms in one app, over one time window.** The globe (coverage per mission across the world), a region (a basin on fine cells, its monitoring, its sources and candidates, as statistics or as the scenes themselves) and a source (its scenes, ours and theirs, by contract). H3 cells at resolution 3 and 7 carry the statistics.
 
-**The mockup.** The decisions below were taken on [an interactive review page](https://jejjohnson.github.io/geoapps/mockups/08-explorer.html) with a working mockup of the three tabs. It is kept in the repository as `docs/design/mockups/08-explorer.html` (open it in a browser; it needs no build), and its screens are described under "The mockup" below. Where the review page and this document differ, this document wins.
+**The mockup.** This document comes with two pages beside it. [The review page](https://jejjohnson.github.io/geoapps/mockups/08-explorer-review.html) is the interactive page these decisions were taken on, its reasoning and open questions as they stood around a working mockup of the three tabs; [the mockup](https://jejjohnson.github.io/geoapps/mockups/08-explorer.html) is that mockup alone, with a short note on how to use it, and is embedded under "The mockup" below. Both are kept in the repository (`docs/design/mockups/08-explorer-review.html` and `08-explorer.html`) and open in a browser with no build. Where either differs from this document, this document wins.
 
 ## The mockup
 
-```{iframe} https://jejjohnson.github.io/geoapps/mockups/08-explorer.html#mockup
+```{iframe} https://jejjohnson.github.io/geoapps/mockups/08-explorer.html
 :width: 100%
-:title: The Explorer's review page, at its mockup
-:placeholder: ../images/design/08-explorer/region-sources.png
+:title: The Explorer mockup
 ```
 
-![The globe tab: clear revisit per mission on H3 cells, EMIT's 52° limit dashed, the campaign regions marked](../images/design/08-explorer/globe.png)
-
-![The region tab in its statistics view: the Permian on fine cells, its monitoring switches, and the sources table with each source's past, now and next 14 days](../images/design/08-explorer/region-sources.png)
-
-![The region tab in its scenes view: one EMIT overpass, held, with its cloud and the look it recorded at each source under it](../images/design/08-explorer/region-scenes.png)
-
-![The source tab: pad 7's results by contract, the map of footprints, and the time bar of looks held and not held](../images/design/08-explorer/source.png)
+[Open the mockup full screen](https://jejjohnson.github.io/geoapps/mockups/08-explorer.html).
 
 - **The time window,** above every tab: a start and an end on sliders over a histogram of looks per week, with presets. Every number on every tab recomputes when it moves.
 - **Globe.** Statistic chips and mission chips (their valid looks pooled), the world on H3 resolution 3, and a cell's summary on click; the Permian cell opens its region.

@@ -11,19 +11,16 @@ Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked 
 - **Every parameter and every edge can be looked at.** Each block lists its settings (default, set, locked, from input, fitted), and the inspector shows the data on any edge as a map, a histogram with its density, a spectrum, a scatter, a time series or a table.
 - **One app, the Lab, does the whole loop.** Build draws and previews pipelines, Compare swaps any block (an interpolator, a detector, the sensor) and compares at the edge of the swap, and Promote makes a version the one production runs, recorded as a row with its evidence.
 
-**The mockup.** The decisions below were taken on [an interactive review page](https://jejjohnson.github.io/geoapps/mockups/07-workbench-and-lab.html) with a working mockup of the Build tab and a Compare screen. It is kept in the repository as `docs/design/mockups/07-workbench-and-lab.html` (open it in a browser; it needs no build), and its screens are described under "The mockup" below. Where the review page and this document differ, this document wins.
+**The mockup.** This document comes with two pages beside it. [The review page](https://jejjohnson.github.io/geoapps/mockups/07-workbench-and-lab-review.html) is the interactive page these decisions were taken on, its reasoning and open questions as they stood around a working mockup of the Build tab and a Compare screen; [the mockup](https://jejjohnson.github.io/geoapps/mockups/07-workbench-and-lab.html) is that mockup alone, with a short note on how to use it, and is embedded under "The mockup" below. Both are kept in the repository (`docs/design/mockups/07-workbench-and-lab-review.html` and `07-workbench-and-lab.html`) and open in a browser with no build. Where either differs from this document, this document wins.
 
 ## The mockup
 
-```{iframe} https://jejjohnson.github.io/geoapps/mockups/07-workbench-and-lab.html#mockup
+```{iframe} https://jejjohnson.github.io/geoapps/mockups/07-workbench-and-lab.html
 :width: 100%
-:title: The Lab's review page, at its mockup
-:placeholder: ../images/design/07-workbench-and-lab/build.png
+:title: The Lab mockup
 ```
 
-![The Build tab: the bank of blocks, the EMIT lane with its level barriers, the wind lane joining at quantify, and the inspector on the retrieval's output edge](../images/design/07-workbench-and-lab/build.png)
-
-![A Compare screen: the base and the variant swiped over each other, compared at the result contract](../images/design/07-workbench-and-lab/compare.png)
+[Open the mockup full screen](https://jejjohnson.github.io/geoapps/mockups/07-workbench-and-lab.html).
 
 - **The Build tab.** On the left, the bank of blocks (products, preprocessing, retrieval, joins, saved pipelines). In the middle, the lane view: one block per row, the dashed barriers between them naming the data level and quantity on that edge, a "crosses L1 → L2" badge on each block that changes level and a "bridge" badge on each one that changes shape. The ingest adapter heads the lane and the record adapter ends it. The wind product comes in on its own lane and joins at `quantify` through `wind at sources`. A block's ⚙ opens its exposed parameters, each in one of the five states.
 - **The inspector.** Clicking a block, or an edge (in or out), shows the contract card of that edge and the data on it in a viewer chosen by its contract (a map, a histogram with its density, a scatter, a spectrum), with the preview worker's cache line under it.

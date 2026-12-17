@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workbench and Lab</title>
+<title>Lab mockup</title>
 <script>
 window.MathJax = {
   tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
@@ -226,214 +226,9 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
 @media (max-width: 720px) { .insp-b { grid-template-columns: minmax(0, 1fr); } }
 </style>
 <main>
-<div style="border:1px solid var(--rule);border-left:4px solid var(--sea);border-radius:6px;padding:0.6rem 0.8rem;margin:0 0 1.2rem;background:var(--panel);font-size:0.9rem">This is the review page the Lab design was decided on, kept with its working mockup. The decisions are recorded in <a href="https://jejjohnson.github.io/geoapps/workbench-and-lab">the design document</a>; where the two differ, the document wins.</div>
-<div class="eyebrow">geoapps · design 07 · draft for comments</div>
-<h1>Pipelines you can draw, swap and compare</h1>
-<p class="lede">16 Dec 2026 · J. Emmanuel Johnson · draft. Two apps on one idea: the <strong>Workbench</strong>, where a pipeline is drawn from a bank of operators and saved pipelines and previewed live, and the <strong>Model lab</strong>, generalised so that any block (a preprocessing step, an interpolator, a detector, a whole sensor's front end) can be swapped and the results compared.</p>
-
-<section class="tldr" aria-label="In short">
-  <span class="tag">In short</span>
-  <ul>
-    <li><strong>A pipeline is a pipekit Graph.</strong> Saving it is pipekit's <code>dumps</code>, loading a saved one is <code>loads_sandboxed</code>, which builds nothing unless every class in it is on the allowlist, so people can wire pipelines together without ever running arbitrary code.</li>
-    <li><strong>Two contracts frame every pipeline.</strong> An ingest adapter turns a product into the <em>scene contract</em>; a record adapter turns the <em>result contract</em> into database rows. The science in between only ever sees those two shapes.</li>
-    <li><strong>Blocks nest.</strong> A block can be a pipeline; the standard blocks are the steps between the stack's data levels (L1 → L2 → L3 → L4), drawn as dashed barriers so crossing from one product to the next is visible, and a lazy pipeline is four blocks and a careful one is forty operators, and both are the same object at different zooms.</li>
-    <li><strong>Every block has a contract on each edge, at every zoom.</strong> Retrieval takes a Scene (L1) and gives an Enhancement (L2); inside it, preprocess takes a swath and gives a grid. Inside a block anything goes; anything that meets its edges can replace it.</li>
-    <li><strong>Every edge can be looked at.</strong> Click a block to see its contracts (fields, shapes, units) and the data crossing them as a map, a histogram with its density, a spectrum, a scatter or a table, whichever the contract's type allows.</li>
-    <li><strong>Every parameter is visible, and most can be changed.</strong> Each block has a ⚙ dropdown of its settings, each marked default, set, locked, from input or fitted; changing one (interpolation from linear to nearest) makes an unsaved new version and reruns only what is downstream.</li>
-    <li><strong>Pipelines are graphs, not lines.</strong> A wind product comes in through its own adapter, on its own lane, and joins the plume lane where the flux is computed; a join checks that its inputs agree on where and when, not only on their types.</li>
-    <li><strong>The lab compares variants at the edge of what was swapped.</strong> Swap a regrid and compare maps; swap EMIT for EnMAP and compare plumes and fluxes, on synthetic scenes with known truth first.</li>
-    <li><strong>Live is two speeds.</strong> A preview runs on one window in seconds, cached block by block; a run is a job on the whole scene or archive, in a sandbox until promoted.</li>
-  </ul>
-</section>
-
-<h2>Why</h2>
-<p>Today a pipeline is code. The EMIT methane chain is <code>plumax.pipelines.EmitPlumes</code>, run by the <code>record_emit_scene</code> step, and trying anything different means editing it: interpolate another way, threshold differently, use a new detector, point it at another sensor. Each experiment is a branch or a notebook, its results land wherever that notebook wrote them, and comparing two of them is done by hand. The pieces to do better already exist in the stack (pipekit composes and serialises operators, geoapps runs jobs, records lineage and serves rasters through titiler), so what is missing is the surface that puts them together and the conventions that make one person's block fit another's pipeline.</p>
-
-<h2>The shape of every pipeline</h2>
-<div class="chart">
-  <div class="box"><span class="num">in</span><div><div class="name">Product files</div><div class="sub">EMIT L1B, EnMAP, Tanager, … in whatever format the provider ships.</div></div></div>
-  <div class="link"><span></span><span>ingest adapter: format, auth, calibration, geolocation</span></div>
-  <div class="box focus"><span class="num">⬒</span><div><div class="name">Scene contract</div><div class="sub">What every science block may assume.</div></div>
-    <div class="sig"><span class="d">data</span><span>radiance <code>(row, col, band)</code> <span class="chip">µW cm⁻² sr⁻¹ nm⁻¹</span></span>
-    <span class="d">bands</span><span>wavelengths and widths, and the instrument (its band responses)</span>
-    <span class="d">where</span><span>a map grid, or the swath with lat/lon (EMIT's GLT) and the viewing geometry</span>
-    <span class="d">which</span><span>scene id, time, sensor, and the pinned snapshot it was read from</span></div></div>
-  <div class="link"><span></span><span>the swappable science, at any zoom</span></div>
-  <div class="box"><span class="num">L1→</span><div><div class="name">[retrieval] → [detector] → [quantify]</div><div class="sub">Standard blocks, each a pipeline you can open.</div></div></div>
-  <div class="link"><span></span><span></span></div>
-  <div class="box focus"><span class="num">⬓</span><div><div class="name">Result contract</div><div class="sub">What any run must hand over: <code>SceneResult</code> today, generalised per kind.</div></div>
-    <div class="sig"><span class="d">looks</span><span>every watched area seen, clear or not, with its detection limit</span>
-    <span class="d">candidates</span><span>outlines and origins as lon/lat GeoJSON, with the kind's marks</span>
-    <span class="d">recipe</span><span>the pipeline's content hash, its settings, the model inside it</span>
-    <span class="d">evidence</span><span>where the intermediate arrays were written (a pinned snapshot)</span></div></div>
-  <div class="link"><span></span><span>record adapter: marks checked (L2), written through geoapps_db.repo</span></div>
-  <div class="box"><span class="num">out</span><div><div class="name">Database rows</div><div class="sub">To production, or to a sandbox stream that never reaches alerts, exports or label sets (J3).</div></div></div>
-</div>
-
-<h2>Contracts and adapters</h2>
-<p>The two contracts are what let blocks from different people fit together, so they are typed objects with validation, not conventions in a README. The scene contract is checked before any science runs and the result contract before any row exists; a pipeline that fails either fails at its edge, with the field it got wrong.</p>
-<p>The exit half exists already. <code>kinds/ch4-plume/scene.py</code> defines <code>SceneResult</code>, and its docstring makes the point this page builds on: a chain run anywhere (a flow, a notebook, a team's own infrastructure) reaches the database through the same contract. What changes is that it stops being methane-shaped: the envelope (scene, recipe, looks, evidence) becomes geoapps-core's, and each event kind supplies the marks model of its candidates, which it already registers. The entry half is the gap. geoproducts' EMIT reader does an adapter's job, but no shared type says what an EnMAP reader would also have to produce. That type is about sensors, not about geoapps, so it belongs in GeoStack: the canonical L1 scene that readers produce and radtrax's instruments describe.</p>
-<p>The layers settle where it lives. GeoModels may import GeoStack and not the other way round, so the Scene type cannot hold a radtrax <code>Instrument</code>; it is split in two (decided 17 Dec 2026). geoarray holds a generic, sensor-agnostic <code>Scene</code> bundle: one acquisition's data carrier (<code>GeoArray</code> or <code>GeoSwath</code>, with the band description in its per-band attrs), a carrier of viewing geometry (solar and view zenith and azimuth) and its provenance (scene id, time, sensor, snapshot). The contracts themselves are keyed by level, quantity and shape, not by reader, because readers bring data in at whatever level the provider ships (EMIT's L1B radiance and its L2B enhancement, a provider's plume list, ERA5 at L4 · reanalysis). They live in a small package at the bottom of the geotoolz workspace, <code>geotoolz-contracts</code> (<code>geocontracts</code>), extracted rather than written: <code>xrproducts.types</code> moves into it (the CF <code>Variable</code> registry with its validators, <code>BBox</code>, <code>TimeRange</code>), with <code>xrops.cf</code>'s coordinate validators and <code>xrops.ocn</code>'s, and it adds the levels, the stages, the shapes and a <code>Contract</code> (level × <code>Variable</code> × shape, with required metadata), the L1 optical scene contract among them (radiance in µW cm⁻² sr⁻¹ nm⁻¹, wavelengths and widths required, band responses where shipped). Every reader declares its contract, and in the Workbench a product's lane starts at the barrier that contract names, so an EMIT L2B lane skips retrieval. radtrax builds its instrument from a Scene, as <code>emit_instrument</code> today does from an EMIT image. The contract fixes units as well as names, so an adapter converts on the way in: EMIT's radiance is in µW cm⁻² sr⁻¹ nm⁻¹, and if I remember EnMAP's L1B right it is delivered in mW m⁻² sr⁻¹ nm⁻¹, a factor of ten apart that no science block should ever have to know about. The type is also where the contract cards come from: its fields, shapes and units are read from it, never written twice. I would start with the Scene alone, as it unblocks EnMAP, and move the Enhancement and the masks upstream only when a second user needs them.</p>
-<div class="rules">
-  <div><b>In an adapter</b>Only what is particular to the product: its format, its auth (through geocloud's credentials, never the adapter's own), its calibration, attaching its geolocation.</div>
-  <div><b>In a block</b>Anything scientific, so it can be swapped and compared: bad-band masking, destriping, regridding, orthorectification.</div>
-</div>
-<div class="note"><span class="tag">Example</span><p>"Is orthorectification optional?" is settled by the contracts, not by the person drawing. EMIT's reader deliberately does not orthorectify: it returns the swath with the GLT in its metadata, the matched filter runs on the swath, and only its outputs go through the GLT. The scene contract accepts swath plus geolocation and the result contract demands lon/lat outlines, so orthorectification is an ordinary block somewhere between them, early or late, and the lab can compare the two choices.</p></div>
-
-<h2>Blocks, nesting and standard levels</h2>
-<p>A block is either an operator or a pipeline, and a pipeline in the bank is a block like any other, so a pipeline can be read at whatever zoom suits the reader. The lazy way to build one is to pick one block per standard level; the careful way is to open those blocks and work on what is inside. Both are the same saved object.</p>
-<div class="layers">
-  <div class="layer"><span class="ln">Level view</span><span class="lw">[EMIT product] → [retrieval] → [detector] → [quantify]</span></div>
-  <div class="down">open [retrieval]</div>
-  <div class="layer"><span class="ln">Stage view</span><span class="lw">[preprocess] → [interpolate] → matched filter</span></div>
-  <div class="down">open [preprocess]</div>
-  <div class="layer"><span class="ln">Operator view</span><span class="lw">rescale → flip → bad-band mask → regrid</span></div>
-</div>
-<p>The standard levels come from the stack's own data levels (the <code>data-levels</code> axis, L0 to L5), and the edges between them are the standard contracts. They are what make pipelines from different people swap cleanly; custom blocks and custom levels are allowed, but they swap only with blocks that meet the same edges.</p>
-<div class="tbl"><table>
-  <thead><tr><th>Standard block</th><th>Step</th><th>Level of its outgoing edge</th></tr></thead>
-  <tbody>
-    <tr><td class="k">[product]</td><td>read and calibrate</td><td><b>L1</b> · the scene contract: calibrated radiance</td></tr>
-    <tr><td class="k">[retrieval]</td><td>retrieve</td><td><b>L2</b> · an enhancement field in ppm·m, with its uncertainty</td></tr>
-    <tr><td class="k">[detector]</td><td>detect</td><td><b>L3</b> · plume masks: analysis-ready objects on the scene's grid, with a score each</td></tr>
-    <tr><td class="k">[quantify]</td><td>integrate and estimate</td><td><b>L4</b> · plumes with IME and Q, which need a model's wind: the result contract</td></tr>
-    <tr><td class="k">(geoapps)</td><td>aggregate across scenes</td><td><b>L5</b> · custom products built across scenes (persistence, as we define it, first; then events, attribution, annual totals), outside the per-scene pipeline</td></tr>
-  </tbody>
-</table></div>
-<div class="note"><span class="tag">Decided</span><p>A level says what information the data holds (<a href="https://github.com/jejjohnson/geostack/issues/486">geostack #486</a>). L3 keeps the observations' support: gridded, composited or segmented, with no value where nothing was observed, so plume masks are L3. L4 begins where a model or a prior supplies any value (a filled gap, an analysis, a forecast, a quantity that needs model input), so the flux, which needs the wind, is L4. L5 is a custom product built across scenes or time, such as persistence as we define it. This replaces the stack's old L3 ("a gap-filled grid") and moves gap filling from L2 → L3 to L3 → L4, which agrees with how GHRSST and DUACS label their products; the change runs through geostack, pipekit, geoknowledge and geoapps and is tracked in <a href="https://github.com/jejjohnson/geostack/issues/485">geostack #485</a>. In the editor every level edge is a dashed barrier across the canvas, so crossing from one product to the next is always visible, and an operator that does the crossing (the threshold inside [detector], the matched filter inside [retrieval]) wears a badge saying which.</p></div>
-
-<h3>Contracts at every zoom</h3>
-<p>The scene and result contracts are the two everyone meets, but every block declares the contract on each of its edges, at every zoom, and the editor shows them. This is what lets a user read a pipeline as the data it moves rather than as a list of function names: [retrieval] takes a Scene and gives an Enhancement, and opening it shows that [preprocess] turns the swath into a grid before the matched filter sees it. A block made of others takes its input contract from its first child and its output from its last, so the contract of a saved pipeline is never written by hand. The running example's contracts:</p>
-<div class="cards">
-  <div class="cc"><div class="cc-h"><b>Scene</b><span class="pill">L1 · scene</span></div><div class="cc-rows">
-    <div class="fr"><span><code>radiance</code></span><span class="chip">µW cm⁻² sr⁻¹ nm⁻¹</span><small>(row, col, band) or (y, x, band)</small></div>
-    <div class="fr"><span><code>wavelengths</code>, <code>fwhm</code></span><span class="chip">nm</span><small>(band,)</small></div>
-    <div class="fr"><span><code>lat</code>, <code>lon</code> or <code>crs</code>, <code>transform</code></span><span class="chip">deg · m</span><small>(row, col) or —</small></div>
-    <div class="fr"><span><code>sza</code>, <code>vza</code></span><span class="chip">deg</span><small>(row, col)</small></div>
-    <div class="fr"><span><code>instrument</code></span><span class="chip">—</span><small>band responses</small></div>
-    <div class="fr"><span><code>scene_id</code>, <code>time</code>, <code>snapshot</code></span><span class="chip">—</span></div></div></div>
-  <div class="cc"><div class="cc-h"><b>Enhancement</b><span class="pill">L2 · scene</span></div><div class="cc-rows">
-    <div class="fr"><span><code>alpha</code></span><span class="chip">ppm·m</span><small>(y, x)</small></div>
-    <div class="fr"><span><code>sigma</code></span><span class="chip">ppm·m</span><small>(y, x)</small></div>
-    <div class="fr"><span><code>target</code></span><span class="chip">(ppm·m)⁻¹</span><small>(band,)</small></div>
-    <div class="fr"><span><code>crs</code>, <code>transform</code>, <code>scene_id</code></span><span class="chip">—</span></div></div></div>
-  <div class="cc"><div class="cc-h"><b>Plume masks</b><span class="pill">L3 · scene</span></div><div class="cc-rows">
-    <div class="fr"><span><code>mask</code></span><span class="chip">bool</span><small>(y, x)</small></div>
-    <div class="fr"><span><code>labels</code></span><span class="chip">int</span><small>(y, x)</small></div>
-    <div class="fr"><span><code>score</code></span><span class="chip">—</span><small>(K,)</small></div></div></div>
-  <div class="cc"><div class="cc-h"><b>Plumes</b><span class="pill">L4 · reanalysis · collection · result contract</span></div><div class="cc-rows">
-    <div class="fr"><span><code>outline</code></span><span class="chip">lon/lat</span><small>(K,) GeoJSON</small></div>
-    <div class="fr"><span><code>origin</code></span><span class="chip">deg</span><small>(K, 2)</small></div>
-    <div class="fr"><span><code>ime</code>, <code>length</code></span><span class="chip">kg · m</span><small>(K,)</small></div>
-    <div class="fr"><span><code>q</code></span><span class="chip">kg h⁻¹</span><small>(K,)</small></div>
-    <div class="fr"><span><code>looks</code></span><span class="chip">—</span><small>(M,)</small></div></div></div>
-</div>
-<div class="tbl"><table>
-  <thead><tr><th>Block</th><th>In</th><th>Out</th></tr></thead>
-  <tbody>
-    <tr><td class="k">[EMIT product]</td><td>EMIT L1B granule</td><td>Scene (swath)</td></tr>
-    <tr><td class="k">[retrieval]</td><td>Scene (swath)</td><td>Enhancement</td></tr>
-    <tr><td class="k i1">[preprocess]</td><td>Scene (swath)</td><td>Scene (grid)</td></tr>
-    <tr><td class="k i2">rescale, flip, bad-band mask</td><td>Scene (swath)</td><td>Scene (swath)</td></tr>
-    <tr><td class="k i2">regrid</td><td>Scene (swath)</td><td>Scene (grid)</td></tr>
-    <tr><td class="k i1">interpolate</td><td>Scene (grid)</td><td>Scene (grid)</td></tr>
-    <tr><td class="k i1">matched filter</td><td>Scene (grid)</td><td>Enhancement</td></tr>
-    <tr><td class="k">[detector]</td><td>Enhancement</td><td>Plume masks</td></tr>
-    <tr><td class="k">[quantify]</td><td>Plume masks, wind</td><td>Plumes</td></tr>
-  </tbody>
-</table></div>
-<p>Contracts have a little structure, and it is what the wiring checks. Scene has two forms, swath and grid, so a block can ask for either; regrid is the block that turns one into the other, and a block that needs a grid refuses a swath when it is wired, not when it runs. A block may also keep the type and tighten it: bad-band mask gives a Scene with fewer bands, and the instrument it carries says which. (This pipeline regrids early, inside preprocess; EMIT's own chain keeps the swath to the end, and both are legal because the scene contract allows both forms.)</p>
-<p>Every contract also has a <strong>shape</strong>, which is independent of its level and decides its carrier and where its operators live (<a href="https://github.com/jejjohnson/geostack/issues/487">geostack #487</a>): a <em>scene</em> is one acquisition on its own geometry (the raster carrier, geotoolz), a <em>field</em> is many acquisitions or a model run on a shared grid with named coordinates (xarray, xrtoolz), and a <em>collection</em> is a set of discrete things (points, plumes, records; tables). The old rule of thumb, geotoolz below L3 and xrtoolz from L3 up, holds everywhere except at L3, where plume masks are scenes and binned daily grids are fields. A card reads "Plume masks · L3 · scene", and an operator that changes shape (IME turns masks into one row per plume; the wind join reads a field at the plumes' origins) is a <em>bridge</em>, badged in the editor apart from the level barriers. Where bridges should live in the stack is still open, with the use cases and the contradictions in today's code listed on #487.</p>
-<p>A saved block is versioned by content. Its hash is computed from its own settings and the hashes of what it contains:</p>
-\[ h_b = \mathrm{SHA256}( h_{\text{op}} \Vert h(\kappa_b) \Vert h_{c_1} \Vert \dots \Vert h_{c_k} ) \]
-<p>where \(h_{\text{op}}\) identifies the operator class and its package version, \(\kappa_b\) is the block's settings and \(c_1, \dots, c_k\) are its children in order. Intuitively, two blocks with the same hash compute the same thing, so the hash is at once the version, the cache key and the diff: the recipe hash that <code>SceneResult</code> carries today (\(h_{\text{chain}}\), from \(h_{\text{pre}}\), \(h_{\text{model}}\), \(h_{\text{post}}\) and the settings) is this rule for a three-block chain. Expanding a block only shows its inside; editing the inside makes a new version, so whatever used the old one still reproduces.</p>
-
-<h2>Graphs with more than one input</h2>
-<p>Few real pipelines are a single line. Quantifying a plume needs the wind, and the wind comes from a different product (ERA5's hourly reanalysis, GEOS-FP, a mesoscale run), on its own grid, at its own times, through its own provider. So a pipeline is a pipekit <code>Graph</code> with as many sources as it needs: each source has its own ingest adapter and its own lane, and the lanes meet at blocks that take more than one input.</p>
-<div class="chart">
-  <div class="box"><span class="num">A</span><div><div class="name">Plume lane</div><div class="sub">[EMIT product] → [retrieval] → [detector], ending in Plume masks (origins, overpass time).</div></div></div>
-  <div class="box" style="border-color: var(--ex); margin-top: 0.5rem"><span class="num" style="color: var(--ex)">B</span><div><div class="name">Wind lane</div><div class="sub">[ERA5 wind]: an ingest adapter that fetches the hours around the overpass and gives a Wind field, u₁₀ and v₁₀ on (time, y, x) in m s⁻¹.</div></div></div>
-  <div class="link"><span></span><span>both lanes meet</span></div>
-  <div class="box focus"><span class="num">⋈</span><div><div class="name">[wind at sources]</div><div class="sub">Takes the Wind field and the Plume masks: keeps the hours within ± 1 h of the overpass, interpolates to each origin (bilinear in space, linear in time), and aggregates them to one wind per source with its spread.</div></div>
-    <div class="sig"><span class="d">in</span><span>Wind field <span class="chip">m s⁻¹</span> and Plume masks <span class="chip">bool</span></span>
-    <span class="d">out</span><span>Wind at the sources: U₁₀ (K,) <span class="chip">m s⁻¹</span>, its spread (K,) <span class="chip">m s⁻¹</span></span></div></div>
-  <div class="link"><span></span><span>into [quantify], beside the masks</span></div>
-  <div class="box"><span class="num">Q</span><div><div class="name">[quantify]</div><div class="sub">Two inputs, Plume masks and Wind at the sources: U_eff = θ_a U₁₀ + θ_b, then Q = U_eff IME / L.</div></div></div>
-</div>
-<p>On the running example the wind lane gives U₁₀ = 7.5 m s⁻¹ at the source (the mean of the three ERA5 hours around the overpass), so U_eff = 0.34 × 7.5 + 0.44 = 3.0 m s⁻¹ and, with IME = 439 kg and L = 657 m, Q = 2.0 kg s⁻¹ = 7.2 t h⁻¹.</p>
-<p>A join checks more than types. Two inputs can both be the right contract and still not belong together: a wind field that ends an hour before the overpass, or covers the wrong region, is a well-formed Wind field and a useless one. Alignment is therefore done by explicit operators, never implicitly by the join: inside [wind at sources] it is <code>select ± 1 h</code> (time) and <code>interpolate to origins</code> (space, which is geoops' <code>InterpAt</code>), each one visible in the editor, inspectable and swappable. Where the alignment is generic (resampling one field onto another's grid, taking the nearest time step) a generic operator from the bank does it, and the join needs nothing of its own. What is left to the join is a guard: it refuses inputs that still do not line up (the wind does not cover the overpass, an origin falls outside the wind's grid), checked on the contracts' metadata as soon as a preview runs and failing at the join with what did not line up. The wiring itself checks only the types, when the wire is drawn.</p>
-<p>Aggregation being a block has the same pay-off as everywhere else. The mean over ± 1 h can be swapped for the nearest hour, for a time-weighted average, or for an ensemble that joins ERA5 and GEOS-FP into one wind with a spread (a join with three inputs). The wind product itself is a lab variant: swapping ERA5 for GEOS-FP compares Q per source while the plume lane, being unchanged, is not run again.</p>
-<p>The content hash carries over to graphs unchanged, as a block's key is its operator, its settings and the keys of its inputs, so each lane caches on its own. Changing the detector's threshold reruns the detector, the join (the origins moved) and the quantification, and not the wind fetch; changing the wind product reruns its lane, the join and the quantification, and not the retrieval. Fan-out works the same way (the Enhancement can feed the detector and a quality-check block at once), and a saved block with two inputs simply has two input ports: collapsed, [quantify] reads as Plume masks + Wind at the sources → Plumes.</p>
-
-<h2>The Workbench</h2>
-<p>The Workbench is where pipelines are built. The bank on the left lists every registered operator, with a settings form generated from its constructor and its ports, and every saved pipeline as a single block. Wires are checked when they are drawn: a port says its carrier, units, level and required metadata, so a swath cannot be wired into a block that needs a grid, and the editor says why.</p>
-<p>Live means two speeds. A <strong>preview</strong> runs the pipeline eagerly on a small window of one scene and shows any block's output on the map when it is clicked; because each block's output is cached under its hash and its input's hash, changing one block reruns only what is downstream of it, which is what makes nudging a threshold feel immediate. A <strong>run</strong> is the whole scene or archive, submitted as a job like any other (a <code>run_pipeline</code> step run by Prefect), its outputs written as COGs and shown through titiler, its record going to a sandbox stream. Previews cannot run in the API, which runs no JAX, so they need a warm worker that keeps the libraries loaded; that worker is the one genuinely new service.</p>
-<h3>Parameters</h3>
-<p>Every operator shows its settings in a ⚙ dropdown on its block, so anyone reading a pipeline can see what was chosen, what was left at its default and what they may change. The form is generated, never written: pipekit's <code>ConfigMixin</code> already derives an operator's config from its keyword-only constructor and round-trips it through JSON, and the type of each argument picks the control (a <code>Literal</code> becomes a dropdown, a number with a unit becomes a number field with its unit). Each parameter is in one of five states:</p>
-<div class="tbl"><table>
-  <thead><tr><th>State</th><th>Means</th><th>On the running example</th></tr></thead>
-  <tbody>
-    <tr><td class="k">default</td><td>left at the constructor's default; editable</td><td><code>interpolate.method = linear</code></td></tr>
-    <tr><td class="k">set</td><td>changed in this pipeline; editable, and shown so a reader sees what differs from the defaults</td><td><code>threshold.alpha_thr = 750 ppm·m</code> once someone moves it</td></tr>
-    <tr><td class="k">locked</td><td>pinned by the block's author or by a contract; changing it means a new version of the block, not an edit in place</td><td><code>calibrate.to_units</code>, the vetting model's registered version</td></tr>
-    <tr><td class="k">from input</td><td>filled from the input's contract, so it follows the data</td><td>the matched filter's target, built from the scene's instrument</td></tr>
-    <tr><td class="k">fitted</td><td>θ learned in training; changed by retraining and promoting, not by typing</td><td><code>θ_a = 0.34</code>, <code>θ_b = 0.44 m s⁻¹</code> in U_eff</td></tr>
-  </tbody>
-</table></div>
-<p>Changing a parameter changes the block's hash, so the pipeline becomes an unsaved new version and the preview reruns that block and what is downstream of it, while everything upstream stays cached. Switching <code>interpolate.method</code> from linear to nearest reruns the interpolation, the matched filter and the three blocks after them, and not the product or the wind lane; saving the change makes it a draft version, and comparing it with the one before is the smallest variant the lab can run. A block made of others exposes the inner parameters its author chose at its edge (like a function's signature), so [retrieval] collapsed still offers the interpolation method and the number of clusters, and [detector] the threshold; the rest stay inside, visible when the block is opened.</p>
-<p>The editor has two views of the same graph. The <strong>lane view</strong> is the one in the mockup: blocks stacked by level between the barriers, joins coming in from the side, nesting by opening a block; it reads on a phone and needs no layout engine, and it covers every pipeline that is a few lanes meeting at joins. The <strong>canvas view</strong> is free-form, for graphs with fan-out and several joins, and is where a node-editor library earns its place. React Flow is the obvious one: it is React like the shell, MIT licensed, gives pan and zoom, custom node components (our block cards with contract chips), typed handles for several inputs, a hook that validates a connection before it is made (the contract check at wiring), and group nodes for nesting. What it does not give: layout (that is elkjs, whose layered layout can also respect the level barriers, at about a megabyte), expand and collapse (we re-run the layout on each toggle), and comfortable editing on a touch screen; and a free canvas invites spaghetti where our pipelines are mostly lanes. So the lane view comes first, and the canvas view with React Flow and elkjs arrives with free graphs, the lane view staying as the outline. To keep that switch cheap, the graph and every editing action (add, wire, swap, set a parameter) live in a model that neither view owns; a view only draws it, so the canvas is a second renderer, not a rewrite.</p>
-
-<h2>Looking inside the pipeline</h2>
-<p>Being able to look at the data on any edge is half of what makes the Workbench worth building, as most mistakes in a retrieval chain are visible long before they reach a number (a flipped swath, a band left in that should have been masked, a bright roof that leaks into the enhancement). Clicking a block opens the inspector: the contract on each of its edges, and the data crossing whichever edge is chosen, from the preview's window or from a full run.</p>
-<p>Viewers belong to contract types, not to operators. A viewer is registered once for a type (every field gets a map and a histogram, every cube a spectrum), so a new operator that outputs a known contract can be inspected the day it is added, with no viewer code of its own. What each type gets:</p>
-<div class="tbl"><table>
-  <thead><tr><th>Viewer</th><th>For</th><th>What it shows on the running example</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Map</td><td>any field, on a swath or a grid</td><td>the scene in false colour, α̂ with the plume, the masks; a swath drawn through its lat/lon, so a flip is obvious</td></tr>
-    <tr><td class="k">Histogram + density</td><td>any field or band</td><td>α̂ with its kernel density and the threshold α_thr = 750 ppm·m: how much of the background's tail the threshold cuts</td></tr>
-    <tr><td class="k">Spectral signature</td><td>any cube</td><td>a plume pixel against the background, masked bands shaded, and their ratio over the 2.3 µm window where methane absorbs</td></tr>
-    <tr><td class="k">Scatter (point cloud)</td><td>any two quantities per pixel</td><td>band against band (plume pixels sit below the background line); α̂ against albedo, where a bright surface leaking into α̂ shows as a cloud off to the right</td></tr>
-    <tr><td class="k">Time series</td><td>any field with a time axis</td><td>U₁₀ at the origin over the hours around the overpass, the ± 1 h window shaded and its mean marked</td></tr>
-    <tr><td class="k">Table</td><td>any list of objects</td><td>components with their scores; plumes with IME, L and Q</td></tr>
-    <tr><td class="k">Before and after</td><td>a block whose edges share a type</td><td>the two histograms overlaid, or the difference map, so what a rescale or a fill changed is plain</td></tr>
-  </tbody>
-</table></div>
-<p>Every viewer is one click from the contract's facts (shape, dtype, units, the fraction of nodata, the value range), which come from the contract and cost nothing to show. Others are easy to add the same way: a PCA of the spectra as a point cloud, a semivariogram for anything geostatistical, a time series for a stack of scenes.</p>
-
-<h2>The Model lab, generalised</h2>
-<p>The Model lab was designed to compare detector versions on frozen label sets and promote one. Here the unit of comparison is the pipeline, and a detector is one block among many. A <strong>variant</strong> is a base pipeline with one or more blocks swapped, at any zoom: the whole <code>[retrieval]</code>, or only the regrid inside its <code>[preprocess]</code>. Base and variants run on the same inputs, and because they share every block upstream of the swap, the shared part is computed once and is the same output on both sides, which makes the comparison both cheap and fair.</p>
-<p>What can be compared depends on where the swap is. The lab compares at the edge of the swapped block, or at the first edge after it that both sides share:</p>
-<div class="tbl"><table>
-  <thead><tr><th>Swapped</th><th>Compared at</th><th>Measured</th></tr></thead>
-  <tbody>
-    <tr><td class="k">regrid, interpolation</td><td>the edge of [preprocess]</td><td>the maps, pixel by pixel; then everything downstream</td></tr>
-    <tr><td class="k">detector</td><td>the edge of [detector]</td><td>masks against a frozen label set: precision, recall, F1</td></tr>
-    <tr><td class="k">product (sensor)</td><td>the result contract</td><td>plumes and fluxes per source; flux error against truth</td></tr>
-    <tr><td class="k">wind product</td><td>the result contract</td><td>Q per source, ERA5 against GEOS-FP; only the wind lane, the join and [quantify] rerun</td></tr>
-  </tbody>
-</table></div>
-<p>Three kinds of input feed a comparison. <strong>Frozen label sets</strong> (<code>repo.freeze_label_set</code>) answer whether the real plumes were found. <strong>Scene sets</strong> answer how the results change across the archive. <strong>Synthetic scenarios</strong> with known truth answer whether the flux is right, which label sets cannot; geobench already builds such scenarios, and radtrax's forward model can render one plume through any instrument's band responses. The winner is promoted into production by the lab, which is the only way a pipeline leaves the sandbox.</p>
-<h3>Promotion, versions and the archive</h3>
-<p><strong>Promotion</strong> is the step that makes a pipeline version the one production runs. Production is what the scheduled jobs run on every new scene of a stream (today <code>record_emit_scene</code> on each EMIT granule), and only its records reach the review queue, the alerts, the events, the exports and the L5 products; anything run from the Workbench or the lab writes to a sandbox stream that reaches none of them (J3). Only the users in the group a stream names may promote on it, and a promotion must carry the comparison that justified it.</p>
-<p>Promotions are history, so they are rows like every other fact that changes over time: each stream has a production row per version with a <code>valid</code> range, and promoting "EMIT plumes v4" closes v3's range, opens v4's and records that v4 was <em>promoted from</em> v3, by whom and on what evidence. Rolling back is promoting v3 again. Nothing a superseded version produced is deleted either, as its detections, labels and fluxes stay in the database marked superseded, so "what did we report in March, and with which pipeline" always has an answer.</p>
-<p>What we keep is set by what we may share and what is cheap. The inputs (L1 scenes, model winds) already live in the team's own intermediate stores, where pipelines read them and rebuild from them, so geoapps reaches them through an ingest adapter and does not copy them; data-sharing policies usually allow sharing one's own products and not resharing raw data, which points the same way. The outputs are small (one float32 field over an EMIT scene of about 1,240 × 1,280 pixels is roughly 6 MB before compression), so the L2 and L3 rasters of every version are kept, beside rows that are kept forever. Every record names its pipeline by content hash and its input by a pinned snapshot (<code>RecipeRef</code> and <code>SnapshotRef</code> in today's <code>SceneResult</code>), and a promoted version stays in the bank for good, so anything else can be rebuilt from the team's own store when someone asks. geoapps does not try to cover storage set-ups beyond that.</p>
-<p>Whether a promotion reprocesses the archive is the hard part, and I think the answer comes from what the comparison shows rather than from a default. Reprocessing only new scenes is cheap, but it leaves the archive a mix of versions, and any L5 product built over it (persistence above all) then shows a step at the promotion date that is the pipeline's doing and not the emitter's. Reprocessing everything at once keeps the series consistent, but it costs compute, rewrites what reviewers saw and labelled, and lands all at once. A middle way keeps both properties:</p>
-<div class="chart">
-  <div class="box"><span class="num">1</span><div><div class="name">Classify the change</div><div class="sub">The lab already compared v4 with v3 on a scene set. <em>Identical</em> (the same results): promote, no review. <em>Compatible</em> (no validated plume gained or lost, matched outlines overlapping by IoU ≥ 0.8, |ΔQ| ≤ 0.5 σ_Q for 95% of matched plumes, as a starting point): promote, no backfill. Otherwise <em>breaking</em>, and it goes on.</div></div></div>
-  <div class="link"><span></span><span>breaking</span></div>
-  <div class="box"><span class="num">2</span><div><div class="name">Shadow and backfill</div><div class="sub">v3 stays production; v4 runs beside it on new scenes and, as a backfill job into a shadow stream, over the span the active L5 products cover plus the full history of watched sites, newest first. The whole archive is an explicit option; anything older is backfilled on demand when a product reaches past it. L5 products keep reading v3 meanwhile, so their series stay one version.</div></div></div>
-  <div class="link"><span></span><span>backfill done</span></div>
-  <div class="box"><span class="num">3</span><div><div class="name">Review the diff</div><div class="sub">Plumes v4 found that v3 missed, plumes it lost, fluxes that moved. Labels carry over where shapes overlap (IoU ≥ 0.5, gate E1); the rest go to the queue. Plumes found only in the backfill never raise alerts.</div></div></div>
-  <div class="link"><span></span><span>approved by the stream's group</span></div>
-  <div class="box focus"><span class="num">4</span><div><div class="name">Switch</div><div class="sub">One promotion row: v4 becomes production for new scenes and the archive together, L5 products are rebuilt on v4 alone, v3's rows are marked superseded and its rasters enter their grace period.</div></div></div>
-</div>
-<p>The rule underneath is that an L5 product is always built from one pipeline version and says which; mixing versions is something it refuses (or does only when asked, and labels). That rule is what lets new scenes and the archive move at different speeds without the series lying.</p>
-
-<h2>Worked example: EMIT to EnMAP</h2>
-<p>We take the saved "EMIT plumes" pipeline and make a variant that swaps <code>[EMIT product]</code> for <code>[EnMAP product]</code> (EnMAP's reader and a lighter preprocessing; its pixels are 30 m against EMIT's 60 m). Nothing downstream changes if both product blocks meet the scene contract and the matched filter takes its band responses from the scene's instrument rather than assuming EMIT's. The two pipelines' pixels do not line up, so the lab compares them at the result contract. The fair test is synthetic: one known plume, rendered through both instruments' band responses with radtrax's forward model, run through both variants, each recovered flux compared with the true one. Coincident real overpasses of one site on one day, when they exist, are the second check.</p>
-<p>The stack has no EnMAP yet (geoproducts reads EMIT, CarbonMapper, GOES, Himawari and Sentinel-1; radtrax describes EMIT, Sentinel-2, Landsat and ECOSTRESS), which makes this the right first real test: an EnMAP reader in geoproducts, an <code>enmap_instrument</code> in radtrax, and a check that plumax's chain reads its instrument from its input.</p>
-
-<h2 id="mockup">Mockup</h2>
+<div class="eyebrow">geoapps · design 07 · the mockup</div>
+<h1>The Lab, as a working mockup</h1>
+<p class="lede">This is the mockup the Lab design was decided on, without the review around it. In the Build tab, click a block or an edge to see its contract and the data on it in the inspector, and open a block's ⚙ for its exposed parameters; then switch to Compare, where a variant swaps the EMIT product for EnMAP's and the two results are compared at the result contract. The data are illustrative. The decisions are recorded in <a href="https://jejjohnson.github.io/geoapps/workbench-and-lab" target="_top">the design document</a>, and <a href="07-workbench-and-lab-review.html" target="_top">the review page</a> keeps the reasoning and the open questions as they stood when it was decided; where they differ, the design document wins.</p>
 <p class="small">Illustrative screens, not built; the data are synthetic. Click any block to inspect it (▸ also opens it), pick an edge and a viewer; the blue lane is the wind product joining the plume lane; open a ⚙ dropdown and change a setting (try <code>interpolate.method</code>, exposed on [retrieval]) to see what reruns; drag the slider in the lab to swipe between base and variant.</p>
 <div class="mock" id="wb">
   <div class="mock-bar"><b>Workbench</b><span id="ver">EMIT plumes · v3</span><span class="pill">sandbox</span><button class="btn" id="btn-prev" type="button">Preview window</button><button class="btn pri" type="button">Run as job</button></div>
@@ -477,66 +272,6 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
   </div>
   <p class="small">The figures in this screen are made up to show the layout; they are not results.</p>
 </div>
-
-<h2>What exists and what is needed</h2>
-<div class="tbl"><table>
-  <thead><tr><th>Piece</th><th>Today</th><th>Needed</th><th>Where</th></tr></thead>
-  <tbody>
-    <tr><td class="k">Graph, save, safe load</td><td><code>Graph</code> with several <code>Input</code>s, <code>dumps</code>, <code>loads_sandboxed</code>, the allowlist</td><td>stable node ids; replace a node; a diff between two graphs</td><td>pipekit</td></tr>
-    <tr><td class="k">Joins</td><td>none</td><td>alignment declared per block (times, footprint) and checked on the contracts' metadata</td><td>pipekit, geotoolz</td></tr>
-    <tr><td class="k">Wind lane</td><td><code>plumax.met</code>: <code>MetField</code>, <code>load_era5</code></td><td>a Wind field contract, an ingest adapter around the loader, the wind-at-sources join</td><td>plumax, geoapps</td></tr>
-    <tr><td class="k">Cache by content</td><td><code>Cache</code>, <code>Memoize</code></td><td>keys from the block hash and the input hash, shared across runs</td><td>pipekit</td></tr>
-    <tr><td class="k">Typed ports</td><td><code>backends</code> per operator</td><td>carrier, units, level and required metadata per port</td><td>pipekit, geotoolz</td></tr>
-    <tr><td class="k">Scene contract</td><td>the EMIT reader's output, by convention</td><td>a generic <code>Scene</code> bundle (data carrier, geometry carrier, provenance); <code>geotoolz-contracts</code> with levels, stages, shapes, the <code>Variable</code> registry and <code>Contract</code> specs; a contract declared by every reader; <code>emit_instrument</code> taking a <code>Scene</code></td><td>geoarray, geotoolz (new package), radtrax</td></tr>
-    <tr><td class="k">Result contract</td><td><code>SceneResult</code>, methane-shaped</td><td>the envelope in geoapps-core, the marks per kind</td><td>geoapps</td></tr>
-    <tr><td class="k">Models in saved pipelines</td><td>operators with a model refuse serialisation</td><td>a reference to a registered model version instead</td><td>pipekit, geoapps lineage</td></tr>
-    <tr><td class="k">Parameters</td><td>configs derived from keyword-only constructors (<code>ConfigMixin</code>); geoops' parameter vocabulary, checked by its operator contract test</td><td>per-parameter metadata (choices, bounds, unit, a one-line description, lockable), exposure of inner parameters on saved blocks</td><td>pipekit, geotoolz</td></tr>
-    <tr><td class="k">Viewers</td><td>map tiles through titiler</td><td>histogram, spectrum, scatter, table and before/after, registered by contract type</td><td>geoapps (web)</td></tr>
-    <tr><td class="k">Preview worker</td><td>none</td><td>a warm worker with the libraries loaded, behind the API</td><td>geoapps</td></tr>
-    <tr><td class="k">Workbench app</td><td>none</td><td>bank, editor, preview, save, run</td><td>geoapps (web, api)</td></tr>
-    <tr><td class="k">Model lab</td><td>label sets, lineage</td><td>variants, comparison at an edge, promotion</td><td>geoapps</td></tr>
-    <tr><td class="k">Production streams</td><td><code>RecipeRef</code> and <code>SnapshotRef</code> on every result; history as rows</td><td>promotion rows per stream (group, promoted from, evidence), shadow streams, backfill jobs, superseded marks, raster grace periods, L5 products that name their version</td><td>geoapps</td></tr>
-    <tr><td class="k">Sandbox streams</td><td>designed (J3)</td><td>a record target that never reaches alerts, exports or label sets</td><td>geoapps</td></tr>
-    <tr><td class="k">EnMAP</td><td>none</td><td>reader and instrument</td><td>geotoolz-products, radtrax</td></tr>
-  </tbody>
-</table></div>
-
-<h2>Phasing</h2>
-<ol class="phases">
-  <li><b>Contracts first.</b> The scene contract upstream and the result contract generalised in geoapps; <code>record_emit_scene</code> reads the second. Nothing visual yet, and everything after depends on it.</li>
-  <li><b>A linear Workbench.</b> Pipekit <code>Sequential</code> pipelines only, the bank, one product, preview on a window, the inspector (contracts, map, histogram, spectrum), parameter dropdowns (default, set, locked), save, run as a job into a sandbox.</li>
-  <li><b>Nesting and graphs.</b> Blocks that open, saved pipelines in the bank, branching graphs with joins (the ERA5 wind lane first), typed ports checked on the wire, inner parameters exposed on saved blocks, scatter and before/after viewers.</li>
-  <li><b>The lab.</b> Variants, comparison at an edge, label sets and synthetic scenarios, promotion with its history.</li>
-  <li><b>Backfill.</b> Shadow streams, archive backfills, the diff review and the switch; L5 products bound to one version.</li>
-  <li><b>EnMAP.</b> The first product swap, end to end.</li>
-</ol>
-
-<h2>Decisions and open questions</h2>
-<div class="tbl"><table>
-  <thead><tr><th>Decided (draft)</th><th>Instead of</th></tr></thead>
-  <tbody>
-    <tr><td>A pipeline is a pipekit Graph, loaded only with <code>loads_sandboxed</code></td><td>a geoapps-specific format, or user code</td></tr>
-    <tr><td>Two contracts with adapters at the edges</td><td>each pipeline reading files and writing rows its own way</td></tr>
-    <tr><td>Contracts on block edges; standard blocks between data levels</td><td>a fixed pipeline shape</td></tr>
-    <tr><td>The Model lab compares pipelines, not only models</td><td>a seventh app for comparisons</td></tr>
-    <tr><td>Non-production runs go to a sandbox; production only by promotion</td><td>runs from the Workbench writing to production</td></tr>
-    <tr><td>Levels by the information the data holds: L3 keeps the observations (masks), L4 begins where a model or a prior enters (fluxes, filled gaps), L5 is a custom product across scenes or time (persistence); drawn as barriers (geostack #486)</td><td>steps named after L2, or the old L3 "gap-filled grid"</td></tr>
-    <tr><td>L4 has stages by which observations an estimate uses relative to its valid time: forecast, analysis, reanalysis; written as a word ("L4 · reanalysis") and inherited by what is built from it, so a flux with ERA5 wind is a reanalysis-stage product (geostack #486)</td><td>one undivided L4</td></tr>
-    <tr><td>Shape (scene, field, collection) picks the carrier and the home of operators; the level says what the data means; a card shows both, and shape changes are bridge blocks (geostack #487)</td><td>the carrier switching at L2 | L3</td></tr>
-    <tr><td>Alignment in joins is explicit operators (generic ones where they suffice); the join only guards</td><td>joins that align their inputs implicitly</td></tr>
-    <tr><td>Every parameter is shown, generated from the constructor, with its state (default, set, locked, from input, fitted); an edit makes a new version</td><td>settings hidden in code, or a hand-written form per operator</td></tr>
-    <tr><td>Promotion by the users of a group each stream names; promotions are rows (valid ranges, promoted from, evidence)</td><td>anyone promoting, or a version pointer overwritten in place</td></tr>
-    <tr><td>Rows of every version are kept forever, and so are the L2 and L3 rasters (they are small); inputs stay in the team's own stores, read through an adapter, never copied or reshared</td><td>deleting old predictions, or copying raw inputs into geoapps</td></tr>
-    <tr><td>Three classes of change from the lab's comparison: identical (no review), compatible (tolerances on the result contract, set against its own uncertainty; no backfill) and breaking (shadow, backfill, review the diff, switch at once); an L5 product never mixes versions</td><td>always or never reprocessing the archive</td></tr>
-    <tr><td>A backfill covers the span the active L5 products need and the full history of watched sites, newest first; the whole archive on request, older spans on demand</td><td>the whole archive every time, or new scenes only</td></tr>
-    <tr><td>A generic <code>Scene</code> bundle in geoarray; contracts keyed by level × quantity × shape in a new <code>geotoolz-contracts</code> package extracted from <code>xrproducts.types</code>, <code>xrops.cf</code> and <code>xrops.ocn</code> (which also removes xrtoolz-ops' dependency on a reader package); every reader declares its contract at the level the provider ships; radtrax builds its instrument from a Scene; the mechanism (ports, validation, cards) lives in pipekit. Open: whether geocatalog's <code>GeoSlice</code> duplicates <code>BBox</code> and <code>TimeRange</code></td><td>the type in geoproducts only, in geoarray only, a new contracts package, or holding a radtrax <code>Instrument</code></td></tr>
-    <tr><td>The Workbench and the Model lab are one app, "Lab", with Build, Compare and Promote tabs (Promote gated by the stream's group), so there are still six apps; making it an optional app is kept for later</td><td>a seventh app, or a mode of Research</td></tr>
-    <tr><td>The lane view first; React Flow and elkjs for a canvas view when free graphs arrive; the graph and its edits in a model both views render</td><td>a node-editor library from day one, or lanes only</td></tr>
-  </tbody>
-</table></div>
-<p>Still open, each with a home: the exact tolerances for "compatible" (the ones above are a starting point to tune on the first real promotions); where operators that change shape live, with their use cases and contradictions (geostack #487); whether any level other than L4 earns sub-levels (geostack #486); whether geocatalog's <code>GeoSlice</code> duplicates <code>BBox</code> and <code>TimeRange</code>; and where readers of collections live.</p>
-
-<footer><p>Built on: pipekit (<code>pipekit_ops.core.Graph</code>, <code>pipekit_ops.saving</code>), geoapps' <code>kinds/ch4-plume/scene.py</code>, <code>lineage.recipe</code>, the design plan's workstreams H, J and K, and the stack's <code>data-levels</code> axis. Comments on this page go back into it before it becomes <code>docs/design/07-workbench-and-lab.md</code>.</p></footer>
 </main>
 <script>
 {
@@ -821,6 +556,6 @@ td.i2 { padding-left: 2.2rem; font-weight: 400; }
 }
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+
 </body>
 </html>

@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbench and Lab</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>
+:root {
+  --paper: #F1F5F6; --panel: #E4ECEF; --ink: #0E1E28; --muted: #4E616C; --rule: #C6D3D9;
+  --sea: #0A6B68; --sea-soft: #D3E7E5; --oracle: #985710; --oracle-soft: #F3E4CF;
+  --code-bg: #E9EFF1; --unit: #5B4A9A; --unit-soft: #E6E2F3; --ex: #2F5E8C; --ex-soft: #DCE7F2;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --step: clamp(15.5px, 1.05vw + 12px, 17.5px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+    --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+    --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+  --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+  --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step); line-height: 1.62; overflow-x: clip;
+  padding-left: max(16px, 5vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 5vw, env(safe-area-inset-right, 0px)); }
+main { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 5rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw + 1rem, 2.9rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--sea); text-underline-offset: 2px; }
+.series { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); margin-bottom: 1.4rem; }
+.series a { text-decoration: none; }
+.series b { color: var(--ink); font-weight: 600; }
+.eyebrow { font-family: var(--display); font-size: 0.82rem; font-weight: 600; color: var(--sea); margin-bottom: 0.4rem; }
+.lede { font-size: 1.12rem; color: var(--muted); margin-top: 0.9rem; }
+.tag { font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; margin: 0.8rem 0 !important; }
+.tldr { border-top: 2px solid var(--ink); padding-top: 1rem; margin-top: 2rem; }
+.tldr ul { margin: 0.6rem 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.chart { display: grid; }
+.box { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.9rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 0.85rem 1rem; }
+.box .num { font-family: var(--display); font-weight: 700; font-size: 1.05rem; color: var(--sea); line-height: 1.3; }
+.box .name { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+.box .sub { color: var(--muted); font-size: 0.95rem; }
+.box.focus { background: var(--oracle-soft); border-color: var(--oracle); }
+.box.focus .num { color: var(--oracle); }
+.box .sig { grid-column: 1 / -1; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 0.6rem; row-gap: 0.25rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--rule); font-size: 0.88rem; }
+.box .sig .d { font-family: var(--display); font-weight: 600; font-size: 0.78rem; color: var(--muted); padding-top: 0.1rem; }
+.box .sig .d.gate { color: var(--oracle); }
+.box .sig .d.app { color: var(--ex); }
+.link { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 0.9rem; padding: 0.15rem 1rem; }
+.link span:first-child { justify-self: center; width: 1px; background: var(--rule); min-height: 1.6rem; }
+.link span:last-child { font-family: var(--display); font-size: 0.8rem; color: var(--muted); align-self: center; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; padding: 0 0.4rem; border-radius: 4px; background: var(--unit-soft); color: var(--unit); white-space: nowrap; }
+.tbl { overflow-x: auto; margin: 1rem 0 1.4rem; border-top: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--display); font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.ex { border: 1px solid var(--ex); border-radius: 6px; overflow: hidden; margin: 1rem 0 1.4rem; }
+.ex-h { background: var(--ex-soft); padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; border-bottom: 1px solid var(--ex); }
+.ex-h .tag { color: var(--ex); }
+.ex-h strong { font-family: var(--display); font-weight: 600; }
+.ex-b { padding: 0.7rem 1rem 0.3rem; font-size: 0.95rem; }
+.ex-b .tbl { margin: 0.4rem 0 0.6rem; border-top: 0; }
+.ex.mini { border-left: 3px solid var(--ex); border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0 6px 6px 0; background: var(--ex-soft); padding: 0.7rem 1rem; font-size: 0.96rem; }
+.ex.mini .tag { color: var(--ex); display: block; margin-bottom: 0.25rem; }
+.ex.mini p:last-child { margin-bottom: 0; }
+.def { background: var(--panel); border-radius: 6px; padding: 0.9rem 1rem; margin: 1rem 0 1.4rem; font-size: 0.97rem; }
+.def .tag { color: var(--sea); display: block; margin-bottom: 0.3rem; }
+.def h3 { margin: 0 0 0.6rem; }
+.def p:last-child { margin-bottom: 0; }
+.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.8rem; align-items: baseline; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); font-size: 0.92rem; }
+.where .wl { grid-column: 1 / -1; font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.layers { display: grid; gap: 0; margin: 1rem 0 1.4rem; }
+.layer { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 6px; padding: 0.7rem 1rem; background: var(--paper); }
+.layer .ln { font-family: var(--display); font-weight: 600; }
+.layer .lw { font-size: 0.9rem; color: var(--muted); }
+.layer .lr { font-size: 0.86rem; margin-top: 0.3rem; }
+.layer.db { border-color: var(--oracle); background: var(--oracle-soft); }
+.layer.side { border-style: dashed; }
+.down { font-family: var(--display); font-size: 0.78rem; color: var(--muted); padding: 0.25rem 1rem; display: flex; gap: 0.5rem; align-items: center; }
+.down::before { content: "↓"; color: var(--sea); font-weight: 700; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.rules > div { border: 1px solid var(--rule); border-top: 3px solid var(--sea); border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.94rem; }
+.rules b { font-family: var(--display); display: block; margin-bottom: 0.2rem; }
+.note { border-left: 3px solid var(--oracle); background: var(--oracle-soft); padding: 0.85rem 1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0 1.4rem; font-size: 0.97rem; }
+.note .tag { color: var(--oracle); display: block; margin-bottom: 0.3rem; }
+.note p:last-child { margin-bottom: 0; }
+pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 1rem 0 1.4rem; }
+pre .c { color: var(--sea); }
+.uc { border: 1px solid var(--unit); border-radius: 6px; margin: 1rem 0 1.4rem; overflow: hidden; }
+.uc-h { background: var(--unit-soft); padding: 0.55rem 1rem; border-bottom: 1px solid var(--unit); font-family: var(--display); font-weight: 600; font-size: 0.95rem; }
+.uc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 1rem; align-items: center; padding: 0.4rem 1rem; border-bottom: 1px dashed var(--rule); font-size: 0.93rem; }
+.uc-row:last-child { border-bottom: 0; }
+.uc-row > div { overflow-x: auto; }
+.uc-row .r { color: var(--muted); }
+.uc-row.ok .r { color: var(--sea); font-weight: 600; font-family: var(--display); }
+@media (max-width: 560px) { .uc-row { grid-template-columns: minmax(0, 1fr); } .box .sig { grid-template-columns: minmax(0, 1fr); } .box .sig .d { padding-top: 0.4rem; } }
+footer { margin-top: 3rem; font-size: 0.88rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; }
+.small { font-size: 0.86rem; color: var(--muted); }
+.phases { padding-left: 1.3rem; display: grid; gap: 0.45rem; }
+.phases b { font-family: var(--display); }
+.mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.mock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.mock-bar span { color: var(--muted); }
+.pill { background: var(--unit-soft); color: var(--unit) !important; border-radius: 999px; padding: 0 0.55rem; font-size: 0.75rem; }
+.btn { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.btn.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+#btn-prev { margin-left: auto; }
+.mock-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); }
+.bank { padding: 0.6rem; background: var(--paper); }
+.bank { border-right: 1px solid var(--rule); }
+.pv-meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.4rem; }
+.bank-h { font-weight: 700; margin-bottom: 0.4rem; }
+.bank-g { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0.6rem 0 0.25rem; }
+.chipb { border: 1px solid var(--rule); border-radius: 4px; padding: 0.15rem 0.4rem; margin-bottom: 0.25rem; background: var(--panel); font-size: 0.78rem; }
+.canvas { padding: 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; column-gap: 0.9rem; align-content: start;
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 14px 14px; }
+.cap { font-size: 0.72rem; color: var(--muted); text-align: center; border: 1px dashed var(--oracle); background: var(--oracle-soft); border-radius: 4px; padding: 0.2rem 0.4rem; }
+.cap.in { margin-bottom: 0.3rem; } .cap.out { margin-top: 0.3rem; }
+.nd { display: grid; }
+.blk { font: inherit; text-align: left; border: 1px solid var(--sea); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.35rem 0.6rem; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; font-weight: 600; }
+.blk small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.blk.has { background: var(--sea-soft); }
+.blk:not(.has) { font-weight: 500; border-color: var(--rule); }
+.blk span { flex: 0 0 auto; }
+.blk.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.blk.pv { border-color: var(--oracle); }
+.blk:focus-visible { outline: 2px solid var(--oracle); outline-offset: 2px; }
+.kids { margin: 0.3rem 0 0.1rem 0.8rem; padding-left: 0.6rem; border-left: 2px solid var(--sea); display: grid; }
+.arr { text-align: center; color: var(--sea); line-height: 1.1; font-size: 0.8rem; }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.8rem; align-items: start; }
+.cmp .tbl { margin: 0; font-family: var(--body); }
+.swipe { position: relative; }
+.swipe svg { width: 100%; height: auto; display: block; border-radius: 4px; }
+.sw-b { position: absolute; inset: 0 0 auto 0; }
+.sw-b svg { border-left: 2px solid var(--oracle); }
+.swipe input { width: 100%; margin-top: 0.4rem; accent-color: var(--oracle); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cell { grid-column: 1; display: grid; align-self: start; }
+.cell.b { grid-column: 1 / -1; }
+.cell.q { align-self: stretch; grid-template-rows: 1fr auto; }
+.cell.q::before { content: ""; width: 1px; justify-self: center; background: var(--sea); opacity: .5; min-height: 0.6rem; }
+.cell.side { grid-column: 2; grid-row: 8 !important; align-self: start; }
+.lvl { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.lvl .ln { flex: 1; border-top: 1.5px dashed var(--unit); }
+.lvl .lv { font-size: 0.72rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.55rem; white-space: nowrap; }
+.rr { font-style: normal; font-size: 0.68rem; color: var(--paper); background: var(--oracle); border-radius: 999px; padding: 0 0.4rem; }
+.prm { margin: 0.15rem 0 0.1rem 0.6rem; font-size: 0.76rem; }
+.prm summary { cursor: pointer; color: var(--muted); padding: 0.1rem 0; }
+.prm[open] summary { color: var(--ink); }
+.prm-rows { display: grid; gap: 0.25rem; padding: 0.35rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); margin-top: 0.15rem; }
+.pr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.pr code { font-size: 0.74rem; min-width: 5.5rem; }
+.pc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; flex: 1; }
+.pc select, .pc input { font: inherit; font-size: 0.76rem; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.3rem; max-width: 11rem; }
+.pc input[type=number] { width: 5.2rem; }
+.fx { color: var(--muted); }
+.pb { font-size: 0.66rem; border-radius: 999px; padding: 0 0.4rem; background: var(--panel); color: var(--muted); border: 1px solid var(--rule); }
+.pb.b-set { background: var(--oracle); color: var(--paper); border-color: var(--oracle); }
+.pb.b-exposed { color: var(--sea); border-color: var(--sea); }
+.pb.b-from-input { color: var(--ex); border-color: var(--ex); }
+.pb.b-fitted { color: var(--unit); border-color: var(--unit); }
+.br { font-style: normal; font-size: 0.68rem; color: var(--ex); border: 1px dashed var(--ex); border-radius: 999px; padding: 0 0.4rem; }
+.xl { font-style: normal; font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lane { display: grid; border: 1px dashed var(--ex); border-radius: 6px; padding: 0.4rem; background: color-mix(in srgb, var(--ex-soft) 60%, transparent); }
+.lane .cap { border-color: var(--ex); background: var(--ex-soft); }
+.join { font-size: 0.72rem; color: var(--oracle); text-align: center; padding: 0.15rem 0; }
+.side-arr { font-size: 0.75rem; color: var(--ex); text-align: left; padding-top: 0.25rem; }
+.side-arr::before { content: "← "; font-weight: 700; }
+@media (max-width: 720px) {
+  .canvas { display: flex; flex-direction: column; }
+  .cell, .cell.side { align-self: stretch; }
+  .side-arr::before { content: "↓ "; }
+  .mock-body { grid-template-columns: minmax(0, 1fr); }
+  .bank { border-right: 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .bank .bank-h, .bank .bank-g { width: 100%; margin: 0.2rem 0 0; }
+  .bank .chipb { margin: 0; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.insp { border-top: 1px solid var(--rule); background: var(--paper); }
+.insp-h { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; padding: 0.55rem 0.8rem; border-bottom: 1px dashed var(--rule); }
+.edges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.btn.on, .tab.on { background: var(--oracle-soft); border-color: var(--oracle); color: var(--ink); }
+.insp-b { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.8rem; padding: 0.8rem; align-items: start; }
+.viewer { display: grid; gap: 0.4rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tab { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
+.view svg { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-family: var(--display); }
+.view .tbl { margin: 0; font-family: var(--body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.cc { border: 1px solid var(--rule); border-top: 3px solid var(--oracle); border-radius: 6px; padding: 0.6rem 0.8rem; background: var(--paper); font-family: var(--display); font-size: 0.85rem; }
+.cc-h { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; margin-bottom: 0.4rem; }
+.cc-rows { display: grid; gap: 0.35rem; }
+.cc-rows .fr { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; align-items: baseline; }
+.cc-rows .fr small { flex-basis: 100%; }
+.cc-rows > div { line-height: 1.35; }
+.cc-rows small { display: block; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+.cc-rows .chip { white-space: normal; }
+td.i1 { padding-left: 1.1rem; font-weight: 500; }
+td.i2 { padding-left: 2.2rem; font-weight: 400; }
+@media (max-width: 720px) { .insp-b { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main>
+<div style="border:1px solid var(--rule);border-left:4px solid var(--sea);border-radius:6px;padding:0.6rem 0.8rem;margin:0 0 1.2rem;background:var(--panel);font-size:0.9rem">This is the review page the Lab design was decided on, kept with its working mockup. The decisions are recorded in <a href="https://jejjohnson.github.io/geoapps/workbench-and-lab">the design document</a>; where the two differ, the document wins.</div>
+<div class="eyebrow">geoapps · design 07 · draft for comments</div>
+<h1>Pipelines you can draw, swap and compare</h1>
+<p class="lede">16 Dec 2026 · J. Emmanuel Johnson · draft. Two apps on one idea: the <strong>Workbench</strong>, where a pipeline is drawn from a bank of operators and saved pipelines and previewed live, and the <strong>Model lab</strong>, generalised so that any block (a preprocessing step, an interpolator, a detector, a whole sensor's front end) can be swapped and the results compared.</p>
+
+<section class="tldr" aria-label="In short">
+  <span class="tag">In short</span>
+  <ul>
+    <li><strong>A pipeline is a pipekit Graph.</strong> Saving it is pipekit's <code>dumps</code>, loading a saved one is <code>loads_sandboxed</code>, which builds nothing unless every class in it is on the allowlist, so people can wire pipelines together without ever running arbitrary code.</li>
+    <li><strong>Two contracts frame every pipeline.</strong> An ingest adapter turns a product into the <em>scene contract</em>; a record adapter turns the <em>result contract</em> into database rows. The science in between only ever sees those two shapes.</li>
+    <li><strong>Blocks nest.</strong> A block can be a pipeline; the standard blocks are the steps between the stack's data levels (L1 → L2 → L3 → L4), drawn as dashed barriers so crossing from one product to the next is visible, and a lazy pipeline is four blocks and a careful one is forty operators, and both are the same object at different zooms.</li>
+    <li><strong>Every block has a contract on each edge, at every zoom.</strong> Retrieval takes a Scene (L1) and gives an Enhancement (L2); inside it, preprocess takes a swath and gives a grid. Inside a block anything goes; anything that meets its edges can replace it.</li>
+    <li><strong>Every edge can be looked at.</strong> Click a block to see its contracts (fields, shapes, units) and the data crossing them as a map, a histogram with its density, a spectrum, a scatter or a table, whichever the contract's type allows.</li>
+    <li><strong>Every parameter is visible, and most can be changed.</strong> Each block has a ⚙ dropdown of its settings, each marked default, set, locked, from input or fitted; changing one (interpolation from linear to nearest) makes an unsaved new version and reruns only what is downstream.</li>
+    <li><strong>Pipelines are graphs, not lines.</strong> A wind product comes in through its own adapter, on its own lane, and joins the plume lane where the flux is computed; a join checks that its inputs agree on where and when, not only on their types.</li>
+    <li><strong>The lab compares variants at the edge of what was swapped.</strong> Swap a regrid and compare maps; swap EMIT for EnMAP and compare plumes and fluxes, on synthetic scenes with known truth first.</li>
+    <li><strong>Live is two speeds.</strong> A preview runs on one window in seconds, cached block by block; a run is a job on the whole scene or archive, in a sandbox until promoted.</li>
+  </ul>
+</section>
+
+<h2>Why</h2>
+<p>Today a pipeline is code. The EMIT methane chain is <code>plumax.pipelines.EmitPlumes</code>, run by the <code>record_emit_scene</code> step, and trying anything different means editing it: interpolate another way, threshold differently, use a new detector, point it at another sensor. Each experiment is a branch or a notebook, its results land wherever that notebook wrote them, and comparing two of them is done by hand. The pieces to do better already exist in the stack (pipekit composes and serialises operators, geoapps runs jobs, records lineage and serves rasters through titiler), so what is missing is the surface that puts them together and the conventions that make one person's block fit another's pipeline.</p>
+
+<h2>The shape of every pipeline</h2>
+<div class="chart">
+  <div class="box"><span class="num">in</span><div><div class="name">Product files</div><div class="sub">EMIT L1B, EnMAP, Tanager, … in whatever format the provider ships.</div></div></div>
+  <div class="link"><span></span><span>ingest adapter: format, auth, calibration, geolocation</span></div>
+  <div class="box focus"><span class="num">⬒</span><div><div class="name">Scene contract</div><div class="sub">What every science block may assume.</div></div>
+    <div class="sig"><span class="d">data</span><span>radiance <code>(row, col, band)</code> <span class="chip">µW cm⁻² sr⁻¹ nm⁻¹</span></span>
+    <span class="d">bands</span><span>wavelengths and widths, and the instrument (its band responses)</span>
+    <span class="d">where</span><span>a map grid, or the swath with lat/lon (EMIT's GLT) and the viewing geometry</span>
+    <span class="d">which</span><span>scene id, time, sensor, and the pinned snapshot it was read from</span></div></div>
+  <div class="link"><span></span><span>the swappable science, at any zoom</span></div>
+  <div class="box"><span class="num">L1→</span><div><div class="name">[retrieval] → [detector] → [quantify]</div><div class="sub">Standard blocks, each a pipeline you can open.</div></div></div>
+  <div class="link"><span></span><span></span></div>
+  <div class="box focus"><span class="num">⬓</span><div><div class="name">Result contract</div><div class="sub">What any run must hand over: <code>SceneResult</code> today, generalised per kind.</div></div>
+    <div class="sig"><span class="d">looks</span><span>every watched area seen, clear or not, with its detection limit</span>
+    <span class="d">candidates</span><span>outlines and origins as lon/lat GeoJSON, with the kind's marks</span>
+    <span class="d">recipe</span><span>the pipeline's content hash, its settings, the model inside it</span>
+    <span class="d">evidence</span><span>where the intermediate arrays were written (a pinned snapshot)</span></div></div>
+  <div class="link"><span></span><span>record adapter: marks checked (L2), written through geoapps_db.repo</span></div>
+  <div class="box"><span class="num">out</span><div><div class="name">Database rows</div><div class="sub">To production, or to a sandbox stream that never reaches alerts, exports or label sets (J3).</div></div></div>
+</div>
+
+<h2>Contracts and adapters</h2>
+<p>The two contracts are what let blocks from different people fit together, so they are typed objects with validation, not conventions in a README. The scene contract is checked before any science runs and the result contract before any row exists; a pipeline that fails either fails at its edge, with the field it got wrong.</p>
+<p>The exit half exists already. <code>kinds/ch4-plume/scene.py</code> defines <code>SceneResult</code>, and its docstring makes the point this page builds on: a chain run anywhere (a flow, a notebook, a team's own infrastructure) reaches the database through the same contract. What changes is that it stops being methane-shaped: the envelope (scene, recipe, looks, evidence) becomes geoapps-core's, and each event kind supplies the marks model of its candidates, which it already registers. The entry half is the gap. geoproducts' EMIT reader does an adapter's job, but no shared type says what an EnMAP reader would also have to produce. That type is about sensors, not about geoapps, so it belongs in GeoStack: the canonical L1 scene that readers produce and radtrax's instruments describe.</p>
+<p>The layers settle where it lives. GeoModels may import GeoStack and not the other way round, so the Scene type cannot hold a radtrax <code>Instrument</code>; it is split in two (decided 17 Dec 2026). geoarray holds a generic, sensor-agnostic <code>Scene</code> bundle: one acquisition's data carrier (<code>GeoArray</code> or <code>GeoSwath</code>, with the band description in its per-band attrs), a carrier of viewing geometry (solar and view zenith and azimuth) and its provenance (scene id, time, sensor, snapshot). The contracts themselves are keyed by level, quantity and shape, not by reader, because readers bring data in at whatever level the provider ships (EMIT's L1B radiance and its L2B enhancement, a provider's plume list, ERA5 at L4 · reanalysis). They live in a small package at the bottom of the geotoolz workspace, <code>geotoolz-contracts</code> (<code>geocontracts</code>), extracted rather than written: <code>xrproducts.types</code> moves into it (the CF <code>Variable</code> registry with its validators, <code>BBox</code>, <code>TimeRange</code>), with <code>xrops.cf</code>'s coordinate validators and <code>xrops.ocn</code>'s, and it adds the levels, the stages, the shapes and a <code>Contract</code> (level × <code>Variable</code> × shape, with required metadata), the L1 optical scene contract among them (radiance in µW cm⁻² sr⁻¹ nm⁻¹, wavelengths and widths required, band responses where shipped). Every reader declares its contract, and in the Workbench a product's lane starts at the barrier that contract names, so an EMIT L2B lane skips retrieval. radtrax builds its instrument from a Scene, as <code>emit_instrument</code> today does from an EMIT image. The contract fixes units as well as names, so an adapter converts on the way in: EMIT's radiance is in µW cm⁻² sr⁻¹ nm⁻¹, and if I remember EnMAP's L1B right it is delivered in mW m⁻² sr⁻¹ nm⁻¹, a factor of ten apart that no science block should ever have to know about. The type is also where the contract cards come from: its fields, shapes and units are read from it, never written twice. I would start with the Scene alone, as it unblocks EnMAP, and move the Enhancement and the masks upstream only when a second user needs them.</p>
+<div class="rules">
+  <div><b>In an adapter</b>Only what is particular to the product: its format, its auth (through geocloud's credentials, never the adapter's own), its calibration, attaching its geolocation.</div>
+  <div><b>In a block</b>Anything scientific, so it can be swapped and compared: bad-band masking, destriping, regridding, orthorectification.</div>
+</div>
+<div class="note"><span class="tag">Example</span><p>"Is orthorectification optional?" is settled by the contracts, not by the person drawing. EMIT's reader deliberately does not orthorectify: it returns the swath with the GLT in its metadata, the matched filter runs on the swath, and only its outputs go through the GLT. The scene contract accepts swath plus geolocation and the result contract demands lon/lat outlines, so orthorectification is an ordinary block somewhere between them, early or late, and the lab can compare the two choices.</p></div>
+
+<h2>Blocks, nesting and standard levels</h2>
+<p>A block is either an operator or a pipeline, and a pipeline in the bank is a block like any other, so a pipeline can be read at whatever zoom suits the reader. The lazy way to build one is to pick one block per standard level; the careful way is to open those blocks and work on what is inside. Both are the same saved object.</p>
+<div class="layers">
+  <div class="layer"><span class="ln">Level view</span><span class="lw">[EMIT product] → [retrieval] → [detector] → [quantify]</span></div>
+  <div class="down">open [retrieval]</div>
+  <div class="layer"><span class="ln">Stage view</span><span class="lw">[preprocess] → [interpolate] → matched filter</span></div>
+  <div class="down">open [preprocess]</div>
+  <div class="layer"><span class="ln">Operator view</span><span class="lw">rescale → flip → bad-band mask → regrid</span></div>
+</div>
+<p>The standard levels come from the stack's own data levels (the <code>data-levels</code> axis, L0 to L5), and the edges between them are the standard contracts. They are what make pipelines from different people swap cleanly; custom blocks and custom levels are allowed, but they swap only with blocks that meet the same edges.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Standard block</th><th>Step</th><th>Level of its outgoing edge</th></tr></thead>
+  <tbody>
+    <tr><td class="k">[product]</td><td>read and calibrate</td><td><b>L1</b> · the scene contract: calibrated radiance</td></tr>
+    <tr><td class="k">[retrieval]</td><td>retrieve</td><td><b>L2</b> · an enhancement field in ppm·m, with its uncertainty</td></tr>
+    <tr><td class="k">[detector]</td><td>detect</td><td><b>L3</b> · plume masks: analysis-ready objects on the scene's grid, with a score each</td></tr>
+    <tr><td class="k">[quantify]</td><td>integrate and estimate</td><td><b>L4</b> · plumes with IME and Q, which need a model's wind: the result contract</td></tr>
+    <tr><td class="k">(geoapps)</td><td>aggregate across scenes</td><td><b>L5</b> · custom products built across scenes (persistence, as we define it, first; then events, attribution, annual totals), outside the per-scene pipeline</td></tr>
+  </tbody>
+</table></div>
+<div class="note"><span class="tag">Decided</span><p>A level says what information the data holds (<a href="https://github.com/jejjohnson/geostack/issues/486">geostack #486</a>). L3 keeps the observations' support: gridded, composited or segmented, with no value where nothing was observed, so plume masks are L3. L4 begins where a model or a prior supplies any value (a filled gap, an analysis, a forecast, a quantity that needs model input), so the flux, which needs the wind, is L4. L5 is a custom product built across scenes or time, such as persistence as we define it. This replaces the stack's old L3 ("a gap-filled grid") and moves gap filling from L2 → L3 to L3 → L4, which agrees with how GHRSST and DUACS label their products; the change runs through geostack, pipekit, geoknowledge and geoapps and is tracked in <a href="https://github.com/jejjohnson/geostack/issues/485">geostack #485</a>. In the editor every level edge is a dashed barrier across the canvas, so crossing from one product to the next is always visible, and an operator that does the crossing (the threshold inside [detector], the matched filter inside [retrieval]) wears a badge saying which.</p></div>
+
+<h3>Contracts at every zoom</h3>
+<p>The scene and result contracts are the two everyone meets, but every block declares the contract on each of its edges, at every zoom, and the editor shows them. This is what lets a user read a pipeline as the data it moves rather than as a list of function names: [retrieval] takes a Scene and gives an Enhancement, and opening it shows that [preprocess] turns the swath into a grid before the matched filter sees it. A block made of others takes its input contract from its first child and its output from its last, so the contract of a saved pipeline is never written by hand. The running example's contracts:</p>
+<div class="cards">
+  <div class="cc"><div class="cc-h"><b>Scene</b><span class="pill">L1 · scene</span></div><div class="cc-rows">
+    <div class="fr"><span><code>radiance</code></span><span class="chip">µW cm⁻² sr⁻¹ nm⁻¹</span><small>(row, col, band) or (y, x, band)</small></div>
+    <div class="fr"><span><code>wavelengths</code>, <code>fwhm</code></span><span class="chip">nm</span><small>(band,)</small></div>
+    <div class="fr"><span><code>lat</code>, <code>lon</code> or <code>crs</code>, <code>transform</code></span><span class="chip">deg · m</span><small>(row, col) or —</small></div>
+    <div class="fr"><span><code>sza</code>, <code>vza</code></span><span class="chip">deg</span><small>(row, col)</small></div>
+    <div class="fr"><span><code>instrument</code></span><span class="chip">—</span><small>band responses</small></div>
+    <div class="fr"><span><code>scene_id</code>, <code>time</code>, <code>snapshot</code></span><span class="chip">—</span></div></div></div>
+  <div class="cc"><div class="cc-h"><b>Enhancement</b><span class="pill">L2 · scene</span></div><div class="cc-rows">
+    <div class="fr"><span><code>alpha</code></span><span class="chip">ppm·m</span><small>(y, x)</small></div>
+    <div class="fr"><span><code>sigma</code></span><span class="chip">ppm·m</span><small>(y, x)</small></div>
+    <div class="fr"><span><code>target</code></span><span class="chip">(ppm·m)⁻¹</span><small>(band,)</small></div>
+    <div class="fr"><span><code>crs</code>, <code>transform</code>, <code>scene_id</code></span><span class="chip">—</span></div></div></div>
+  <div class="cc"><div class="cc-h"><b>Plume masks</b><span class="pill">L3 · scene</span></div><div class="cc-rows">
+    <div class="fr"><span><code>mask</code></span><span class="chip">bool</span><small>(y, x)</small></div>
+    <div class="fr"><span><code>labels</code></span><span class="chip">int</span><small>(y, x)</small></div>
+    <div class="fr"><span><code>score</code></span><span class="chip">—</span><small>(K,)</small></div></div></div>
+  <div class="cc"><div class="cc-h"><b>Plumes</b><span class="pill">L4 · reanalysis · collection · result contract</span></div><div class="cc-rows">
+    <div class="fr"><span><code>outline</code></span><span class="chip">lon/lat</span><small>(K,) GeoJSON</small></div>
+    <div class="fr"><span><code>origin</code></span><span class="chip">deg</span><small>(K, 2)</small></div>
+    <div class="fr"><span><code>ime</code>, <code>length</code></span><span class="chip">kg · m</span><small>(K,)</small></div>
+    <div class="fr"><span><code>q</code></span><span class="chip">kg h⁻¹</span><small>(K,)</small></div>
+    <div class="fr"><span><code>looks</code></span><span class="chip">—</span><small>(M,)</small></div></div></div>
+</div>
+<div class="tbl"><table>
+  <thead><tr><th>Block</th><th>In</th><th>Out</th></tr></thead>
+  <tbody>
+    <tr><td class="k">[EMIT product]</td><td>EMIT L1B granule</td><td>Scene (swath)</td></tr>
+    <tr><td class="k">[retrieval]</td><td>Scene (swath)</td><td>Enhancement</td></tr>
+    <tr><td class="k i1">[preprocess]</td><td>Scene (swath)</td><td>Scene (grid)</td></tr>
+    <tr><td class="k i2">rescale, flip, bad-band mask</td><td>Scene (swath)</td><td>Scene (swath)</td></tr>
+    <tr><td class="k i2">regrid</td><td>Scene (swath)</td><td>Scene (grid)</td></tr>
+    <tr><td class="k i1">interpolate</td><td>Scene (grid)</td><td>Scene (grid)</td></tr>
+    <tr><td class="k i1">matched filter</td><td>Scene (grid)</td><td>Enhancement</td></tr>
+    <tr><td class="k">[detector]</td><td>Enhancement</td><td>Plume masks</td></tr>
+    <tr><td class="k">[quantify]</td><td>Plume masks, wind</td><td>Plumes</td></tr>
+  </tbody>
+</table></div>
+<p>Contracts have a little structure, and it is what the wiring checks. Scene has two forms, swath and grid, so a block can ask for either; regrid is the block that turns one into the other, and a block that needs a grid refuses a swath when it is wired, not when it runs. A block may also keep the type and tighten it: bad-band mask gives a Scene with fewer bands, and the instrument it carries says which. (This pipeline regrids early, inside preprocess; EMIT's own chain keeps the swath to the end, and both are legal because the scene contract allows both forms.)</p>
+<p>Every contract also has a <strong>shape</strong>, which is independent of its level and decides its carrier and where its operators live (<a href="https://github.com/jejjohnson/geostack/issues/487">geostack #487</a>): a <em>scene</em> is one acquisition on its own geometry (the raster carrier, geotoolz), a <em>field</em> is many acquisitions or a model run on a shared grid with named coordinates (xarray, xrtoolz), and a <em>collection</em> is a set of discrete things (points, plumes, records; tables). The old rule of thumb, geotoolz below L3 and xrtoolz from L3 up, holds everywhere except at L3, where plume masks are scenes and binned daily grids are fields. A card reads "Plume masks · L3 · scene", and an operator that changes shape (IME turns masks into one row per plume; the wind join reads a field at the plumes' origins) is a <em>bridge</em>, badged in the editor apart from the level barriers. Where bridges should live in the stack is still open, with the use cases and the contradictions in today's code listed on #487.</p>
+<p>A saved block is versioned by content. Its hash is computed from its own settings and the hashes of what it contains:</p>
+\[ h_b = \mathrm{SHA256}( h_{\text{op}} \Vert h(\kappa_b) \Vert h_{c_1} \Vert \dots \Vert h_{c_k} ) \]
+<p>where \(h_{\text{op}}\) identifies the operator class and its package version, \(\kappa_b\) is the block's settings and \(c_1, \dots, c_k\) are its children in order. Intuitively, two blocks with the same hash compute the same thing, so the hash is at once the version, the cache key and the diff: the recipe hash that <code>SceneResult</code> carries today (\(h_{\text{chain}}\), from \(h_{\text{pre}}\), \(h_{\text{model}}\), \(h_{\text{post}}\) and the settings) is this rule for a three-block chain. Expanding a block only shows its inside; editing the inside makes a new version, so whatever used the old one still reproduces.</p>
+
+<h2>Graphs with more than one input</h2>
+<p>Few real pipelines are a single line. Quantifying a plume needs the wind, and the wind comes from a different product (ERA5's hourly reanalysis, GEOS-FP, a mesoscale run), on its own grid, at its own times, through its own provider. So a pipeline is a pipekit <code>Graph</code> with as many sources as it needs: each source has its own ingest adapter and its own lane, and the lanes meet at blocks that take more than one input.</p>
+<div class="chart">
+  <div class="box"><span class="num">A</span><div><div class="name">Plume lane</div><div class="sub">[EMIT product] → [retrieval] → [detector], ending in Plume masks (origins, overpass time).</div></div></div>
+  <div class="box" style="border-color: var(--ex); margin-top: 0.5rem"><span class="num" style="color: var(--ex)">B</span><div><div class="name">Wind lane</div><div class="sub">[ERA5 wind]: an ingest adapter that fetches the hours around the overpass and gives a Wind field, u₁₀ and v₁₀ on (time, y, x) in m s⁻¹.</div></div></div>
+  <div class="link"><span></span><span>both lanes meet</span></div>
+  <div class="box focus"><span class="num">⋈</span><div><div class="name">[wind at sources]</div><div class="sub">Takes the Wind field and the Plume masks: keeps the hours within ± 1 h of the overpass, interpolates to each origin (bilinear in space, linear in time), and aggregates them to one wind per source with its spread.</div></div>
+    <div class="sig"><span class="d">in</span><span>Wind field <span class="chip">m s⁻¹</span> and Plume masks <span class="chip">bool</span></span>
+    <span class="d">out</span><span>Wind at the sources: U₁₀ (K,) <span class="chip">m s⁻¹</span>, its spread (K,) <span class="chip">m s⁻¹</span></span></div></div>
+  <div class="link"><span></span><span>into [quantify], beside the masks</span></div>
+  <div class="box"><span class="num">Q</span><div><div class="name">[quantify]</div><div class="sub">Two inputs, Plume masks and Wind at the sources: U_eff = θ_a U₁₀ + θ_b, then Q = U_eff IME / L.</div></div></div>
+</div>
+<p>On the running example the wind lane gives U₁₀ = 7.5 m s⁻¹ at the source (the mean of the three ERA5 hours around the overpass), so U_eff = 0.34 × 7.5 + 0.44 = 3.0 m s⁻¹ and, with IME = 439 kg and L = 657 m, Q = 2.0 kg s⁻¹ = 7.2 t h⁻¹.</p>
+<p>A join checks more than types. Two inputs can both be the right contract and still not belong together: a wind field that ends an hour before the overpass, or covers the wrong region, is a well-formed Wind field and a useless one. Alignment is therefore done by explicit operators, never implicitly by the join: inside [wind at sources] it is <code>select ± 1 h</code> (time) and <code>interpolate to origins</code> (space, which is geoops' <code>InterpAt</code>), each one visible in the editor, inspectable and swappable. Where the alignment is generic (resampling one field onto another's grid, taking the nearest time step) a generic operator from the bank does it, and the join needs nothing of its own. What is left to the join is a guard: it refuses inputs that still do not line up (the wind does not cover the overpass, an origin falls outside the wind's grid), checked on the contracts' metadata as soon as a preview runs and failing at the join with what did not line up. The wiring itself checks only the types, when the wire is drawn.</p>
+<p>Aggregation being a block has the same pay-off as everywhere else. The mean over ± 1 h can be swapped for the nearest hour, for a time-weighted average, or for an ensemble that joins ERA5 and GEOS-FP into one wind with a spread (a join with three inputs). The wind product itself is a lab variant: swapping ERA5 for GEOS-FP compares Q per source while the plume lane, being unchanged, is not run again.</p>
+<p>The content hash carries over to graphs unchanged, as a block's key is its operator, its settings and the keys of its inputs, so each lane caches on its own. Changing the detector's threshold reruns the detector, the join (the origins moved) and the quantification, and not the wind fetch; changing the wind product reruns its lane, the join and the quantification, and not the retrieval. Fan-out works the same way (the Enhancement can feed the detector and a quality-check block at once), and a saved block with two inputs simply has two input ports: collapsed, [quantify] reads as Plume masks + Wind at the sources → Plumes.</p>
+
+<h2>The Workbench</h2>
+<p>The Workbench is where pipelines are built. The bank on the left lists every registered operator, with a settings form generated from its constructor and its ports, and every saved pipeline as a single block. Wires are checked when they are drawn: a port says its carrier, units, level and required metadata, so a swath cannot be wired into a block that needs a grid, and the editor says why.</p>
+<p>Live means two speeds. A <strong>preview</strong> runs the pipeline eagerly on a small window of one scene and shows any block's output on the map when it is clicked; because each block's output is cached under its hash and its input's hash, changing one block reruns only what is downstream of it, which is what makes nudging a threshold feel immediate. A <strong>run</strong> is the whole scene or archive, submitted as a job like any other (a <code>run_pipeline</code> step run by Prefect), its outputs written as COGs and shown through titiler, its record going to a sandbox stream. Previews cannot run in the API, which runs no JAX, so they need a warm worker that keeps the libraries loaded; that worker is the one genuinely new service.</p>
+<h3>Parameters</h3>
+<p>Every operator shows its settings in a ⚙ dropdown on its block, so anyone reading a pipeline can see what was chosen, what was left at its default and what they may change. The form is generated, never written: pipekit's <code>ConfigMixin</code> already derives an operator's config from its keyword-only constructor and round-trips it through JSON, and the type of each argument picks the control (a <code>Literal</code> becomes a dropdown, a number with a unit becomes a number field with its unit). Each parameter is in one of five states:</p>
+<div class="tbl"><table>
+  <thead><tr><th>State</th><th>Means</th><th>On the running example</th></tr></thead>
+  <tbody>
+    <tr><td class="k">default</td><td>left at the constructor's default; editable</td><td><code>interpolate.method = linear</code></td></tr>
+    <tr><td class="k">set</td><td>changed in this pipeline; editable, and shown so a reader sees what differs from the defaults</td><td><code>threshold.alpha_thr = 750 ppm·m</code> once someone moves it</td></tr>
+    <tr><td class="k">locked</td><td>pinned by the block's author or by a contract; changing it means a new version of the block, not an edit in place</td><td><code>calibrate.to_units</code>, the vetting model's registered version</td></tr>
+    <tr><td class="k">from input</td><td>filled from the input's contract, so it follows the data</td><td>the matched filter's target, built from the scene's instrument</td></tr>
+    <tr><td class="k">fitted</td><td>θ learned in training; changed by retraining and promoting, not by typing</td><td><code>θ_a = 0.34</code>, <code>θ_b = 0.44 m s⁻¹</code> in U_eff</td></tr>
+  </tbody>
+</table></div>
+<p>Changing a parameter changes the block's hash, so the pipeline becomes an unsaved new version and the preview reruns that block and what is downstream of it, while everything upstream stays cached. Switching <code>interpolate.method</code> from linear to nearest reruns the interpolation, the matched filter and the three blocks after them, and not the product or the wind lane; saving the change makes it a draft version, and comparing it with the one before is the smallest variant the lab can run. A block made of others exposes the inner parameters its author chose at its edge (like a function's signature), so [retrieval] collapsed still offers the interpolation method and the number of clusters, and [detector] the threshold; the rest stay inside, visible when the block is opened.</p>
+<p>The editor has two views of the same graph. The <strong>lane view</strong> is the one in the mockup: blocks stacked by level between the barriers, joins coming in from the side, nesting by opening a block; it reads on a phone and needs no layout engine, and it covers every pipeline that is a few lanes meeting at joins. The <strong>canvas view</strong> is free-form, for graphs with fan-out and several joins, and is where a node-editor library earns its place. React Flow is the obvious one: it is React like the shell, MIT licensed, gives pan and zoom, custom node components (our block cards with contract chips), typed handles for several inputs, a hook that validates a connection before it is made (the contract check at wiring), and group nodes for nesting. What it does not give: layout (that is elkjs, whose layered layout can also respect the level barriers, at about a megabyte), expand and collapse (we re-run the layout on each toggle), and comfortable editing on a touch screen; and a free canvas invites spaghetti where our pipelines are mostly lanes. So the lane view comes first, and the canvas view with React Flow and elkjs arrives with free graphs, the lane view staying as the outline. To keep that switch cheap, the graph and every editing action (add, wire, swap, set a parameter) live in a model that neither view owns; a view only draws it, so the canvas is a second renderer, not a rewrite.</p>
+
+<h2>Looking inside the pipeline</h2>
+<p>Being able to look at the data on any edge is half of what makes the Workbench worth building, as most mistakes in a retrieval chain are visible long before they reach a number (a flipped swath, a band left in that should have been masked, a bright roof that leaks into the enhancement). Clicking a block opens the inspector: the contract on each of its edges, and the data crossing whichever edge is chosen, from the preview's window or from a full run.</p>
+<p>Viewers belong to contract types, not to operators. A viewer is registered once for a type (every field gets a map and a histogram, every cube a spectrum), so a new operator that outputs a known contract can be inspected the day it is added, with no viewer code of its own. What each type gets:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Viewer</th><th>For</th><th>What it shows on the running example</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Map</td><td>any field, on a swath or a grid</td><td>the scene in false colour, α̂ with the plume, the masks; a swath drawn through its lat/lon, so a flip is obvious</td></tr>
+    <tr><td class="k">Histogram + density</td><td>any field or band</td><td>α̂ with its kernel density and the threshold α_thr = 750 ppm·m: how much of the background's tail the threshold cuts</td></tr>
+    <tr><td class="k">Spectral signature</td><td>any cube</td><td>a plume pixel against the background, masked bands shaded, and their ratio over the 2.3 µm window where methane absorbs</td></tr>
+    <tr><td class="k">Scatter (point cloud)</td><td>any two quantities per pixel</td><td>band against band (plume pixels sit below the background line); α̂ against albedo, where a bright surface leaking into α̂ shows as a cloud off to the right</td></tr>
+    <tr><td class="k">Time series</td><td>any field with a time axis</td><td>U₁₀ at the origin over the hours around the overpass, the ± 1 h window shaded and its mean marked</td></tr>
+    <tr><td class="k">Table</td><td>any list of objects</td><td>components with their scores; plumes with IME, L and Q</td></tr>
+    <tr><td class="k">Before and after</td><td>a block whose edges share a type</td><td>the two histograms overlaid, or the difference map, so what a rescale or a fill changed is plain</td></tr>
+  </tbody>
+</table></div>
+<p>Every viewer is one click from the contract's facts (shape, dtype, units, the fraction of nodata, the value range), which come from the contract and cost nothing to show. Others are easy to add the same way: a PCA of the spectra as a point cloud, a semivariogram for anything geostatistical, a time series for a stack of scenes.</p>
+
+<h2>The Model lab, generalised</h2>
+<p>The Model lab was designed to compare detector versions on frozen label sets and promote one. Here the unit of comparison is the pipeline, and a detector is one block among many. A <strong>variant</strong> is a base pipeline with one or more blocks swapped, at any zoom: the whole <code>[retrieval]</code>, or only the regrid inside its <code>[preprocess]</code>. Base and variants run on the same inputs, and because they share every block upstream of the swap, the shared part is computed once and is the same output on both sides, which makes the comparison both cheap and fair.</p>
+<p>What can be compared depends on where the swap is. The lab compares at the edge of the swapped block, or at the first edge after it that both sides share:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Swapped</th><th>Compared at</th><th>Measured</th></tr></thead>
+  <tbody>
+    <tr><td class="k">regrid, interpolation</td><td>the edge of [preprocess]</td><td>the maps, pixel by pixel; then everything downstream</td></tr>
+    <tr><td class="k">detector</td><td>the edge of [detector]</td><td>masks against a frozen label set: precision, recall, F1</td></tr>
+    <tr><td class="k">product (sensor)</td><td>the result contract</td><td>plumes and fluxes per source; flux error against truth</td></tr>
+    <tr><td class="k">wind product</td><td>the result contract</td><td>Q per source, ERA5 against GEOS-FP; only the wind lane, the join and [quantify] rerun</td></tr>
+  </tbody>
+</table></div>
+<p>Three kinds of input feed a comparison. <strong>Frozen label sets</strong> (<code>repo.freeze_label_set</code>) answer whether the real plumes were found. <strong>Scene sets</strong> answer how the results change across the archive. <strong>Synthetic scenarios</strong> with known truth answer whether the flux is right, which label sets cannot; geobench already builds such scenarios, and radtrax's forward model can render one plume through any instrument's band responses. The winner is promoted into production by the lab, which is the only way a pipeline leaves the sandbox.</p>
+<h3>Promotion, versions and the archive</h3>
+<p><strong>Promotion</strong> is the step that makes a pipeline version the one production runs. Production is what the scheduled jobs run on every new scene of a stream (today <code>record_emit_scene</code> on each EMIT granule), and only its records reach the review queue, the alerts, the events, the exports and the L5 products; anything run from the Workbench or the lab writes to a sandbox stream that reaches none of them (J3). Only the users in the group a stream names may promote on it, and a promotion must carry the comparison that justified it.</p>
+<p>Promotions are history, so they are rows like every other fact that changes over time: each stream has a production row per version with a <code>valid</code> range, and promoting "EMIT plumes v4" closes v3's range, opens v4's and records that v4 was <em>promoted from</em> v3, by whom and on what evidence. Rolling back is promoting v3 again. Nothing a superseded version produced is deleted either, as its detections, labels and fluxes stay in the database marked superseded, so "what did we report in March, and with which pipeline" always has an answer.</p>
+<p>What we keep is set by what we may share and what is cheap. The inputs (L1 scenes, model winds) already live in the team's own intermediate stores, where pipelines read them and rebuild from them, so geoapps reaches them through an ingest adapter and does not copy them; data-sharing policies usually allow sharing one's own products and not resharing raw data, which points the same way. The outputs are small (one float32 field over an EMIT scene of about 1,240 × 1,280 pixels is roughly 6 MB before compression), so the L2 and L3 rasters of every version are kept, beside rows that are kept forever. Every record names its pipeline by content hash and its input by a pinned snapshot (<code>RecipeRef</code> and <code>SnapshotRef</code> in today's <code>SceneResult</code>), and a promoted version stays in the bank for good, so anything else can be rebuilt from the team's own store when someone asks. geoapps does not try to cover storage set-ups beyond that.</p>
+<p>Whether a promotion reprocesses the archive is the hard part, and I think the answer comes from what the comparison shows rather than from a default. Reprocessing only new scenes is cheap, but it leaves the archive a mix of versions, and any L5 product built over it (persistence above all) then shows a step at the promotion date that is the pipeline's doing and not the emitter's. Reprocessing everything at once keeps the series consistent, but it costs compute, rewrites what reviewers saw and labelled, and lands all at once. A middle way keeps both properties:</p>
+<div class="chart">
+  <div class="box"><span class="num">1</span><div><div class="name">Classify the change</div><div class="sub">The lab already compared v4 with v3 on a scene set. <em>Identical</em> (the same results): promote, no review. <em>Compatible</em> (no validated plume gained or lost, matched outlines overlapping by IoU ≥ 0.8, |ΔQ| ≤ 0.5 σ_Q for 95% of matched plumes, as a starting point): promote, no backfill. Otherwise <em>breaking</em>, and it goes on.</div></div></div>
+  <div class="link"><span></span><span>breaking</span></div>
+  <div class="box"><span class="num">2</span><div><div class="name">Shadow and backfill</div><div class="sub">v3 stays production; v4 runs beside it on new scenes and, as a backfill job into a shadow stream, over the span the active L5 products cover plus the full history of watched sites, newest first. The whole archive is an explicit option; anything older is backfilled on demand when a product reaches past it. L5 products keep reading v3 meanwhile, so their series stay one version.</div></div></div>
+  <div class="link"><span></span><span>backfill done</span></div>
+  <div class="box"><span class="num">3</span><div><div class="name">Review the diff</div><div class="sub">Plumes v4 found that v3 missed, plumes it lost, fluxes that moved. Labels carry over where shapes overlap (IoU ≥ 0.5, gate E1); the rest go to the queue. Plumes found only in the backfill never raise alerts.</div></div></div>
+  <div class="link"><span></span><span>approved by the stream's group</span></div>
+  <div class="box focus"><span class="num">4</span><div><div class="name">Switch</div><div class="sub">One promotion row: v4 becomes production for new scenes and the archive together, L5 products are rebuilt on v4 alone, v3's rows are marked superseded and its rasters enter their grace period.</div></div></div>
+</div>
+<p>The rule underneath is that an L5 product is always built from one pipeline version and says which; mixing versions is something it refuses (or does only when asked, and labels). That rule is what lets new scenes and the archive move at different speeds without the series lying.</p>
+
+<h2>Worked example: EMIT to EnMAP</h2>
+<p>We take the saved "EMIT plumes" pipeline and make a variant that swaps <code>[EMIT product]</code> for <code>[EnMAP product]</code> (EnMAP's reader and a lighter preprocessing; its pixels are 30 m against EMIT's 60 m). Nothing downstream changes if both product blocks meet the scene contract and the matched filter takes its band responses from the scene's instrument rather than assuming EMIT's. The two pipelines' pixels do not line up, so the lab compares them at the result contract. The fair test is synthetic: one known plume, rendered through both instruments' band responses with radtrax's forward model, run through both variants, each recovered flux compared with the true one. Coincident real overpasses of one site on one day, when they exist, are the second check.</p>
+<p>The stack has no EnMAP yet (geoproducts reads EMIT, CarbonMapper, GOES, Himawari and Sentinel-1; radtrax describes EMIT, Sentinel-2, Landsat and ECOSTRESS), which makes this the right first real test: an EnMAP reader in geoproducts, an <code>enmap_instrument</code> in radtrax, and a check that plumax's chain reads its instrument from its input.</p>
+
+<h2 id="mockup">Mockup</h2>
+<p class="small">Illustrative screens, not built; the data are synthetic. Click any block to inspect it (▸ also opens it), pick an edge and a viewer; the blue lane is the wind product joining the plume lane; open a ⚙ dropdown and change a setting (try <code>interpolate.method</code>, exposed on [retrieval]) to see what reruns; drag the slider in the lab to swipe between base and variant.</p>
+<div class="mock" id="wb">
+  <div class="mock-bar"><b>Workbench</b><span id="ver">EMIT plumes · v3</span><span class="pill">sandbox</span><button class="btn" id="btn-prev" type="button">Preview window</button><button class="btn pri" type="button">Run as job</button></div>
+  <div class="mock-body">
+    <aside class="bank"><div class="bank-h">Bank</div>
+      <div class="bank-g">Products</div><div class="chipb">EMIT product</div><div class="chipb">EnMAP product</div><div class="chipb">ERA5 wind</div><div class="chipb">GEOS-FP wind</div>
+      <div class="bank-g">Preprocess</div><div class="chipb">rescale</div><div class="chipb">bad-band mask</div><div class="chipb">regrid</div><div class="chipb">orthorectify</div>
+      <div class="bank-g">Retrieval</div><div class="chipb">matched filter</div><div class="chipb">cluster-wise MF</div>
+      <div class="bank-g">Joins</div><div class="chipb">wind at sources</div><div class="chipb">ensemble mean</div>
+      <div class="bank-g">Saved</div><div class="chipb">EMIT plumes v2</div><div class="chipb">Tanager retrieval</div>
+    </aside>
+    <div class="canvas" id="canvas"></div>
+  </div>
+  <div class="insp">
+    <div class="insp-h"><b id="insp-name">Inspector</b><div class="edges" id="edges"></div></div>
+    <div class="insp-b">
+      <div class="cc" id="contract"></div>
+      <div class="viewer"><div class="tabs" id="tabs"></div><div class="view" id="view"></div><div class="pv-meta" id="pv-meta"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="mock" id="lab">
+  <div class="mock-bar"><b>Model lab</b><span>EMIT plumes v3 vs variant: [EMIT product] → [EnMAP product]</span><span class="pill">synthetic scenario</span></div>
+  <div class="cmp">
+    <div class="swipe">
+      <svg class="sw-a" viewBox="0 0 300 160" role="img" aria-label="Base result"><rect width="300" height="160" fill="var(--panel)"/><path d="M70 92 C110 64 170 60 260 36 L268 54 C190 76 130 96 76 108 Z" fill="#f5b53d" opacity=".85"/><circle cx="72" cy="100" r="4" fill="var(--ink)"/><text x="10" y="20" font-size="11" fill="var(--muted)">base · EMIT 60 m</text></svg>
+      <div class="sw-b" id="swb"><svg viewBox="0 0 300 160" role="img" aria-label="Variant result"><rect width="300" height="160" fill="var(--ex-soft)"/><path d="M70 92 C104 70 160 66 250 46 L256 58 C182 78 126 96 76 106 Z" fill="#ff7a4d" opacity=".85"/><circle cx="72" cy="100" r="4" fill="var(--ink)"/><text x="10" y="20" font-size="11" fill="var(--muted)">variant · EnMAP 30 m</text></svg></div>
+      <label class="sr" for="sw">Swipe between base and variant</label><input id="sw" type="range" min="0" max="100" value="50">
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Compared at the result contract</th><th style="text-align:right">Base</th><th style="text-align:right">Variant</th></tr></thead>
+      <tbody>
+        <tr><td>True Q in the scenario, t h⁻¹</td><td class="num">7.2</td><td class="num">7.2</td></tr>
+        <tr><td>Recovered Q, t h⁻¹</td><td class="num">6.8</td><td class="num">7.3</td></tr>
+        <tr><td>Flux error</td><td class="num">−6%</td><td class="num">+1%</td></tr>
+        <tr><td>Plume pixels</td><td class="num">120</td><td class="num">480</td></tr>
+        <tr><td>Blocks recomputed</td><td class="num">all</td><td class="num">from [product] down</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <p class="small">The figures in this screen are made up to show the layout; they are not results.</p>
+</div>
+
+<h2>What exists and what is needed</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Piece</th><th>Today</th><th>Needed</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Graph, save, safe load</td><td><code>Graph</code> with several <code>Input</code>s, <code>dumps</code>, <code>loads_sandboxed</code>, the allowlist</td><td>stable node ids; replace a node; a diff between two graphs</td><td>pipekit</td></tr>
+    <tr><td class="k">Joins</td><td>none</td><td>alignment declared per block (times, footprint) and checked on the contracts' metadata</td><td>pipekit, geotoolz</td></tr>
+    <tr><td class="k">Wind lane</td><td><code>plumax.met</code>: <code>MetField</code>, <code>load_era5</code></td><td>a Wind field contract, an ingest adapter around the loader, the wind-at-sources join</td><td>plumax, geoapps</td></tr>
+    <tr><td class="k">Cache by content</td><td><code>Cache</code>, <code>Memoize</code></td><td>keys from the block hash and the input hash, shared across runs</td><td>pipekit</td></tr>
+    <tr><td class="k">Typed ports</td><td><code>backends</code> per operator</td><td>carrier, units, level and required metadata per port</td><td>pipekit, geotoolz</td></tr>
+    <tr><td class="k">Scene contract</td><td>the EMIT reader's output, by convention</td><td>a generic <code>Scene</code> bundle (data carrier, geometry carrier, provenance); <code>geotoolz-contracts</code> with levels, stages, shapes, the <code>Variable</code> registry and <code>Contract</code> specs; a contract declared by every reader; <code>emit_instrument</code> taking a <code>Scene</code></td><td>geoarray, geotoolz (new package), radtrax</td></tr>
+    <tr><td class="k">Result contract</td><td><code>SceneResult</code>, methane-shaped</td><td>the envelope in geoapps-core, the marks per kind</td><td>geoapps</td></tr>
+    <tr><td class="k">Models in saved pipelines</td><td>operators with a model refuse serialisation</td><td>a reference to a registered model version instead</td><td>pipekit, geoapps lineage</td></tr>
+    <tr><td class="k">Parameters</td><td>configs derived from keyword-only constructors (<code>ConfigMixin</code>); geoops' parameter vocabulary, checked by its operator contract test</td><td>per-parameter metadata (choices, bounds, unit, a one-line description, lockable), exposure of inner parameters on saved blocks</td><td>pipekit, geotoolz</td></tr>
+    <tr><td class="k">Viewers</td><td>map tiles through titiler</td><td>histogram, spectrum, scatter, table and before/after, registered by contract type</td><td>geoapps (web)</td></tr>
+    <tr><td class="k">Preview worker</td><td>none</td><td>a warm worker with the libraries loaded, behind the API</td><td>geoapps</td></tr>
+    <tr><td class="k">Workbench app</td><td>none</td><td>bank, editor, preview, save, run</td><td>geoapps (web, api)</td></tr>
+    <tr><td class="k">Model lab</td><td>label sets, lineage</td><td>variants, comparison at an edge, promotion</td><td>geoapps</td></tr>
+    <tr><td class="k">Production streams</td><td><code>RecipeRef</code> and <code>SnapshotRef</code> on every result; history as rows</td><td>promotion rows per stream (group, promoted from, evidence), shadow streams, backfill jobs, superseded marks, raster grace periods, L5 products that name their version</td><td>geoapps</td></tr>
+    <tr><td class="k">Sandbox streams</td><td>designed (J3)</td><td>a record target that never reaches alerts, exports or label sets</td><td>geoapps</td></tr>
+    <tr><td class="k">EnMAP</td><td>none</td><td>reader and instrument</td><td>geotoolz-products, radtrax</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Phasing</h2>
+<ol class="phases">
+  <li><b>Contracts first.</b> The scene contract upstream and the result contract generalised in geoapps; <code>record_emit_scene</code> reads the second. Nothing visual yet, and everything after depends on it.</li>
+  <li><b>A linear Workbench.</b> Pipekit <code>Sequential</code> pipelines only, the bank, one product, preview on a window, the inspector (contracts, map, histogram, spectrum), parameter dropdowns (default, set, locked), save, run as a job into a sandbox.</li>
+  <li><b>Nesting and graphs.</b> Blocks that open, saved pipelines in the bank, branching graphs with joins (the ERA5 wind lane first), typed ports checked on the wire, inner parameters exposed on saved blocks, scatter and before/after viewers.</li>
+  <li><b>The lab.</b> Variants, comparison at an edge, label sets and synthetic scenarios, promotion with its history.</li>
+  <li><b>Backfill.</b> Shadow streams, archive backfills, the diff review and the switch; L5 products bound to one version.</li>
+  <li><b>EnMAP.</b> The first product swap, end to end.</li>
+</ol>
+
+<h2>Decisions and open questions</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Decided (draft)</th><th>Instead of</th></tr></thead>
+  <tbody>
+    <tr><td>A pipeline is a pipekit Graph, loaded only with <code>loads_sandboxed</code></td><td>a geoapps-specific format, or user code</td></tr>
+    <tr><td>Two contracts with adapters at the edges</td><td>each pipeline reading files and writing rows its own way</td></tr>
+    <tr><td>Contracts on block edges; standard blocks between data levels</td><td>a fixed pipeline shape</td></tr>
+    <tr><td>The Model lab compares pipelines, not only models</td><td>a seventh app for comparisons</td></tr>
+    <tr><td>Non-production runs go to a sandbox; production only by promotion</td><td>runs from the Workbench writing to production</td></tr>
+    <tr><td>Levels by the information the data holds: L3 keeps the observations (masks), L4 begins where a model or a prior enters (fluxes, filled gaps), L5 is a custom product across scenes or time (persistence); drawn as barriers (geostack #486)</td><td>steps named after L2, or the old L3 "gap-filled grid"</td></tr>
+    <tr><td>L4 has stages by which observations an estimate uses relative to its valid time: forecast, analysis, reanalysis; written as a word ("L4 · reanalysis") and inherited by what is built from it, so a flux with ERA5 wind is a reanalysis-stage product (geostack #486)</td><td>one undivided L4</td></tr>
+    <tr><td>Shape (scene, field, collection) picks the carrier and the home of operators; the level says what the data means; a card shows both, and shape changes are bridge blocks (geostack #487)</td><td>the carrier switching at L2 | L3</td></tr>
+    <tr><td>Alignment in joins is explicit operators (generic ones where they suffice); the join only guards</td><td>joins that align their inputs implicitly</td></tr>
+    <tr><td>Every parameter is shown, generated from the constructor, with its state (default, set, locked, from input, fitted); an edit makes a new version</td><td>settings hidden in code, or a hand-written form per operator</td></tr>
+    <tr><td>Promotion by the users of a group each stream names; promotions are rows (valid ranges, promoted from, evidence)</td><td>anyone promoting, or a version pointer overwritten in place</td></tr>
+    <tr><td>Rows of every version are kept forever, and so are the L2 and L3 rasters (they are small); inputs stay in the team's own stores, read through an adapter, never copied or reshared</td><td>deleting old predictions, or copying raw inputs into geoapps</td></tr>
+    <tr><td>Three classes of change from the lab's comparison: identical (no review), compatible (tolerances on the result contract, set against its own uncertainty; no backfill) and breaking (shadow, backfill, review the diff, switch at once); an L5 product never mixes versions</td><td>always or never reprocessing the archive</td></tr>
+    <tr><td>A backfill covers the span the active L5 products need and the full history of watched sites, newest first; the whole archive on request, older spans on demand</td><td>the whole archive every time, or new scenes only</td></tr>
+    <tr><td>A generic <code>Scene</code> bundle in geoarray; contracts keyed by level × quantity × shape in a new <code>geotoolz-contracts</code> package extracted from <code>xrproducts.types</code>, <code>xrops.cf</code> and <code>xrops.ocn</code> (which also removes xrtoolz-ops' dependency on a reader package); every reader declares its contract at the level the provider ships; radtrax builds its instrument from a Scene; the mechanism (ports, validation, cards) lives in pipekit. Open: whether geocatalog's <code>GeoSlice</code> duplicates <code>BBox</code> and <code>TimeRange</code></td><td>the type in geoproducts only, in geoarray only, a new contracts package, or holding a radtrax <code>Instrument</code></td></tr>
+    <tr><td>The Workbench and the Model lab are one app, "Lab", with Build, Compare and Promote tabs (Promote gated by the stream's group), so there are still six apps; making it an optional app is kept for later</td><td>a seventh app, or a mode of Research</td></tr>
+    <tr><td>The lane view first; React Flow and elkjs for a canvas view when free graphs arrive; the graph and its edits in a model both views render</td><td>a node-editor library from day one, or lanes only</td></tr>
+  </tbody>
+</table></div>
+<p>Still open, each with a home: the exact tolerances for "compatible" (the ones above are a starting point to tune on the first real promotions); where operators that change shape live, with their use cases and contradictions (geostack #487); whether any level other than L4 earns sub-levels (geostack #486); whether geocatalog's <code>GeoSlice</code> duplicates <code>BBox</code> and <code>TimeRange</code>; and where readers of collections live.</p>
+
+<footer><p>Built on: pipekit (<code>pipekit_ops.core.Graph</code>, <code>pipekit_ops.saving</code>), geoapps' <code>kinds/ch4-plume/scene.py</code>, <code>lineage.recipe</code>, the design plan's workstreams H, J and K, and the stack's <code>data-levels</code> axis. Comments on this page go back into it before it becomes <code>docs/design/07-workbench-and-lab.md</code>.</p></footer>
+</main>
+<script>
+{
+  // ---- synthetic data (seeded, illustrative) ----
+  let seed = 7;
+  const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
+  const W = 40, H = 24, CS = 8, THR = 750;
+  const alb = [], alpha = [], bright = [], plumeAt = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const br = x >= 29 && x <= 31 && y >= 4 && y <= 6;
+    const a = br ? 1.3 : 0.55 + 0.12 * Math.sin(x / 5) + 0.1 * Math.cos(y / 4 + x / 9) + 0.04 * gauss();
+    const th = -0.28, dx = x - 7, dy = y - 15;
+    const s = dx * Math.cos(th) + dy * Math.sin(th), d = -dx * Math.sin(th) + dy * Math.cos(th);
+    const w = 0.7 + 0.11 * Math.max(s, 0);
+    const p = s > -0.8 ? 2300 * Math.exp(-Math.max(s, 0) / 9) * Math.exp(-d * d / (2 * w * w)) : 0;
+    alb.push(a); bright.push(br); plumeAt.push(p > 400);
+    alpha.push(p + (br ? 950 : 0) + 230 * gauss());
+  }
+  const lam = Array.from({ length: 285 }, (_, i) => 380 + i * 7.45);
+  const dip = (l, c, dd, w) => 1 - dd * Math.exp(-(((l - c) / w) ** 2));
+  const CH4 = [2275, 2300, 2320, 2345, 2365, 2385];
+  const radiance = (l, ch4) => {
+    let r = 13 * Math.exp(-(((l - 560) / 420) ** 2)) + 2.2 * Math.exp(-(((l - 1650) / 650) ** 2));
+    for (const [c, dd, w] of [[760, .6, 5], [940, .45, 22], [1140, .55, 28], [1380, .97, 55], [1880, .97, 70], [2010, .35, 12], [2060, .3, 12]]) r *= dip(l, c, dd, w);
+    for (const c of CH4) r *= dip(l, c, ch4, 13);
+    return r;
+  };
+  const bg = lam.map(l => radiance(l, 0.03)), pl = lam.map(l => radiance(l, 0.11));
+  const MASKED = [[1330, 1450], [1780, 1980]];
+
+  // ---- contracts ----
+  const U = "µW cm⁻² sr⁻¹ nm⁻¹";
+  const C = {
+    raw: { name: "EMIT L1B granule", n: 1, lvl: "L1B product files", f: [["RDN", "(downtrack, crosstrack, band)", U], ["OBS", "(downtrack, crosstrack, 11)", "deg · m"], ["GLT", "(y, x, 2)", "index"]], v: ["files"] },
+    swath: { name: "Scene", n: 1, sh: "scene", lvl: "L1 · scene · swath", f: [["radiance", "(row, col, band)", U], ["wavelengths, fwhm", "(band,)", "nm"], ["lat, lon", "(row, col)", "deg"], ["sza, vza", "(row, col)", "deg"], ["instrument", "band responses", "—"], ["scene_id, time", "", "—"]], v: ["map", "hist", "spec", "scatter"] },
+    grid: { name: "Scene", n: 1, sh: "scene", lvl: "L1 · scene · grid", f: [["radiance", "(y, x, band)", U], ["wavelengths, fwhm", "(band,)", "nm"], ["crs, transform", "", "m"], ["sza, vza", "(y, x)", "deg"], ["instrument", "band responses", "—"], ["scene_id, time", "", "—"]], v: ["map", "hist", "spec", "scatter"] },
+    enh: { name: "Enhancement", n: 2, sh: "scene", lvl: "L2 · scene", f: [["alpha", "(y, x)", "ppm·m"], ["sigma", "(y, x)", "ppm·m"], ["target", "(band,)", "(ppm·m)⁻¹"], ["crs, transform", "", "m"]], v: ["map", "hist", "scatter", "spec"] },
+    mask: { name: "Plume masks", n: 3, sh: "scene", lvl: "L3 · scene", f: [["mask", "(y, x)", "bool"], ["labels", "(y, x)", "int"], ["score", "(K,)", "—"], ["scene_id, time", "", "—"]], v: ["map", "table"] },
+    windraw: { name: "ERA5 hourly files", n: 4, lvl: "L4 product files", f: [["u10, v10", "(time, lat, lon)", "m s⁻¹"], ["netCDF", "one file per day", "—"]], v: ["files"] },
+    windfield: { name: "Wind field", n: 4, sh: "field", lvl: "L4 · reanalysis · field", f: [["u10, v10", "(time, y, x)", "m s⁻¹"], ["time", "(time,)", "UTC"], ["crs, transform", "", "deg"], ["source", "ERA5 · 0.25° · hourly", "—"]], v: ["map", "series"] },
+    wind: { name: "Wind at the sources", n: 4, sh: "collection", lvl: "L4 · reanalysis · collection", f: [["u10", "(K,)", "m s⁻¹"], ["u10_spread", "(K,)", "m s⁻¹"], ["origin", "(K, 2)", "deg"], ["hours", "(K,)", "—"]], v: ["table", "series"] },
+    ime: { name: "Mass per plume", n: 3, sh: "collection", lvl: "L3 · collection", f: [["ime", "(K,)", "kg"], ["length", "(K,)", "m"]], v: ["table"] },
+    ueff: { name: "Effective wind", n: 4, sh: "collection", lvl: "L4 · reanalysis · collection", f: [["u_eff", "(K,)", "m s⁻¹"]], v: ["table"] },
+    plumes: { name: "Plumes", n: 4, sh: "collection", lvl: "L4 · reanalysis · collection · result contract", f: [["outline", "(K,) GeoJSON", "lon/lat"], ["origin", "(K, 2)", "deg"], ["ime, length", "(K,)", "kg · m"], ["q", "(K,)", "kg h⁻¹"], ["looks", "(M,)", "—"]], v: ["map", "table"] },
+  };
+
+  // ---- the pipeline: every block declares its edges ----
+  // p: parameters (st: undefined = editable default, "locked", "input" = from the input contract, "fitted" = θ from training)
+  // ex: inner parameters a composite block exposes at its edge
+  const tree = [
+    { name: "EMIT product", kind: "product", i: ["raw"], o: "swath", children: [
+      { name: "read L1B", i: ["raw"], o: "swath", p: [{ n: "bands", v: "all 285", t: "text", st: "input" }] },
+      { name: "attach GLT and obs", i: ["swath"], o: "swath", p: [{ n: "geolocation", v: "GLT from the product", t: "text", st: "input" }] },
+      { name: "calibrate", i: ["swath"], o: "swath", p: [{ n: "to_units", v: "µW cm⁻² sr⁻¹ nm⁻¹", t: "text", st: "locked" }] } ] },
+    { name: "retrieval", kind: "L1 → L2", i: ["swath"], o: "enh", ex: [["interpolate", "method"], ["matched filter", "clusters"]], children: [
+      { name: "preprocess", i: ["swath"], o: "grid", ex: [["regrid", "resolution"]], children: [
+        { name: "rescale", i: ["swath"], o: "swath", p: [{ n: "factor", v: 1, t: "num", step: 0.01 }] },
+        { name: "flip", i: ["swath"], o: "swath", p: [{ n: "axis", v: "from GLT", t: "text", st: "input" }] },
+        { name: "bad-band mask", i: ["swath"], o: "swath", p: [{ n: "windows", v: "1330–1450, 1780–1980", t: "text", u: "nm" }] },
+        { name: "regrid", i: ["swath"], o: "grid", p: [{ n: "method", v: "nearest", t: "enum", ch: ["nearest", "bilinear", "cubic"] }, { n: "resolution", v: 60, t: "num", u: "m", step: 10 }] } ] },
+      { name: "interpolate", i: ["grid"], o: "grid", p: [{ n: "method", v: "linear", t: "enum", ch: ["linear", "nearest", "cubic"] }, { n: "max_gap", v: 3, t: "num", u: "px", step: 1 }] },
+      { name: "matched filter", i: ["grid"], o: "enh", p: [{ n: "target", v: "CH₄, from the instrument", t: "text", st: "input" }, { n: "window", v: "2100–2450", t: "text", u: "nm" }, { n: "clusters", v: 1, t: "num", step: 1 }, { n: "covariance", v: "shrinkage", t: "enum", ch: ["sample", "shrinkage"] }] } ] },
+    { name: "detector", kind: "L2 → masks", i: ["enh"], o: "mask", ex: [["threshold", "alpha_thr"]], children: [
+      { name: "threshold", i: ["enh"], o: "mask", p: [{ n: "alpha_thr", v: 750, t: "num", u: "ppm·m", step: 50 }] },
+      { name: "components", i: ["mask"], o: "mask", p: [{ n: "min_pixels", v: 5, t: "num", step: 1 }, { n: "connectivity", v: "8", t: "enum", ch: ["4", "8"] }] },
+      { name: "vetting", i: ["mask"], o: "mask", p: [{ n: "model", v: "vetting-cnn v2 (registered)", t: "text", st: "locked" }, { n: "min_score", v: 0.5, t: "num", step: 0.05 }] } ] },
+    { name: "quantify", kind: "masks → Q", i: ["mask", "wind"], o: "plumes", children: [
+      { name: "IME", i: ["mask"], o: "ime", p: [{ n: "background", v: "median outside mask", t: "enum", ch: ["median outside mask", "zero"] }] },
+      { name: "U_eff from wind", i: ["wind"], o: "ueff", p: [{ n: "theta_a", v: 0.34, t: "num", st: "fitted" }, { n: "theta_b", v: 0.44, t: "num", u: "m s⁻¹", st: "fitted" }] },
+      { name: "Q = U_eff IME / L", i: ["ime", "ueff"], o: "plumes", p: [{ n: "units", v: "kg h⁻¹", t: "text", st: "locked" }] } ] },
+  ];
+  const side = [
+    { name: "ERA5 wind", kind: "product", i: ["windraw"], o: "windfield", children: [
+      { name: "fetch ± 3 h", i: ["windraw"], o: "windfield", p: [{ n: "hours", v: 3, t: "num", u: "h", step: 1 }] },
+      { name: "subset to the scene", i: ["windfield"], o: "windfield", p: [{ n: "pad", v: 0.5, t: "num", u: "deg", step: 0.25 }] } ] },
+    { name: "wind at sources", kind: "join", i: ["windfield", "mask"], o: "wind", ex: [["mean and spread", "statistic"]], children: [
+      { name: "select ± 1 h", i: ["windfield"], o: "windfield", p: [{ n: "window", v: 1, t: "num", u: "h", step: 1 }] },
+      { name: "interpolate to origins", i: ["windfield", "mask"], o: "wind", p: [{ n: "method", v: "bilinear", t: "enum", ch: ["bilinear", "nearest"] }] },
+      { name: "mean and spread", i: ["wind"], o: "wind", p: [{ n: "statistic", v: "mean", t: "enum", ch: ["mean", "median", "nearest hour"] }] } ] },
+  ];
+  const ALL = {}, DEF = {}, KIDS = { "": [...tree, ...side].map(n => "/" + n.name) };
+  const index = (n, path) => { const key = path + "/" + n.name; ALL[key] = n; (n.p || []).forEach(d => { DEF[key + "#" + d.n] = d; }); if (n.children) { KIDS[key] = n.children.map(c => key + "/" + c.name); n.children.forEach(c => index(c, key)); } };
+  [...tree, ...side].forEach(n => index(n, ""));
+  const byKey = ALL;
+  const open = new Set(), openPrm = new Set(), vals = {};
+  const DEPS = { "/EMIT product": [], "/retrieval": ["/EMIT product"], "/detector": ["/retrieval"], "/ERA5 wind": [], "/wind at sources": ["/ERA5 wind", "/detector"], "/quantify": ["/detector", "/wind at sources"] };
+  let staleExact = new Set(), staleDeep = new Set();
+  const isStale = k => staleExact.has(k) || [...staleDeep].some(r => k === r || k.startsWith(r + "/"));
+  function recomputeStale() {
+    staleExact = new Set(); staleDeep = new Set();
+    for (const id of Object.keys(vals)) {
+      const k = id.split("#")[0], parts = k.split("/").filter(Boolean);
+      staleDeep.add(k);
+      for (let i = parts.length; i >= 1; i--) {
+        const p = "/" + parts.slice(0, i).join("/"), parent = i > 1 ? "/" + parts.slice(0, i - 1).join("/") : "";
+        if (i < parts.length) staleExact.add(p);
+        const sib = KIDS[parent] || [];
+        if (parent) sib.slice(sib.indexOf(p) + 1).forEach(s => staleDeep.add(s));
+      }
+      const down = new Set(["/" + parts[0]]);
+      let grew = true;
+      while (grew) { grew = false; for (const [b, ds] of Object.entries(DEPS)) if (!down.has(b) && ds.some(d => down.has(d))) { down.add(b); grew = true; } }
+      down.forEach(b => { if (b !== "/" + parts[0]) staleDeep.add(b); });
+    }
+    const nset = Object.keys(vals).length;
+    document.getElementById("ver").textContent = nset ? `EMIT plumes · v3 + ${nset} change${nset > 1 ? "s" : ""} (unsaved)` : "EMIT plumes · v3";
+  }
+  let sel = "/retrieval", edge = "out", tab = "map";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const BADGE = { undefined: "default", locked: "locked", input: "from input", fitted: "fitted" };
+  function prmRow(ck, d, exposed) {
+    const id = ck + "#" + d.n, val = id in vals ? vals[id] : d.v, isSet = id in vals, edit = !d.st;
+    let ctl;
+    if (!edit) ctl = `<span class="fx">${d.st === "locked" ? "🔒 " : ""}${esc(val)}</span>`;
+    else if (d.t === "enum") ctl = `<select data-id="${esc(id)}" aria-label="${esc(d.n)}">${d.ch.map(c => `<option${c === String(val) ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
+    else if (d.t === "num") ctl = `<input type="number" data-id="${esc(id)}" value="${esc(val)}" step="${d.step || 1}" aria-label="${esc(d.n)}">`;
+    else ctl = `<input type="text" data-id="${esc(id)}" value="${esc(val)}" aria-label="${esc(d.n)}">`;
+    const badge = isSet ? "set" : exposed ? "exposed" : BADGE[d.st];
+    const label = exposed ? `${esc(ck.split("/").pop())}.${esc(d.n)}` : esc(d.n);
+    return `<div class="pr"><code>${label}</code><span class="pc">${ctl}${d.u ? `<span class="chip">${esc(d.u)}</span>` : ""}</span><span class="pb b-${badge.replace(" ", "-")}">${badge}</span></div>`;
+  }
+  function prmBlock(n, key) {
+    const rows = [];
+    (n.p || []).forEach(d => rows.push(prmRow(key, d, false)));
+    (n.ex || []).forEach(([child, name]) => { const ck = key + "/" + child; rows.push(prmRow(ck, DEF[ck + "#" + name], true)); });
+    if (!rows.length) return "";
+    const nset = Object.keys(vals).filter(id => id === key || id.startsWith(key + "#") || id.startsWith(key + "/")).length;
+    const what = n.ex ? `${n.ex.length} exposed` : `${rows.length} parameter${rows.length > 1 ? "s" : ""}`;
+    return `<details class="prm"${openPrm.has(key) ? " open" : ""} data-k="${esc(key)}"><summary>⚙ ${what}${nset ? ` · ${nset} set${n.children ? " inside" : ""}` : ""}</summary><div class="prm-rows">${rows.join("")}</div></details>`;
+  }
+  const node = (n, path) => {
+    const key = path + "/" + n.name, has = !!n.children, isOpen = open.has(key);
+    const lo = Math.min(...n.i.map(k => C[k].n)), hi = C[n.o].n;
+    const io = `<small>${n.i.map(k => esc(C[k].name)).join(" + ")} → ${esc(C[n.o].name)}</small>${hi > lo ? `<em class="xl">crosses L${lo} → L${hi}</em>` : ""}${(() => { const ins = [...new Set(n.i.map(k => C[k].sh).filter(Boolean))], out = C[n.o].sh; return out && ins.length && ins.some(x => x !== out) ? `<em class="br">bridge: ${ins.join(" + ")} → ${out}</em>` : ""; })()}${isStale(key) ? `<em class="rr">reruns</em>` : ""}`;
+    const head = `<button type="button" class="blk${has ? " has" : ""}${key === sel ? " sel" : ""}" data-k="${esc(key)}" aria-expanded="${has ? isOpen : "false"}" aria-pressed="${key === sel}"><span>${has ? (isOpen ? "▾ " : "▸ ") : ""}${esc(n.name)}</span>${io}</button>`;
+    const kids = has && isOpen ? `<div class="kids">${n.children.map(c => node(c, key)).join('<div class="arr">↓</div>')}</div>` : "";
+    return `<div class="nd">${head}${prmBlock(n, key)}${kids}</div>`;
+  };
+  const canvas = document.getElementById("canvas");
+  canvas.addEventListener("toggle", e => { const d = e.target; if (!d.matches || !d.matches("details.prm")) return; d.open ? openPrm.add(d.dataset.k) : openPrm.delete(d.dataset.k); }, true);
+  canvas.addEventListener("change", e => {
+    const el = e.target.closest("[data-id]"); if (!el) return;
+    const id = el.dataset.id, d = DEF[id]; let v = el.value;
+    if (d.t === "num") v = Number(v);
+    if (String(v) === String(d.v)) delete vals[id]; else vals[id] = v;
+    recomputeStale(); draw(); inspect();
+  });
+  const draw = () => {
+    const items = [`<div class="cap in">ingest adapter → scene contract</div>`];
+    const isBar = h => !h.startsWith("<");
+    const bars = ["L1 · Scene", "L2 · Enhancement", "L3 · Plume masks"];
+    tree.forEach((n, j) => { if (j) items.push(bars[j - 1]); items.push(node(n, "")); });
+    items.push(`<div class="cap out">L4 · result contract → record adapter</div>`);
+    const lane = `<div class="lane"><div class="cap in">L4 input · ingest adapter → Wind field</div>${node(side[0], "")}<div class="arr">↓</div><div class="join">+ Plume masks from [detector]</div>${node(side[1], "")}<div class="side-arr">into [quantify]</div></div>`;
+    canvas.innerHTML = items.map((h, j) => `<div class="cell${isBar(h) ? " b" : j === 7 ? " q" : ""}" style="grid-row:${j + 1};order:${2 * (j + 1)}">${isBar(h) ? `<div class="lvl"><span class="ln"></span><span class="lv">↓ ${h}</span><span class="ln"></span></div>` : h}</div>`).join("") + `<div class="cell side" style="order:15">${lane}</div>`;
+  };
+
+  // ---- viewers, registered by contract type ----
+  const lerp = (a, b, t) => { const h = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = h(a), B = h(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, t)))).join(",")})`; };
+  const T = (x, y, s, a = "start", c = "var(--muted)") => `<text x="${x}" y="${y}" font-size="9" text-anchor="${a}" fill="${c}">${s}</text>`;
+  const cells = (fn) => { let s = ""; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = fn(y * W + x); if (r) s += `<rect x="${x * CS}" y="${y * CS}" width="${CS}" height="${CS}" ${r}/>`; } return s; };
+  const sceneCells = () => cells(i => `fill="${lerp("#5c5446", "#ece6d6", (alb[i] - 0.25) / 1.05)}"`);
+  const enhCells = () => cells(i => alpha[i] > 150 ? `fill="${lerp("#f5b53d", "#ff3b2f", alpha[i] / 2400)}" fill-opacity="${Math.min(1, alpha[i] / 1600).toFixed(2)}"` : "");
+  const svg = (inner, h = 200) => `<svg viewBox="0 0 320 ${h}" role="img">${inner}</svg>`;
+  function viewMap(k) {
+    if (k === "windfield") {
+      let s = `<defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="var(--ex)"/></marker></defs><rect width="320" height="200" fill="var(--panel)"/><rect x="70" y="62" width="150" height="90" fill="none" stroke="var(--oracle)" stroke-dasharray="4 3"/>`;
+      for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 8; gx++) {
+        const cx = 24 + gx * 38, cy = 34 + gy * 36, sp = 7.2 + 0.9 * Math.sin(gx / 2 + gy / 3), an = -0.28 + 0.18 * Math.cos(gy / 2 + gx / 5), L = sp * 2.6;
+        s += `<line x1="${(cx - L / 2 * Math.cos(an)).toFixed(1)}" y1="${(cy - L / 2 * Math.sin(an)).toFixed(1)}" x2="${(cx + L / 2 * Math.cos(an)).toFixed(1)}" y2="${(cy + L / 2 * Math.sin(an)).toFixed(1)}" stroke="var(--ex)" stroke-width="1.4" marker-end="url(#ah)"/>`;
+      }
+      return svg(s + `<circle cx="104" cy="128" r="4" fill="var(--ink)"/>` + T(110, 142, "origin", "start", "var(--ink)") + T(222, 58, "EMIT scene", "end", "var(--oracle)") + T(4, 12, "ERA5 u₁₀, v₁₀ at the overpass hour · 0.25° cells"));
+    }
+    if (k === "swath") return svg(`<rect width="320" height="200" fill="var(--panel)"/><g transform="translate(10 18) rotate(-9 160 96) scale(.92)">${sceneCells()}</g>${T(6, 12, "swath (row, col), drawn through lat/lon: not north-up")}`);
+    if (k === "grid") return svg(`<g transform="translate(0 8)">${sceneCells()}</g>${T(4, 7, "grid (y, x), north-up · false colour")}`);
+    if (k === "enh") return svg(`<rect width="320" height="200" fill="var(--panel)"/><g transform="translate(0 8)">${enhCells()}</g>${T(4, 7, "α̂ (ppm·m) · plume at left, bright pad at top right")}`);
+    const m = cells(i => alpha[i] > THR ? `fill="${plumeAt[i] ? "var(--oracle)" : "var(--muted)"}"` : "");
+    if (k === "mask") return svg(`<rect width="320" height="200" fill="var(--panel)"/><g transform="translate(0 8)">${m}</g>${T(4, 7, "mask: α̂ > 750 ppm·m · plume (orange), the rest (grey)")}`);
+    return svg(`<g transform="translate(0 8)" opacity=".35">${sceneCells()}</g><g transform="translate(0 8)">${cells(i => alpha[i] > THR && plumeAt[i] ? `fill="var(--oracle)" fill-opacity=".8"` : "")}</g><circle cx="${7 * CS + 4}" cy="${15 * CS + 12}" r="4" fill="var(--ink)"/>${T(70, 160, "plume 1 · Q = 7.2 t h⁻¹", "start", "var(--ink)")}${T(4, 7, "result: outline and origin over the scene")}`);
+  }
+  const axes = (x0, x1, y0, y1, xt, xl, yl) => {
+    let s = `<line x1="${x0}" y1="${y1}" x2="${x1}" y2="${y1}" stroke="var(--rule)"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y1}" stroke="var(--rule)"/>`;
+    for (const [px, lab] of xt) s += T(px, y1 + 11, lab, "middle");
+    return s + T((x0 + x1) / 2, y1 + 22, xl, "middle") + `<text x="9" y="${(y0 + y1) / 2}" font-size="9" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 9 ${(y0 + y1) / 2})">${yl}</text>`;
+  };
+  function histogram(vals, lo, hi, nb, opt) {
+    const x0 = 34, x1 = 300, y0 = 14, y1 = 164, bw = (hi - lo) / nb, cnt = new Array(nb).fill(0);
+    for (const v of vals) { const b = Math.floor((v - lo) / bw); if (b >= 0 && b < nb) cnt[b]++; }
+    const tr = c => opt.log ? Math.log10(c + 1) : c;
+    const top = Math.max(...cnt.map(tr)) * 1.1, X = v => x0 + (v - lo) / (hi - lo) * (x1 - x0), Y = c => y1 - tr(c) / top * (y1 - y0);
+    let s = cnt.map((c, b) => `<rect x="${X(lo + b * bw) + .5}" y="${Y(c)}" width="${(x1 - x0) / nb - 1}" height="${y1 - Y(c)}" fill="var(--sea-soft)" stroke="var(--sea)" stroke-width=".5"/>`).join("");
+    const h = opt.bw, pts = [];
+    for (let j = 0; j <= 160; j++) { const g = lo + (hi - lo) * j / 160; let d = 0; for (const v of vals) d += Math.exp(-((g - v) ** 2) / (2 * h * h)); pts.push(`${X(g).toFixed(1)},${Y(d / (h * Math.sqrt(2 * Math.PI)) * bw).toFixed(1)}`); }
+    s += `<polyline points="${pts.join(" ")}" fill="none" stroke="var(--sea)" stroke-width="1.6"/>`;
+    if (opt.thr != null) { const n = vals.filter(v => v > opt.thr).length; s += `<line x1="${X(opt.thr)}" x2="${X(opt.thr)}" y1="${y0}" y2="${y1}" stroke="var(--oracle)" stroke-dasharray="4 3"/>` + T(X(opt.thr) + 4, y0 + 8, `α_thr = ${opt.thr} · ${n} px above`, "start", "var(--oracle)"); }
+    return svg(axes(x0, x1, y0, y1, opt.ticks.map(t => [X(t), t]), opt.xl, opt.log ? "count (log)" : "count") + s + T(x1, y0 - 4, "bars: histogram · line: kernel density", "end"));
+  }
+  function viewHist(k) {
+    if (k === "enh") { const v = alpha.slice(); for (let j = 0; j < 3000; j++) v.push(230 * gauss()); return histogram(v, -1000, 3000, 40, { log: true, bw: 70, thr: THR, ticks: [-1000, 0, 1000, 2000, 3000], xl: "α̂ (ppm·m)" }); }
+    const v = alb.map((a, i) => 1.05 * a * (plumeAt[i] ? 0.9 : 0.97) + 0.03 * gauss());
+    return histogram(v, 0, 1.6, 32, { log: false, bw: 0.04, ticks: [0, 0.4, 0.8, 1.2, 1.6], xl: `radiance at 2300 nm (${U})` });
+  }
+  function viewSpec(k) {
+    const x0 = 34, x1 = 312;
+    if (k === "enh") {
+      const sub = lam.map((l, i) => [l, Math.log(pl[i] / bg[i]) / 1500 * 1e6]).filter(([l]) => l >= 2100 && l <= 2450);
+      const X = l => x0 + (l - 2100) / 350 * (x1 - x0), Y = t => 20 + (5 - t) / 75 * 140;
+      return svg(axes(x0, x1, 14, 164, [2100, 2200, 2300, 2400].map(l => [X(l), l]), "wavelength (nm)", "target (ppm·m)⁻¹ ×10⁻⁶") + `<polyline points="${sub.map(([l, t]) => `${X(l).toFixed(1)},${Y(t).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--oracle)" stroke-width="1.6"/>` + T(x1, 10, "the unit-absorption target the matched filter used", "end"));
+    }
+    const X = l => x0 + (l - 380) / 2120 * (x1 - x0), Y = r => 14 + (14 - r) / 14 * 100;
+    let s = MASKED.map(([a, b]) => `<rect x="${X(a)}" y="14" width="${X(b) - X(a)}" height="100" fill="var(--rule)" opacity=".6"/>`).join("") + T(X(1385), 24, "masked", "middle");
+    const line = (arr, c) => `<polyline points="${lam.map((l, i) => `${X(l).toFixed(1)},${Y(arr[i]).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="1.2"/>`;
+    s += line(pl, "var(--oracle)") + line(bg, "var(--sea)").replace('stroke-width="1.2"', 'stroke-width="1" stroke-dasharray="3 2"') + `<line x1="${x0}" x2="${x1}" y1="114" y2="114" stroke="var(--rule)"/>` + [500, 1000, 1500, 2000, 2500].map(l => T(X(l), 124, l, "middle")).join("");
+    s += T(x1, 24, "background", "end", "var(--sea)") + T(x1, 34, "plume pixel", "end", "var(--oracle)") + `<text x="9" y="64" font-size="9" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 9 64)">radiance</text>`;
+    const X2 = l => x0 + (l - 2100) / 350 * (x1 - x0), Y2 = r => 140 + (1.01 - r) / 0.2 * 52;
+    const rat = lam.map((l, i) => [l, pl[i] / bg[i]]).filter(([l]) => l >= 2100 && l <= 2450);
+    s += `<rect x="${x0}" y="138" width="${x1 - x0}" height="56" fill="var(--panel)"/><polyline points="${rat.map(([l, r]) => `${X2(l).toFixed(1)},${Y2(r).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--oracle)" stroke-width="1.4"/>` + T(x0 + 4, 148, "plume ÷ background, 2100–2450 nm: methane lines") + T(x0 - 3, Y2(1) + 3, "1.00", "end") + T(x0 - 3, Y2(0.9) + 3, "0.90", "end");
+    return svg(s, 200);
+  }
+  function viewScatter(k) {
+    const x0 = 34, x1 = 312, y0 = 14, y1 = 164;
+    let pts = [], xl, yl, extra = "", X, Y;
+    if (k === "enh") {
+      X = v => x0 + (v - 0.2) / 1.3 * (x1 - x0); Y = v => y1 - (v + 900) / 3900 * (y1 - y0);
+      alb.forEach((a, i) => pts.push([X(a * 1.05), Y(alpha[i]), bright[i] ? "var(--muted)" : plumeAt[i] ? "var(--oracle)" : "var(--sea)"]));
+      xl = "albedo proxy: radiance at 2150 nm"; yl = "α̂ (ppm·m)";
+      extra = `<line x1="${x0}" x2="${x1}" y1="${Y(THR)}" y2="${Y(THR)}" stroke="var(--oracle)" stroke-dasharray="4 3"/>` + T(x0 + 4, Y(THR) - 4, "α_thr", "start", "var(--oracle)") + T(X(1.36), Y(1150), "bright pad", "middle");
+    } else {
+      X = v => x0 + (v - 0.2) / 1.3 * (x1 - x0); Y = v => y1 - (v - 0.15) / 1.25 * (y1 - y0);
+      alb.forEach((a, i) => { const c = a * 1.05 + 0.02 * gauss(); pts.push([X(c), Y(c * (plumeAt[i] ? 0.86 : 0.93) + 0.015 * gauss()), plumeAt[i] ? "var(--oracle)" : "var(--sea)"]); });
+      xl = `radiance at 2150 nm (continuum)`; yl = "radiance at 2300 nm";
+      extra = `<line x1="${X(0.2)}" y1="${Y(0.186)}" x2="${X(1.5)}" y2="${Y(1.395)}" stroke="var(--muted)" stroke-dasharray="3 3"/>` + T(X(0.25), Y(1.25), "plume pixels (orange) sit below the background line", "start", "var(--oracle)");
+    }
+    const ax = axes(x0, x1, y0, y1, [], xl, yl);
+    return svg(ax + pts.map(([x, y, c]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.7" fill="${c}" fill-opacity=".75"/>`).join("") + extra);
+  }
+  const tbl = (head, rows) => `<div class="tbl"><table><thead><tr>${head.map((h, j) => `<th${j ? ' style="text-align:right"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, j) => `<td${j ? ' class="num"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  function viewTable(k) {
+    if (k === "mask") return tbl(["Component", "Pixels", "Score", "Kept"], [["1 · plume", "120", "0.94", "yes"], ["2 · bright pad", "9", "0.21", "no (vetting)"], ["isolated pixels", "—", "—", "no (components)"]]);
+    if (k === "wind") return tbl(["Source", "U₁₀ (m s⁻¹)", "Spread (m s⁻¹)", "Hours"], [["1", "7.5", "0.1", "3"]]);
+    if (k === "ime") return tbl(["Plume", "IME (kg)", "L (m)"], [["1", "439", "657"]]);
+    if (k === "ueff") return tbl(["Plume", "U₁₀ (m s⁻¹)", "U_eff (m s⁻¹)"], [["1", "7.5", "3.0"]]);
+    return tbl(["Plume", "Pixels", "ᾱ (ppm·m)", "IME (kg)", "L (m)", "Q (t h⁻¹)"], [["1", "120", "1 500", "439", "657", "7.2"]]);
+  }
+  const viewFiles = k => k === "windraw" ? tbl(["File", "Holds"], [["era5_single_levels_&lt;date&gt;.nc", "u10, v10, hourly, 0.25°"]]) : tbl(["File", "Holds"], [["EMIT_L1B_RAD_&lt;scene&gt;.nc", "radiance, GLT"], ["EMIT_L1B_OBS_&lt;scene&gt;.nc", "angles, path length"]]);
+  function viewSeries(k) {
+    const x0 = 34, x1 = 300, y0 = 16, y1 = 164, hrs = [-3, -2, -1, 0, 1, 2, 3], u = [6.6, 6.9, 7.3, 7.6, 7.6, 7.9, 8.1];
+    const X = h => x0 + (h + 3) / 6 * (x1 - x0), Y = v => y1 - (v - 6) / 3 * (y1 - y0);
+    let s = `<rect x="${X(-1)}" y="${y0}" width="${X(1) - X(-1)}" height="${y1 - y0}" fill="var(--ex-soft)"/>` + axes(x0, x1, y0, y1, hrs.map(h => [X(h), (h > 0 ? "+" : "") + h + " h"]), "hours from the overpass", "U₁₀ at the origin (m s⁻¹)");
+    s += `<line x1="${X(0)}" x2="${X(0)}" y1="${y0}" y2="${y1}" stroke="var(--oracle)" stroke-dasharray="4 3"/><line x1="${X(-1)}" x2="${X(1)}" y1="${Y(7.5)}" y2="${Y(7.5)}" stroke="var(--oracle)" stroke-width="2"/>`;
+    s += `<polyline points="${hrs.map((h, j) => `${X(h)},${Y(u[j])}`).join(" ")}" fill="none" stroke="var(--ex)" stroke-width="1.5"/>` + hrs.map((h, j) => `<circle cx="${X(h)}" cy="${Y(u[j])}" r="2.6" fill="var(--ex)"/>`).join("");
+    for (const v of [6, 7, 8, 9]) s += T(x0 - 3, Y(v) + 3, v, "end");
+    return svg(s + T(X(1) + 4, Y(7.5) + 3, "mean ± 1 h = 7.5", "start", "var(--oracle)") + T(X(0) + 3, y0 + 9, "overpass", "start", "var(--oracle)"));
+  }
+  const VIEWERS = { map: ["Map", viewMap], hist: ["Histogram + density", viewHist], spec: ["Spectrum", viewSpec], scatter: ["Scatter", viewScatter], table: ["Table", viewTable], files: ["Files", viewFiles], series: ["Time series", viewSeries] };
+
+  // ---- inspector ----
+  const META = { raw: "files on object storage · read lazily", swath: "(64, 64, 285) float32 · nodata 0.3% · cached · 0.4 s", grid: "(64, 64, 244) float32 · nodata 1.1% · cached · 0.3 s", enh: "(64, 64) float32 · range −800 to 2 900 ppm·m · cached · 0.2 s", mask: "(64, 64) bool · 2 components · 0.1 s", wind: "1 source · mean of 3 hours", windraw: "Copernicus data store · fetched once, cached", windfield: "(7, 6, 9) float32 · 7 hours around the overpass · cached", ime: "1 row", ueff: "1 row", plumes: "1 plume · 1 look" };
+  function inspect() {
+    const n = byKey[sel], k = edge === "out" ? n.o : n.i[+edge.slice(2)], c = C[k];
+    document.getElementById("insp-name").textContent = "Inspector · " + n.name;
+    document.getElementById("edges").innerHTML = n.i.map((ik, j) => `<button type="button" class="btn${edge === "in" + j ? " on" : ""}" data-e="in${j}">in · ${esc(C[ik].name)}</button>`).join("") + `<button type="button" class="btn${edge === "out" ? " on" : ""}" data-e="out">out · ${esc(c && edge === "out" ? c.name : C[n.o].name)}</button>`;
+    document.getElementById("contract").innerHTML = `<div class="cc-h"><b>${esc(c.name)}</b><span class="pill">${esc(c.lvl)}</span></div><div class="cc-rows">${c.f.map(([nm, sh, un]) => `<div class="fr"><code>${esc(nm)}</code><span class="chip">${esc(un)}</span>${sh ? `<small>${esc(sh)}</small>` : ""}</div>`).join("")}</div>`;
+    if (!c.v.includes(tab)) tab = c.v[0];
+    document.getElementById("tabs").innerHTML = c.v.map(v => `<button type="button" class="tab${v === tab ? " on" : ""}" data-t="${v}">${k === "enh" && v === "spec" ? "Target spectrum" : VIEWERS[v][0]}</button>`).join("");
+    document.getElementById("view").innerHTML = VIEWERS[tab][1](k);
+    document.getElementById("pv-meta").textContent = isStale(sel) && edge === "out" ? META[k].replace(/ · cached| · [0-9.]+ s/g, "") + " · reruns on preview (a setting changed)" : META[k];
+  }
+  canvas.addEventListener("click", e => {
+    const b = e.target.closest(".blk"); if (!b) return;
+    const k = b.dataset.k;
+    if (b.classList.contains("has") && (sel === k || !open.has(k))) { open.has(k) ? open.delete(k) : open.add(k); }
+    sel = k; edge = "out"; draw(); inspect();
+  });
+  document.getElementById("edges").addEventListener("click", e => { const b = e.target.closest("[data-e]"); if (b) { edge = b.dataset.e; inspect(); } });
+  document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; inspect(); } });
+  draw(); inspect();
+  const sw = document.getElementById("sw"), swb = document.getElementById("swb");
+  const setSw = () => { swb.style.clipPath = `inset(0 0 0 ${sw.value}%)`; };
+  sw.addEventListener("input", setSw); setSw();
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+</body>
+</html>
