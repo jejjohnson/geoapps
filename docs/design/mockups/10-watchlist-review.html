@@ -1070,10 +1070,12 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
   }
   // the watch whose new-plume rule raised this alert, if it still has that rule
   const tuneWatch = a => { const pm = a.m.find(m => m.r === "plume"), w = pm && W.find(x => x.id === pm.w); return w && w.r.plume ? w : null; };
-  const tunable = a => !!(a.plume && plumeOf(a) && tuneWatch(a));
+  // and only while that rule would still fire on this plume: raising the threshold above it must be a raise
+  const tunable = a => { const P = a.plume && plumeOf(a), w = tuneWatch(a); return !!(P && w && P[1].q >= w.r.plume.q0); };
   function tune(a) {
     const P = plumeOf(a), w = tuneWatch(a);
     if (!P || !w) return "The watch that raised this alert no longer has a new plume rule, so there is no threshold to raise.";
+    if (P[1].q < w.r.plume.q0) return `“${w.n}” already fires only at ${w.r.plume.q0} kg/h, above this plume's ${P[1].q} kg/h.`;
     const q0 = Math.ceil((P[1].q + 1) / 50) * 50, old = nAlerts(replay(w).ev), nw = nAlerts(replay({ ...w, r: { ...w.r, plume: { q0 } } }).ev);
     a.offer = { w: w.id, q0 };
     return `“${w.n}” fires at ${w.r.plume.q0} kg/h. At ${q0} kg/h it would have raised ${nw} alert${nw === 1 ? "" : "s"} since 15 Sep instead of ${old}, and not this one. Nothing changes until you save the watch.`;
