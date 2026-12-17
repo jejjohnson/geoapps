@@ -904,15 +904,19 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     // ready to notify, and the plug-in's action behind it
     if (rd) h += `<div class="evc ready"><span class="h">Ready to notify?</span>${rd.ck.map(([ok, t, x]) => `<span><b class="${ok ? "yes" : "no"}">${ok ? "✓" : "✗"}</b> ${esc(t)} <span class="small">· ${esc(x)}</span></span>`).join("")}${a.outreach ? `<span class="small">${esc(a.outreach)}</span>` : `<span><button type="button" class="plug" data-act="plug" ${rd.ok ? "" : "disabled"}>Start outreach <small>· geoapps-mars</small></button> <span class="small">${rd.ok ? "a plug-in's action" : "opens when every check holds"}</span></span>`}</div>`;
     // what a person can do here: mute it for themselves, ask the app that owns a decision, tune the watch
-    if (a.st !== "resolved") h += `<div class="acts"><select data-act="mute" aria-label="Mute"><option value="">Mute ${esc(s.n)} for me…</option><option>for 7 days</option><option>for 30 days</option><option>until 1 Jan</option></select>${P ? `<select data-act="ask" aria-label="Something looks wrong"><option value="">Something looks wrong…</option><option value="label">Not a plume: ask the Labeller for a second opinion</option><option value="attr">Not this source: ask Attribution to review</option></select>` : ""}${a.m.some(m => m.r === "plume") && P ? `<button type="button" class="bt sm" data-act="tune">Fewer like this</button>` : ""}</div>`;
+    if (a.st !== "resolved") h += `<div class="acts"><select data-act="mute" aria-label="Mute"><option value="">Mute ${esc(s.n)} for me…</option><option>for 7 days</option><option>for 30 days</option><option>until 1 Jan</option></select>${P ? `<select data-act="ask" aria-label="Something looks wrong"><option value="">Something looks wrong…</option><option value="label">Not a plume: ask the Labeller for a second opinion</option><option value="attr">Not this source: ask Attribution to review</option></select>` : ""}${tunable(a) ? `<button type="button" class="bt sm" data-act="tune">Fewer like this</button>` : ""}</div>`;
     if (a.note) h += `<div class="note">${esc(a.note)}${a.offer ? ` <button type="button" class="bt sm" data-act="offer">Open the watch at ${esc(a.offer.q0)} kg/h</button>` : ""}</div>`;
     if (a.resolvedBy) h += `<div class="note">${esc(a.resolvedBy)}</div>`;
     h += `<div class="links"><span class="small">Open</span><button type="button" class="lnk2" data-go="source" data-src="${s.id}">its page here</button><button type="button" class="lnk2" data-ext="Labeller">in the Labeller</button><button type="button" class="lnk2" data-ext="Attribution">in Attribution</button><button type="button" class="lnk2" data-ext="Explorer">in the Explorer</button></div>`;
     h += `<div class="toast" id="a-toast"></div><div><div class="grp">History</div><ul class="hist">${a.hist.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
     $("#a-detail").innerHTML = h;
   }
+  // the watch whose new-plume rule raised this alert, if it still has that rule
+  const tuneWatch = a => { const pm = a.m.find(m => m.r === "plume"), w = pm && W.find(x => x.id === pm.w); return w && w.r.plume ? w : null; };
+  const tunable = a => !!(a.plume && plumeOf(a) && tuneWatch(a));
   function tune(a) {
-    const P = plumeOf(a), pm = a.m.find(m => m.r === "plume"), w = W.find(x => x.id === pm.w);
+    const P = plumeOf(a), w = tuneWatch(a);
+    if (!P || !w) return "The watch that raised this alert no longer has a new plume rule, so there is no threshold to raise.";
     const q0 = Math.ceil((P[1].q + 1) / 50) * 50, old = nAlerts(replay(w).ev), nw = nAlerts(replay({ ...w, r: { ...w.r, plume: { q0 } } }).ev);
     a.offer = { w: w.id, q0 };
     return `“${w.n}” fires at ${w.r.plume.q0} kg/h. At ${q0} kg/h it would have raised ${nw} alert${nw === 1 ? "" : "s"} since 15 Sep instead of ${old}, and not this one. Nothing changes until you save the watch.`;
