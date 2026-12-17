@@ -640,7 +640,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     const [n, N] = counts(s, from, start);
     if (N < 2) return null;
     const p = Math.min(0.9, Math.max(0.05, n / N));
-    const need = Math.ceil(Math.log(alpha) / Math.log(1 - p));
+    const need = Math.max(1, Math.ceil(Math.log(alpha) / Math.log(1 - p)));
     const nextPl = s.looks.find(l => l.d > start && isPl(l) && RANK[l.st] >= from && !l.found);
     const clear = s.looks.filter(l => l.d > start && (!nextPl || l.d < nextPl.d) && (l.k === "clear" || l.k === "rejected"));
     return { start, repair: isRepair, p, n, N, need, clear, got: Math.min(clear.length, need), verified: clear.length >= need ? clear[need - 1].d : null, broken: nextPl ? nextPl.d : null };
@@ -1096,7 +1096,9 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
   $("#wz-edit").addEventListener("input", e => {
     if (e.target.id === "e-name") { DR.n = e.target.value; return; }
     const i = e.target.closest("[data-ei]"); if (!i) return;
-    const k = i.dataset.ei, x = parseFloat(i.value); if (!isFinite(x)) return;
+    // a number input lets a value outside its bounds be typed: ignore it until it is back inside
+    const k = i.dataset.ei, x = parseFloat(i.value), lo = parseFloat(i.min), hi = parseFloat(i.max);
+    if (!isFinite(x) || (isFinite(lo) && x < lo) || (isFinite(hi) && x > hi)) return;
     const r = k === "q0" ? "plume" : k === "p0" ? "persist" : k === "alpha" ? "ended" : "overdue";
     if (DR.r[r]) { DR.r[r][k] = x; $("#e-rep").innerHTML = erep(); }
   });
