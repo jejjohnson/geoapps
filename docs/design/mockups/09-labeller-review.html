@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labeller design</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>
+:root {
+  --paper: #F1F5F6; --panel: #E4ECEF; --ink: #0E1E28; --muted: #4E616C; --rule: #C6D3D9;
+  --sea: #0A6B68; --sea-soft: #D3E7E5; --oracle: #985710; --oracle-soft: #F3E4CF;
+  --code-bg: #E9EFF1; --unit: #5B4A9A; --unit-soft: #E6E2F3; --ex: #2F5E8C; --ex-soft: #DCE7F2;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --step: clamp(15.5px, 1.05vw + 12px, 17.5px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+    --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+    --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+  --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+  --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step); line-height: 1.62; overflow-x: clip;
+  padding-left: max(16px, 5vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 5vw, env(safe-area-inset-right, 0px)); }
+main { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 5rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw + 1rem, 2.9rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--sea); text-underline-offset: 2px; }
+.series { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); margin-bottom: 1.4rem; }
+.series a { text-decoration: none; }
+.series b { color: var(--ink); font-weight: 600; }
+.eyebrow { font-family: var(--display); font-size: 0.82rem; font-weight: 600; color: var(--sea); margin-bottom: 0.4rem; }
+.lede { font-size: 1.12rem; color: var(--muted); margin-top: 0.9rem; }
+.tag { font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; margin: 0.8rem 0 !important; }
+.tldr { border-top: 2px solid var(--ink); padding-top: 1rem; margin-top: 2rem; }
+.tldr ul { margin: 0.6rem 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.chart { display: grid; }
+.box { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.9rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 0.85rem 1rem; }
+.box .num { font-family: var(--display); font-weight: 700; font-size: 1.05rem; color: var(--sea); line-height: 1.3; }
+.box .name { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+.box .sub { color: var(--muted); font-size: 0.95rem; }
+.box.focus { background: var(--oracle-soft); border-color: var(--oracle); }
+.box.focus .num { color: var(--oracle); }
+.box .sig { grid-column: 1 / -1; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 0.6rem; row-gap: 0.25rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--rule); font-size: 0.88rem; }
+.box .sig .d { font-family: var(--display); font-weight: 600; font-size: 0.78rem; color: var(--muted); padding-top: 0.1rem; }
+.box .sig .d.gate { color: var(--oracle); }
+.box .sig .d.app { color: var(--ex); }
+.link { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 0.9rem; padding: 0.15rem 1rem; }
+.link span:first-child { justify-self: center; width: 1px; background: var(--rule); min-height: 1.6rem; }
+.link span:last-child { font-family: var(--display); font-size: 0.8rem; color: var(--muted); align-self: center; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; padding: 0 0.4rem; border-radius: 4px; background: var(--unit-soft); color: var(--unit); white-space: nowrap; }
+.tbl { overflow-x: auto; margin: 1rem 0 1.4rem; border-top: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--display); font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.ex { border: 1px solid var(--ex); border-radius: 6px; overflow: hidden; margin: 1rem 0 1.4rem; }
+.ex-h { background: var(--ex-soft); padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; border-bottom: 1px solid var(--ex); }
+.ex-h .tag { color: var(--ex); }
+.ex-h strong { font-family: var(--display); font-weight: 600; }
+.ex-b { padding: 0.7rem 1rem 0.3rem; font-size: 0.95rem; }
+.ex-b .tbl { margin: 0.4rem 0 0.6rem; border-top: 0; }
+.ex.mini { border-left: 3px solid var(--ex); border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0 6px 6px 0; background: var(--ex-soft); padding: 0.7rem 1rem; font-size: 0.96rem; }
+.ex.mini .tag { color: var(--ex); display: block; margin-bottom: 0.25rem; }
+.ex.mini p:last-child { margin-bottom: 0; }
+.def { background: var(--panel); border-radius: 6px; padding: 0.9rem 1rem; margin: 1rem 0 1.4rem; font-size: 0.97rem; }
+.def .tag { color: var(--sea); display: block; margin-bottom: 0.3rem; }
+.def h3 { margin: 0 0 0.6rem; }
+.def p:last-child { margin-bottom: 0; }
+.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.8rem; align-items: baseline; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); font-size: 0.92rem; }
+.where .wl { grid-column: 1 / -1; font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.layers { display: grid; gap: 0; margin: 1rem 0 1.4rem; }
+.layer { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 6px; padding: 0.7rem 1rem; background: var(--paper); }
+.layer .ln { font-family: var(--display); font-weight: 600; }
+.layer .lw { font-size: 0.9rem; color: var(--muted); }
+.layer .lr { font-size: 0.86rem; margin-top: 0.3rem; }
+.layer.db { border-color: var(--oracle); background: var(--oracle-soft); }
+.layer.side { border-style: dashed; }
+.down { font-family: var(--display); font-size: 0.78rem; color: var(--muted); padding: 0.25rem 1rem; display: flex; gap: 0.5rem; align-items: center; }
+.down::before { content: "↓"; color: var(--sea); font-weight: 700; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.rules > div { border: 1px solid var(--rule); border-top: 3px solid var(--sea); border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.94rem; }
+.rules b { font-family: var(--display); display: block; margin-bottom: 0.2rem; }
+.note { border-left: 3px solid var(--oracle); background: var(--oracle-soft); padding: 0.85rem 1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0 1.4rem; font-size: 0.97rem; }
+.note .tag { color: var(--oracle); display: block; margin-bottom: 0.3rem; }
+.note p:last-child { margin-bottom: 0; }
+pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 1rem 0 1.4rem; }
+pre .c { color: var(--sea); }
+.uc { border: 1px solid var(--unit); border-radius: 6px; margin: 1rem 0 1.4rem; overflow: hidden; }
+.uc-h { background: var(--unit-soft); padding: 0.55rem 1rem; border-bottom: 1px solid var(--unit); font-family: var(--display); font-weight: 600; font-size: 0.95rem; }
+.uc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 1rem; align-items: center; padding: 0.4rem 1rem; border-bottom: 1px dashed var(--rule); font-size: 0.93rem; }
+.uc-row:last-child { border-bottom: 0; }
+.uc-row > div { overflow-x: auto; }
+.uc-row .r { color: var(--muted); }
+.uc-row.ok .r { color: var(--sea); font-weight: 600; font-family: var(--display); }
+@media (max-width: 560px) { .uc-row { grid-template-columns: minmax(0, 1fr); } .box .sig { grid-template-columns: minmax(0, 1fr); } .box .sig .d { padding-top: 0.4rem; } }
+footer { margin-top: 3rem; font-size: 0.88rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; }
+.small { font-size: 0.86rem; color: var(--muted); }
+.phases { padding-left: 1.3rem; display: grid; gap: 0.45rem; }
+.phases b { font-family: var(--display); }
+.mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.mock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.mock-bar span { color: var(--muted); }
+.pill { background: var(--unit-soft); color: var(--unit) !important; border-radius: 999px; padding: 0 0.55rem; font-size: 0.75rem; }
+.btn { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.btn.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+#btn-prev { margin-left: auto; }
+.mock-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); }
+.bank { padding: 0.6rem; background: var(--paper); }
+.bank { border-right: 1px solid var(--rule); }
+.pv-meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.4rem; }
+.bank-h { font-weight: 700; margin-bottom: 0.4rem; }
+.bank-g { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0.6rem 0 0.25rem; }
+.chipb { border: 1px solid var(--rule); border-radius: 4px; padding: 0.15rem 0.4rem; margin-bottom: 0.25rem; background: var(--panel); font-size: 0.78rem; }
+.canvas { padding: 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; column-gap: 0.9rem; align-content: start;
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 14px 14px; }
+.cap { font-size: 0.72rem; color: var(--muted); text-align: center; border: 1px dashed var(--oracle); background: var(--oracle-soft); border-radius: 4px; padding: 0.2rem 0.4rem; }
+.cap.in { margin-bottom: 0.3rem; } .cap.out { margin-top: 0.3rem; }
+.nd { display: grid; }
+.blk { font: inherit; text-align: left; border: 1px solid var(--sea); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.35rem 0.6rem; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; font-weight: 600; }
+.blk small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.blk.has { background: var(--sea-soft); }
+.blk:not(.has) { font-weight: 500; border-color: var(--rule); }
+.blk span { flex: 0 0 auto; }
+.blk.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.blk.pv { border-color: var(--oracle); }
+.blk:focus-visible { outline: 2px solid var(--oracle); outline-offset: 2px; }
+.kids { margin: 0.3rem 0 0.1rem 0.8rem; padding-left: 0.6rem; border-left: 2px solid var(--sea); display: grid; }
+.arr { text-align: center; color: var(--sea); line-height: 1.1; font-size: 0.8rem; }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.8rem; align-items: start; }
+.cmp .tbl { margin: 0; font-family: var(--body); }
+.swipe { position: relative; }
+.swipe svg { width: 100%; height: auto; display: block; border-radius: 4px; }
+.sw-b { position: absolute; inset: 0 0 auto 0; }
+.sw-b svg { border-left: 2px solid var(--oracle); }
+.swipe input { width: 100%; margin-top: 0.4rem; accent-color: var(--oracle); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cell { grid-column: 1; display: grid; align-self: start; }
+.cell.b { grid-column: 1 / -1; }
+.cell.q { align-self: stretch; grid-template-rows: 1fr auto; }
+.cell.q::before { content: ""; width: 1px; justify-self: center; background: var(--sea); opacity: .5; min-height: 0.6rem; }
+.cell.side { grid-column: 2; grid-row: 8 !important; align-self: start; }
+.lvl { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.lvl .ln { flex: 1; border-top: 1.5px dashed var(--unit); }
+.lvl .lv { font-size: 0.72rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.55rem; white-space: nowrap; }
+.rr { font-style: normal; font-size: 0.68rem; color: var(--paper); background: var(--oracle); border-radius: 999px; padding: 0 0.4rem; }
+.prm { margin: 0.15rem 0 0.1rem 0.6rem; font-size: 0.76rem; }
+.prm summary { cursor: pointer; color: var(--muted); padding: 0.1rem 0; }
+.prm[open] summary { color: var(--ink); }
+.prm-rows { display: grid; gap: 0.25rem; padding: 0.35rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); margin-top: 0.15rem; }
+.pr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.pr code { font-size: 0.74rem; min-width: 5.5rem; }
+.pc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; flex: 1; }
+.pc select, .pc input { font: inherit; font-size: 0.76rem; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.3rem; max-width: 11rem; }
+.pc input[type=number] { width: 5.2rem; }
+.fx { color: var(--muted); }
+.pb { font-size: 0.66rem; border-radius: 999px; padding: 0 0.4rem; background: var(--panel); color: var(--muted); border: 1px solid var(--rule); }
+.pb.b-set { background: var(--oracle); color: var(--paper); border-color: var(--oracle); }
+.pb.b-exposed { color: var(--sea); border-color: var(--sea); }
+.pb.b-from-input { color: var(--ex); border-color: var(--ex); }
+.pb.b-fitted { color: var(--unit); border-color: var(--unit); }
+.br { font-style: normal; font-size: 0.68rem; color: var(--ex); border: 1px dashed var(--ex); border-radius: 999px; padding: 0 0.4rem; }
+.xl { font-style: normal; font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lane { display: grid; border: 1px dashed var(--ex); border-radius: 6px; padding: 0.4rem; background: color-mix(in srgb, var(--ex-soft) 60%, transparent); }
+.lane .cap { border-color: var(--ex); background: var(--ex-soft); }
+.join { font-size: 0.72rem; color: var(--oracle); text-align: center; padding: 0.15rem 0; }
+.side-arr { font-size: 0.75rem; color: var(--ex); text-align: left; padding-top: 0.25rem; }
+.side-arr::before { content: "← "; font-weight: 700; }
+@media (max-width: 720px) {
+  .canvas { display: flex; flex-direction: column; }
+  .cell, .cell.side { align-self: stretch; }
+  .side-arr::before { content: "↓ "; }
+  .mock-body { grid-template-columns: minmax(0, 1fr); }
+  .bank { border-right: 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .bank .bank-h, .bank .bank-g { width: 100%; margin: 0.2rem 0 0; }
+  .bank .chipb { margin: 0; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.insp { border-top: 1px solid var(--rule); background: var(--paper); }
+.insp-h { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; padding: 0.55rem 0.8rem; border-bottom: 1px dashed var(--rule); }
+.edges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.btn.on, .tab.on { background: var(--oracle-soft); border-color: var(--oracle); color: var(--ink); }
+.insp-b { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.8rem; padding: 0.8rem; align-items: start; }
+.viewer { display: grid; gap: 0.4rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tab { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
+.view svg { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-family: var(--display); }
+.view .tbl { margin: 0; font-family: var(--body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.cc { border: 1px solid var(--rule); border-top: 3px solid var(--oracle); border-radius: 6px; padding: 0.6rem 0.8rem; background: var(--paper); font-family: var(--display); font-size: 0.85rem; }
+.cc-h { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; margin-bottom: 0.4rem; }
+.cc-rows { display: grid; gap: 0.35rem; }
+.cc-rows .fr { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; align-items: baseline; }
+.cc-rows .fr small { flex-basis: 100%; }
+.cc-rows > div { line-height: 1.35; }
+.cc-rows small { display: block; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+.cc-rows .chip { white-space: normal; }
+td.i1 { padding-left: 1.1rem; font-weight: 500; }
+td.i2 { padding-left: 2.2rem; font-weight: 400; }
+@media (max-width: 720px) { .insp-b { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+.ex-mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.ex-body { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+.ex-side { background: var(--paper); border-right: 1px solid var(--rule); padding: 0.7rem; display: grid; gap: 0.6rem; align-content: start; }
+.ex-map { position: relative; min-height: 22rem; }
+.ex-map svg { width: 100%; height: 100%; display: block; }
+.ex-search { display: grid; gap: 0.35rem; }
+.ex-search .inp { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.25rem 0.45rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.chip-t { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.55rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.chip-t.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.grp { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.2rem; }
+.res { border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--panel); cursor: pointer; display: grid; gap: 0.15rem; }
+.res.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.res .t { font-weight: 600; }
+.res .m { color: var(--muted); font-size: 0.74rem; }
+.res .pills { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.lv { font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lv.warn { color: var(--oracle); background: var(--oracle-soft); }
+.lv.good { color: var(--sea); background: var(--sea-soft); }
+.detail { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.7rem 0.8rem; display: grid; gap: 0.45rem; }
+.detail .row2 { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.kv { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.15rem 0.6rem; font-size: 0.8rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.bt { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.bt.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt[disabled] { opacity: 0.5; cursor: not-allowed; }
+.tbar { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.5rem 0.8rem; }
+.tbar svg { width: 100%; height: auto; display: block; }
+.ex-tabs { display: flex; gap: 0.3rem; margin-top: 0.6rem; }
+.tab-x { font: inherit; font-family: var(--display); font-size: 0.82rem; border: 1px solid var(--rule); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 0.25rem 0.9rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.tab-x.on { background: var(--paper); color: var(--ink); font-weight: 600; }
+.ex-tabs + .ex-mock { margin-top: 0; border-top-left-radius: 0; }
+.joblog { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.crumbs { color: var(--ink); }
+.crumb { font: inherit; border: 0; background: none; padding: 0; color: var(--sea); text-decoration: underline; cursor: pointer; }
+.srank { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.srank th, .srank td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--rule); }
+.srank td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.srank tr[data-src] { cursor: pointer; }
+.srank tr.sel td { background: var(--oracle-soft); }
+.srank-wrap { overflow-x: auto; }
+#w-map circle, #w-map text, #w-map line, #g-map circle, #g-map text, #g-map line { pointer-events: none; }
+@media (max-width: 720px) {
+  .ex-body { grid-template-columns: minmax(0, 1fr); }
+  .ex-side { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ex-map { min-height: 15rem; }
+  .kv { grid-template-columns: 7rem minmax(0, 1fr); }
+}
+.ex-map { position: relative; }
+.map-mode { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; flex-wrap: wrap; gap: 2px; z-index: 1; }
+.map-mode button { font: inherit; font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.5rem; background: var(--paper); color: var(--muted); cursor: pointer; }
+.map-mode button.on { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.passlist .res { padding: 0.3rem 0.45rem; }
+.pv { display: inline-block; font-size: 0.64rem; line-height: 1.4; border-radius: 3px; padding: 0 0.3rem; margin-left: 0.25rem; vertical-align: 1px; cursor: help; font-weight: 600; letter-spacing: 0.02em; }
+.pv.held { color: var(--paper); background: var(--sea); }
+.pv.est { color: var(--oracle); border: 1px dashed var(--oracle); }
+.bt.sm { font-size: 0.72rem; padding: 0.05rem 0.45rem; }
+.bt.ok { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt.no { background: var(--oracle); border-color: var(--oracle); color: var(--paper); }
+.bars { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3rem; gap: 0.15rem 0.5rem; align-items: center; font-size: 0.76rem; }
+.bars .bar { height: 0.5rem; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.bars .bar span { display: block; height: 100%; background: var(--sea); }
+.checks { display: grid; gap: 0.2rem; font-size: 0.78rem; }
+.checks .ck { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0.3rem; }
+.ck .ic { font-weight: 700; }
+.ck .ic.ok { color: var(--sea); } .ck .ic.warn { color: var(--oracle); }
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.4rem; }
+.qrow .pi { font-family: var(--mono); font-size: 0.74rem; }
+.kbd { font-family: var(--mono); font-size: 0.66rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 3px; padding: 0 0.25rem; margin-left: 0.3rem; color: var(--muted); }
+.bt.ok .kbd, .bt.no .kbd { color: var(--paper); border-color: var(--paper); opacity: 0.85; }
+.slider { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3rem; gap: 0.5rem; align-items: center; font-size: 0.78rem; }
+.slider input { width: 100%; accent-color: var(--oracle); }
+.ex-map svg [data-rc] { cursor: pointer; }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; }
+@media (max-width: 720px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.lz-body { grid-template-columns: 12.5rem minmax(0, 1fr); }
+.inbox { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--oracle-soft); border-bottom: 1px solid var(--rule); }
+.inbox .grp { margin: 0 0.2rem 0 0; }
+.inb { font: inherit; font-size: 0.78rem; border: 1px solid var(--oracle); border-radius: 999px; background: var(--paper); color: var(--ink); padding: 0.1rem 0.6rem; cursor: pointer; }
+.inb .ic { color: var(--oracle); font-weight: 700; margin-right: 0.3rem; }
+.qlist { display: grid; gap: 0.25rem; }
+.qi { font: inherit; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; border: 1px solid var(--rule); border-radius: 6px; padding: 0.3rem 0.45rem; background: var(--panel); color: var(--ink); cursor: pointer; }
+.qi .t { font-weight: 600; font-size: 0.8rem; }
+.qi .pi { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.qi .m { grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; }
+.qi .lv { grid-column: 1 / -1; justify-self: start; }
+.qi.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.qi.done { opacity: 0.65; }
+.map-tools { position: absolute; top: 6px; left: 6px; display: flex; gap: 0.35rem; align-items: center; z-index: 2; }
+.map-tools .bt { background: var(--paper); }
+.mt-base { font-size: 0.7rem; color: var(--ink); background: var(--paper); border-radius: 4px; padding: 0 0.35rem; opacity: 0.9; }
+.lpop { position: absolute; top: 34px; left: 6px; z-index: 3; width: min(17rem, calc(100% - 12px)); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 0.5rem 0.6rem; display: grid; gap: 0.3rem; }
+.opts { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.opt { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 5px; padding: 0.08rem 0.45rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.opt.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.opt.chk::before { content: "☐ "; } .opt.chk.on::before { content: "☑ "; }
+.opr { display: grid; gap: 0.15rem; font-size: 0.74rem; color: var(--muted); }
+.opr input { width: 100%; accent-color: var(--sea); }
+.ex-map-full { min-height: 0; }
+.facts { font-size: 0.8rem; }
+.facts .sep { color: var(--muted); margin: 0 0.4rem; }
+.verdicts .bt { padding: 0.3rem 0.8rem; font-size: 0.82rem; }
+.fold { border-top: 1px dashed var(--rule); padding-top: 0.3rem; }
+.fold summary { cursor: pointer; font-size: 0.78rem; color: var(--muted); }
+.fold[open] summary { margin-bottom: 0.3rem; }
+.ex-map svg .hit { cursor: pointer; }
+.seg-in { margin-left: 0; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; margin-left: auto; }
+.seg button { font: inherit; font-size: 0.76rem; border: 0; background: var(--panel); color: var(--muted); padding: 0.1rem 0.6rem; cursor: pointer; }
+.seg button.on { background: var(--sea); color: var(--paper); }
+.stats { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+.pc { font: inherit; text-align: left; display: grid; gap: 0.2rem; border: 0; background: none; padding: 0; color: var(--ink); }
+.pc[data-goq] { cursor: pointer; }
+.thumb { width: 100%; height: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+.ts { width: 100%; height: auto; display: block; }
+.ts .hit { cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.legend i { display: inline-block; vertical-align: -1px; margin-right: 0.3rem; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--sea); }
+.dot.sea { background: var(--sea); } .dot.hollow { border-color: var(--oracle); background: var(--paper); }
+.tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--muted); }
+.band { width: 7px; height: 11px; background: var(--rule); }
+@media (max-width: 720px) { .lz-body { grid-template-columns: minmax(0, 1fr); } .qlist { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); } }
+.sfind { position: relative; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.sfind input { width: 100%; box-sizing: border-box; font: inherit; font-family: var(--mono); font-size: 0.76rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.3rem 0.5rem; background: var(--panel); color: var(--ink); }
+.sdrop { position: absolute; left: 0.7rem; right: 0.7rem; top: calc(100% - 0.2rem); z-index: 4; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 0.4rem; display: grid; gap: 0.2rem; }
+.sdrop[hidden] { display: none; }
+.sopt { font: inherit; text-align: left; display: grid; border: 0; border-radius: 5px; background: none; color: var(--ink); padding: 0.25rem 0.4rem; cursor: pointer; }
+.sopt:hover, .sopt:focus { background: var(--sea-soft); }
+.sopt .nm { font-family: var(--mono); font-size: 0.74rem; overflow-wrap: anywhere; }
+.sopt .m { font-size: 0.72rem; color: var(--muted); }
+.ex-map.drawing svg { cursor: crosshair; touch-action: none; }
+.kept { background: var(--sea-soft); border-radius: 6px; padding: 0.3rem 0.5rem; }
+.vseg { display: flex; flex-wrap: wrap; gap: 2px; padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.vseg button { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.6rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.vseg button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mapbox { position: relative; }
+.ex-map .mapbox svg { height: auto; }
+.vbox { padding: 0.4rem; display: grid; gap: 0.3rem; }
+.vbox svg.alt { width: 100%; height: auto; display: block; }
+.vet { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.vet th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 0.4rem 0.3rem 0.15rem; font-weight: 400; }
+.vet td { padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--rule); }
+.vet td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vet .ic { font-weight: 700; } .vet .ic.ok { color: var(--sea); } .vet .ic.warn { color: var(--oracle); }
+#lz-queue.redrawing .lz-body, .redraw-body { grid-template-columns: minmax(0, 1fr) 15rem; }
+#lz-queue.redrawing .ex-side { display: none; }
+.live { background: var(--paper); border-left: 1px solid var(--rule); padding: 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
+.live[hidden] { display: none; }
+.lv-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.5rem; margin: 0; font-size: 0.78rem; }
+.lv-kv dt { color: var(--muted); } .lv-kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.lv-kv small { display: block; color: var(--muted); font-size: 0.68rem; }
+.okv { color: var(--sea); font-weight: 600; } .warnv { color: var(--oracle); font-weight: 600; }
+svg.mini { width: 100%; height: auto; display: block; background: var(--panel); border-radius: 4px; }
+@media (max-width: 720px) { #lz-queue.redrawing .lz-body, .redraw-body { grid-template-columns: minmax(0, 1fr); } .live { border-left: 0; border-top: 1px solid var(--rule); } }
+.ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; font-size: 0.72rem; padding: 0.2rem 0; }
+#c-body > .ladder { padding: 0.45rem 0.7rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.ladder .st { border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.5rem; color: var(--muted); background: var(--panel); }
+.ladder .st.done { color: var(--sea); border-color: var(--sea); }
+.ladder .st.now { color: var(--paper); background: var(--sea); border-color: var(--sea); font-weight: 600; }
+.ladder .st.rej { color: var(--paper); background: var(--oracle); border-color: var(--oracle); font-weight: 600; }
+.ladder .st.off { opacity: 0.4; }
+.ladder .ar { color: var(--muted); }
+.cmptbl { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.cmptbl th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0.2rem; }
+.cmptbl td { padding: 0.08rem 0.2rem; border-bottom: 1px solid var(--rule); }
+.cmptbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmptbl th { white-space: nowrap; }
+.cmptbl td.dl { color: var(--muted); }
+.redraw-body { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+@media (max-width: 720px) { .redraw-body { grid-template-columns: minmax(0, 1fr); } }
+.key { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; font-size: 0.72rem; color: var(--ink); padding: 0.1rem 0.1rem 0.2rem; }
+.key i, .cmptbl th i { display: inline-block; vertical-align: middle; margin-right: 0.3rem; }
+.k-line { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.k-dash { width: 16px; height: 0; border-top: 2.5px dashed var(--c); }
+.k-dot { width: 16px; height: 0; border-top: 2.5px dotted var(--c); }
+.k-bar { width: 10px; height: 10px; background: var(--c); opacity: 0.8; }
+.k-pt { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.pf { display: inline-block; width: 0.8rem; text-align: center; font-weight: 700; color: var(--muted); }
+.pf.no { color: var(--oracle); }
+.sti { flex: none; vertical-align: -3px; margin-right: 0.2rem; }
+.ladder .st { display: inline-flex; align-items: center; }
+.ladder .st.now .sti circle[fill="var(--paper)"] { fill: var(--paper); }
+.st-key { padding-top: 0.3rem; }
+.st-key .st { color: var(--ink); background: var(--paper); border-color: var(--rule); }
+.stp { display: inline-block; justify-self: start; font-size: 0.7rem; line-height: 1.5; border: 1px solid var(--rule); border-radius: 0.7rem; padding: 0.05rem 0.45rem 0.05rem 0.25rem; background: var(--paper); color: var(--ink); }
+.stp .x, .legend .x { color: var(--oracle); margin: 0 0.25rem 0 0.15rem; }
+.pc.nc { opacity: 0.55; }
+.pc .lnk { color: var(--sea); text-decoration: underline; }
+.lim { width: 14px; height: 9px; background: var(--unit); opacity: 0.25; border-top: 1px solid var(--unit); }
+.legend .sti { margin-right: 0.3rem; }
+.cat-body { grid-template-columns: 15rem minmax(0, 1fr); }
+.cat-main { padding: 0.6rem; display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.cf { display: grid; gap: 0.3rem; }
+.cf summary { font-weight: 600; cursor: pointer; margin-bottom: 0.3rem; }
+.cf[open] { display: grid; gap: 0.3rem; }
+.cfl { display: grid; gap: 0.15rem; font-size: 0.76rem; color: var(--muted); }
+.cfl.ck2 { display: flex; gap: 0.35rem; align-items: center; }
+.cfl input[type=range] { width: 100%; accent-color: var(--sea); }
+.cf .inp, .cres-h .inp { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.4rem; }
+.inp.num { width: 5rem; }
+.cres-h { gap: 0.5rem; }
+.chips.act { align-items: center; }
+.ctab { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.ctab th, .ctab td { padding: 0.25rem 0.28rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ctab td:nth-child(-n+3), .ctab th, .ctab td:nth-child(7) { white-space: nowrap; }
+.ctab th { font-weight: 600; color: var(--muted); }
+.ctab td.n, .ctab th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.ctab tbody tr { cursor: pointer; }
+.ctab .sub { display: block; font-size: 0.68rem; color: var(--muted); }
+.ctab tbody tr:hover td { background: var(--sea-soft); }
+.ctab tr.sel td { background: var(--oracle-soft); }
+.ctab tr.blw td.n:first-of-type { color: var(--muted); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding-top: 0.3rem; }
+.pg { font: inherit; font-size: 0.76rem; min-width: 1.7rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--panel); color: var(--ink); padding: 0.1rem 0.3rem; cursor: pointer; }
+.pg.on { background: var(--sea); border-color: var(--sea); color: var(--paper); font-weight: 600; }
+.pc.psel { outline: 2px solid var(--oracle); outline-offset: 2px; border-radius: 4px; }
+svg.cmap .hit { cursor: pointer; }
+@media (max-width: 720px) { .cat-body { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main>
+<div style="border:1px solid var(--rule);border-left:4px solid var(--sea);border-radius:6px;padding:0.6rem 0.8rem;margin:0 0 1.2rem;background:var(--panel);font-size:0.9rem">This is the review page of the Labeller design, a draft with its questions still open, kept with its working mockup. The design so far is recorded in <a href="https://jejjohnson.github.io/geoapps/labeller">the design document</a>; where the two differ, the document wins.</div>
+<div class="eyebrow">geoapps · design 09 · the Labeller · draft for comments</div>
+<h1>The Labeller: a person's verdict on every predicted plume</h1>
+<p class="lede">17 Dec 2026 · J. Emmanuel Johnson · draft. A redesign of the Labeller that exists today (a queue ordered by priority, a card, confirm and reject on two keys) into the app where a person decides each plume with the evidence in view, corrects its outline, finds what the model missed, and keeps each source's record consistent over time.</p>
+
+<section class="tldr" aria-label="In short">
+  <span class="tag">In short</span>
+  <ul>
+    <li><strong>One question per detection, with the evidence beside it.</strong> Is this a methane plume, from where it seems, and is its outline right? The enhancement map, the mask, the wind and the infrastructure sit on one map over a free basemap (aerial, satellite or terrain, which is often sharper than the scene and tells a plume from a road or a ridge), and a few checks (the absorption shape, the wind alignment, the nearest facility, the surface) sit beside it, each marked as a fact or a model's estimate. Other views of the same pixels sit beside the map: the plume's spectrum against the background's, histograms, a scatter against the surface's brightness, and the vetting statistics from plumax and the model.</li>
+    <li><strong>Five verdicts, each final and signed.</strong> Confirm, redraw, reject (with a reason from a short list), add a plume the model missed, or "unsure", which sends it to a second analyst. Every verdict records who decided, when, and the imagery they saw.</li>
+    <li><strong>Candidates, drafts and labels.</strong> What the model produces is a candidate; an analyst's outline in progress is a draft (theirs alone, nothing downstream); a signed verdict is a label; a second analyst's agreement makes it confirmed, and a confirmed label can be public. Correcting an outline happens in <em>candidate mode</em>, a page of its own reached from a detection or a patch, which compares the outline with the candidate (or an earlier draft) as it changes.</li>
+    <li><strong>Redraw by threshold or by hand, and say why.</strong> A slider grows or shrinks the mask on the enhancement map, and a brush paints pixels in or out. A redraw asks for a reason (the tail cut short, too much background, two plumes merged, …) and keeps the model's mask beside the analyst's, so the model is credited with finding the plume and scored only on its outline.</li>
+    <li><strong>Nothing the model predicted is deleted.</strong> A prediction that led to a validated plume is locked, kept with the verdict (and the analyst's outline) as a training example; a rejected one stays as a labelled false positive. What an analyst can undo is their own verdict, which closes into the history.</li>
+    <li><strong>Four tabs.</strong> The queue (one detection at a time, highest priority first, with an inbox of what is urgent above it), the plumes (every detection in any state, filtered as the analyst chooses, in a table or a grid), the scene (looked at whole, then entered one detection or one sampled patch at a time), and the source (its plumes with their labels, its time series of fluxes, non-detections and cloudy looks, and the quality of its labels, at the source, its location or everywhere). Freezing label sets for training moves to the Lab, where they are used.</li>
+    <li><strong>Labels outlive the model.</strong> A label belongs to a scene and a shape, so after a reprocessing it carries over to the new detection when they overlap enough, and the ones that do not become a list of disagreements to review.</li>
+  </ul>
+</section>
+
+<h2>What is built today</h2>
+<p>The Labeller today is one panel of about 140 lines over four routes. It lists the predicted detections in order of their priority \(\pi_d\) (computed when they are imported), shows a card with the flux, sensor, time, probability, viability, priority, age and scene, takes a note, and records confirm or reject on two keys (<kbd>c</kbd> and <kbd>r</kbd>, with <kbd>j</kbd> and <kbd>k</kbd> to move). A verdict is one transaction (<code>repo.record_verdict</code>): a label anchored to the scene and the shape, the detection's new status, the source's events rechained, and the watch alerts raised; a second analyst who reaches the same detection gets a conflict, not a second verdict. Redraw exists in the API but not on the map, label sets can be frozen (<code>repo.freeze_label_set</code>) but not from the app, and the overlap rule that carries a label to a reprocessed detection is a function (<code>geoapps_core.masks.label_carries_over</code>) that no job calls yet.</p>
+<p>What it lacks is mostly what a person needs to decide well: the imagery itself (the card shows numbers, the map shows the outline), the checks that separate a plume from a bright roof or a cloud edge, a way to say why a detection is rejected, a way to add a plume the model missed, and any view of whether the labels agree with each other. Workstream E of the design plan asks for most of it (labels that survive reprocessing, sampled negatives, the window-closing alerts); this page puts it in one app.</p>
+
+<h2>What the Labeller is for</h2>
+<p>The running example is the EMIT scene of 28 November over the Permian. The segmenter found a plume next to pad 7, about 410 ± 150 kg/h, with a probability of 0.81, and it lands at the top of the queue. Three questions follow, in this order.</p>
+<div class="chart">
+  <div class="box"><span class="num">1</span><div><div class="name">Is it real, and is the outline right?</div><div class="sub">The enhancement lines up with the wind, starts at the pad, has methane's absorption shape and sits on a plain surface; the mask cuts the tail short, so the analyst redraws it with the threshold and confirms.</div></div></div>
+  <div class="link"><span></span><span>then, for the scene it came from</span></div>
+  <div class="box"><span class="num">2</span><div><div class="name">What did the model miss?</div><div class="sub">A few patches of the same scene where the model found nothing are sampled for review; one has a faint plume at tank battery 9, which the analyst opens on its own and outlines.</div></div></div>
+  <div class="link"><span></span><span>then, over time</span></div>
+  <div class="box"><span class="num">3</span><div><div class="name">Is the source's record consistent?</div><div class="sub">Pad 7's plumes sit side by side with their labels, and its time series shows the fluxes with the clear looks that saw nothing and the cloudy ones that could not see, so the next verdict agrees with the earlier ones and the persistence Attribution reads is right.</div></div></div>
+</div>
+
+<h2>The evidence for a verdict</h2>
+<p>A verdict is only as good as what the analyst sees, so the map of the selected detection carries the layers a person uses to tell a plume from everything that looks like one: the <strong>enhancement</strong> (the L2 product the detection came from, on a fixed scale so two plumes compare), the <strong>mask</strong> outline, the <strong>true colour</strong> of the scene (to see a roof, a road, a cloud edge or water), the <strong>wind</strong> at the overpass (the product's own, or ERA5's), the <strong>infrastructure</strong> nearby (<code>ref.facility</code>, the source's assets), and the source's <strong>earlier plumes</strong>. These are the Lab's inspector viewers on one detection (geoapps #91), so a viewer added for a contract appears in both apps.</p>
+<p>Under the layers sits a <strong>basemap</strong>, chosen from the free ones the instance offers: aerial photography (NAIP, 0.6 m, in the United States), satellite imagery (Esri World Imagery), Sentinel-2 cloudless, a terrain hillshade (from the Copernicus DEM) and streets (OpenStreetMap). They are usually sharper than the scene and easier to read, so they are the quickest way to see that an enhancement sits on a ridge, a caliche pad, a road or a roof rather than downwind of a wellhead. A basemap is not the scene, though: it was taken on another day, so the scene's own true colour stays a layer for what was there at the overpass (a cloud, a flare, fresh disturbance). The enhancement has an opacity, so it can be faded over either. The licences differ (NAIP is public domain, the others ask for attribution and some restrict use), so the instance config lists them like the Explorer's catalogs, and the map always shows the attribution.</p>
+<p>Beside the map, a few checks summarise what the layers show, each marked held (a fact from our data) or estimate (a model's number):</p>
+<ul>
+  <li><strong>Absorption shape:</strong> radtrax's test that the plume's pixels absorb like methane rather than like a bright or dark surface (<code>radtrax.retrieval.absorption.d_norm</code>, which plumax runs in its vetting); small is methane-like.</li>
+  <li><strong>Wind alignment:</strong> the angle between the plume's axis and the wind at the overpass; a plume across the wind is suspect.</li>
+  <li><strong>Origin:</strong> the distance from the plume's origin to the nearest facility, and which one.</li>
+  <li><strong>Surface:</strong> whether the mask overlaps a known false-positive surface (bright roofs, salt pans, water, sensor stripes).</li>
+  <li><strong>History:</strong> the source's earlier verdicts (pad 7: 5 plumes in 10 clear looks), a fact.</li>
+</ul>
+<h3>Other views of the same plume</h3>
+<p>A map shows where the enhancement is, but whether it is methane is often clearer in other views of the same pixels, so above the map sit four more, all computed through the detection's mask (and through the analyst's outline while they redraw, so they change as the outline does). The <strong>spectrum</strong> view plots the mean radiance of the plume's pixels against the background's, and below it their ratio beside methane's absorption shape fitted to it; a plume shows methane's dips near 2.3 µm, and a bright roof shows a ratio above one with no dips (this is radtrax's absorption test, drawn). The <strong>histogram</strong> view gives the enhancement of the plume's pixels against the background's, with the model's threshold marked, which shows at once whether the plume stands out of the noise or is the tail of it. The <strong>scatter</strong> view plots each pixel's enhancement against its surface brightness at 2.2 µm; inside a real plume the two are unrelated, whereas a retrieval artefact follows the surface (a correlation above 0.5 is flagged). The <strong>vetting</strong> view lists the numbers behind the checks in three groups: from the image on this outline (the absorption shape, the size, the peak, the signal to noise, the brightness correlation), from the model (its probability and how many members of the ensemble agree), and from context (the wind alignment and the distance to a facility), each with its test and marked held or estimate. plumax's vetting computes them when the plume is recorded; the image rows recompute while the analyst redraws. These are the Lab's inspector viewers for the L2 enhancement contract (geoapps #91), so the Lab and the Labeller draw them the same way.</p>
+<p>The checks inform, they never decide, as the model's probability does not either: the design plan's rule (E4) is that no score skips a verdict.</p>
+
+<h2>The verdicts</h2>
+<p>Every verdict is final and signed. A <strong>confirm</strong> validates the detection as it is; a <strong>redraw</strong> validates it with a corrected outline and a reason; a <strong>reject</strong> marks it a false positive and asks for a reason from a short list (bright surface, cloud or cloud edge, water, sensor artefact, not methane by its absorption, other with a note), because the reasons are what the next model learns from and the Lab's Compare tab can count. An <strong>add</strong> creates a validated detection the model did not produce, drawn on the scene, with the analyst as its origin. <strong>Unsure</strong> is not a verdict: the detection stays predicted and moves to a second analyst's list with the first one's note, so a hard case gets a second pair of eyes rather than a coin toss.</p>
+<p>Each verdict stores who decided, when, and the imagery they saw (the layers and their scales), as the design plan asks (E4), so a notification built on a validated plume can always cite the person and what they looked at.</p>
+
+<h2>Candidates, drafts and labels</h2>
+<p>What the model produces is a <strong>candidate</strong>: a proposal, not a fact. What an analyst signs is a <strong>label</strong>. Between the two there is work in progress that is neither, an outline being corrected, which today has nowhere to live; so every detection now climbs a short ladder, shown wherever it appears:</p>
+<ol>
+  <li><strong>Candidate.</strong> The model's detection, its mask and its numbers, as the model made them. A patch with nothing detected starts with no candidate.</li>
+  <li><strong>Draft.</strong> An analyst's outline, saved but not signed. It belongs to its author, goes nowhere downstream (no alert, no event, no attribution), and can be continued later or discarded.</li>
+  <li><strong>Labelled.</strong> One analyst's verdict: the candidate as drawn, a redrawn outline with its reason, or "not a plume" with its reason. This is today's validated (or rejected) status.</li>
+  <li><strong>Confirmed.</strong> A second analyst agrees, with an outline close enough to the first (an IoU threshold).</li>
+  <li><strong>Public.</strong> Published under the kind's publish policy, which may ask for a confirmed label.</li>
+</ol>
+<h2>Candidate mode</h2>
+<p>Correcting an outline is its own task, so it has its own page, <strong>candidate mode</strong>, reached only from a detection (Edit outline in the queue, a candidate in the source's history) or from a sampled patch (where there is no candidate). It holds one candidate and the analyst's drafts of it. The map has the outline editor: a <strong>threshold</strong> on the enhancement, connected to the plume's origin, then by hand a <strong>polygon</strong> drawn vertex by vertex and stretched or moved, or a <strong>brush</strong> that paints pixels in or out, for what no threshold fixes (two plumes merged, a bright patch touching the tail). Every edit can be undone one step at a time, the outline can be cleared to start from nothing, and where there is a candidate it can be reset to it. Beside the map, a panel compares the outline with the candidate as it changes: the IoU, the pixels, the mean enhancement, the signal to noise, the absorption shape, the brightness correlation and a rough flux, in a candidate column, a yours column and their difference, with the two histograms and the two spectral ratios drawn over each other. The comparison can be switched to an earlier draft, so a second attempt is judged against the first. The other views (spectrum, histogram, scatter, vetting) work on the draft too. Stretching a polygon into background shows the mean enhancement and the signal to noise fall as it goes, which is often the quickest way to find where a plume ends.</p>
+<p>The page ends in three choices. <strong>Save draft</strong> keeps the outline as the next draft version and leaves the detection at draft. <strong>Submit as a label</strong> signs it: the candidate as drawn (a confirm), or a redrawn outline, which asks <strong>why</strong> from a short list (the tail cut short, too large because it took in background, two plumes merged, part of the plume missed, the origin in the wrong place, or other). <strong>Back</strong> leaves without changing anything. The candidate itself is never edited here.</p>
+
+<h2>Credit, and what is never deleted</h2>
+<p>A redraw is not a miss. The model found the plume and needed help with its boundary, so it should be scored that way: credited with the detection, and marked down only on the outline. That needs both shapes, so a redraw never overwrites the model's mask. The model's detection stays as its own row, the analyst's outline is a label beside it, and the two together (with the reason) say exactly what the model got wrong. Scoring then separates two questions. Did the model find the plume? Confirmed and redrawn both count as found, a rejection is a false positive, and a plume added from a sampled patch is a miss. How good was its outline? That is the IoU between the two shapes, 1 for a confirm. The source's <em>Label quality</em> view shows both, by source, location and everywhere, with the reasons for redrawing beside the reasons for rejection.</p>
+<p>The same rule covers deleting. Nothing the model predicted is ever deleted, because every prediction with a verdict is a training example for the next model. A prediction that led to a validated plume (confirmed or redrawn) is <strong>locked</strong>: it is kept with the verdict, and with the analyst's outline if there is one, and cannot be removed. A rejected prediction stays too, as a labelled false positive with its reason, which is exactly what the next model has to learn to avoid. What an analyst can undo is their own verdict: retracting it closes the label's validity and returns the detection to predicted, and the retracted label stays in the history (history is new rows, never an update in place). In the database this is a reference from each label to its prediction that refuses a delete, and no delete on predictions at all.</p>
+
+<h2>The queue</h2>
+<p>The queue orders predicted detections by the design plan's priority,</p>
+\[ \pi_d = p_d v_d g(\hat{Q}_d) (1 + \beta n_d) u(a_d) \]
+<p>where \(p_d\) is the model's probability that \(d\) is a plume, \(v_d\) the viability of its scene, \(g(\hat{Q}_d) = \log(1 + \hat{Q}_d / Q_{\mathrm{ref}})\) grows with the flux, \(n_d\) is 1 when validating \(d\) would fire a watch, and \(u(a_d)\) is 1 inside the notification window \(\tau\) (72 hours) and decays with \(\lambda\) (48 hours) after it. Intuitively, the top of the queue is the plume that is most likely real, large and urgent. The design plan asks for its terms to show beside each item (E5), so the panel under the map has a "why it is here" fold that draws them as bars, closed by default so it never crowds the decision: pad 7's plume has \(\pi\) = 2.51 because its probability and viability are high, its flux is four times the reference, and validating it would fire a watch, which doubles it.</p>
+<p>Two kinds of alert point at the queue (E5): a high priority, and a window closing (a plume that would fire a notification with less than a day of its window left). They land in an inbox, a strip above the queue that is empty when nothing is urgent; a detection past its window stays in the queue at lower priority, flagged, because it still counts for persistence and for training.</p>
+
+<h2>Four tabs</h2>
+<p>The <strong>queue</strong> is where most of the work happens: an inbox strip of what is urgent, the list of predicted detections (each one line, its place and its priority), the map with its layers, and under the map the decision itself (the flux, the probability, whether it would notify, the four verdicts), with the checks and the priority's terms folded away until wanted. The checks open on their own when one of them fails, because that is when they matter.</p>
+<p>The <strong>plumes</strong> tab is the plain catalogue beside the queue. The queue decides what to look at next; here the analyst decides, so it lists every detection in any state (candidates, drafts, labels, confirmed and public plumes, and rejected candidates) and shows every filter there is: a search, the state, the sensor, the location, the source (any, attributed, none yet, or one by name), the dates, the flux (with or without detections below their limit), the model's probability, the analyst, and redrawn only. Each active filter shows as a chip that removes it. The results are a table (ten to a page) or a grid of thumbnails on one scale (six to a page); a detection opens with its ladder and links to candidate mode, the queue, its source and its scene, and the filtered set can be exported. There is no map here on purpose: a map of plumes needs its own scales (the globe, a basin, a region, a source), which the Explorer already has, so plumes belong there as a layer with these same filters.</p>
+<p>The <strong>scene</strong> is for looking, not deciding. It shows one scene whole, with its detections and a few patches sampled where the model found nothing (which is how missed plumes are found and how recall can be estimated rather than guessed, E3). Clicking a detection opens it in the queue; clicking a patch opens it on its own, at the same zoom and with the same layers as a detection, where the analyst answers "nothing here", "a surface that looks like one", or outlines the plume the model missed. A plume is never added from the whole scene, because at that zoom nobody can draw it well. A scene is found by its name: analysts often know the granule they want (an EMIT orbit and scene number, a Sentinel-2 tile such as T13SGR, a Landsat path and row), so a search box takes the name or any part of it, or a date, and opens the scene with its detections and patches; every detection in the queue links to its scene too.</p>
+<p>The <strong>source</strong> has three views. <em>Plumes</em> sets every plume of the source side by side on the same scale and crop, with its label and who gave it, under a line of summary numbers (validated plumes, clear looks, persistence, the mean flux and the time-averaged flux), so the same shape is not confirmed one week and rejected the next. <em>Time series</em> plots the fluxes with their uncertainty, the clear looks that saw no plume at their detection limit, and the cloudy looks as gaps, so a reader sees at once whether a source is persistent or just seen often. Each look has one of four outcomes, and the time series keeps them apart: a <strong>detection</strong> (a plume above that look's detection limit, with its flux), a <strong>detection below its limit</strong> (a plume seen and labelled, but too faint to measure, drawn inside the shaded band of detection limits), a <strong>non-detection</strong> (a clear look with no plume above its limit, which says only that the flux was below it; a candidate rejected as not a plume is one too, marked with a cross), and <strong>no valid look</strong> (cloud, which says nothing). Persistence counts detections of both kinds over the clear looks; the mean flux uses only the measurable ones; and the time-averaged flux takes non-detections as zero and detections below their limit at their estimate. In both views every plume carries its place on the ladder (candidate, draft, labelled, confirmed, public) as a marker and a label, with who gave each verdict. The summary counts plumes from a chosen state up (labelled or confirmed); a plume below it waits, faded, in neither the count nor the clear looks, so the persistence never rests on a candidate. The persistence and the time-averaged flux here are the ones Attribution and the Watchlist read, drawn from the same rows. <em>Label quality</em> is the third view, described next.</p>
+<h2>Label quality, where it happens</h2>
+<p>The first draft had a fourth tab for label sets, which mixed two things. Freezing a set of verdicts for training and evaluation answers a question about models, and the Lab is where those are asked (its Compare and Promote read frozen sets, geoapps #89 and #90), so it moves there. The statistics stay, because they say whether the labels themselves can be trusted: the agreement between analysts on a sample reviewed twice, the reasons for rejection, and how well the model's probability matches the verdicts (of the detections it gave 0.8, how many were confirmed).</p>
+<p>They live with the source, in its <em>Label quality</em> view, with a scope as in the Explorer's zooms: the source, its monitoring location (the Permian Basin), or everywhere. That is because the problems are local. A basin full of bright caliche pads has more bright-surface rejections and a model that is overconfident there; one analyst pair may disagree on redraws at one kind of site. Pad 7 alone has six verdicts, two of them rejections and two reviewed twice, which is too few for a calibration or a κ, so the view says so and shows the counts; at the basin's 431 verdicts the numbers mean something.</p>
+<h2>Labels that survive reprocessing</h2>
+<p>A label belongs to a scene and a shape, never to a detection id, so when a scene is reprocessed (a new retrieval, a new segmenter) each label is matched to the new detections by overlap and carries over when \(\mathrm{IoU} \ge 0.5\) (E1). A new detection never overwrites a confirmed or redrawn one; it is stored beside it and flagged "the algorithm disagrees", and the labels that match nothing become the reprocessing's quality report. Both land in a disagreements list in the queue, where an analyst settles them like any other item.</p>
+
+<h2 id="mockup">Mockup</h2>
+<p class="small">Illustrative screens, not built; the scenes, the basemaps, the plumes and the numbers are made up to show the layout, except the priority, which follows the formula above. In the queue, open <b>Layers</b> to change the basemap (and fade the enhancement over it), switch the map to the plume's <b>Spectrum</b>, <b>Histogram</b>, <b>Scatter</b> or <b>Vetting</b> (compare 4102 with 4061, the bright roof), then decide with the buttons or the keys (<span class="kbd">c</span> confirm, <span class="kbd">d</span> redraw, <span class="kbd">r</span> reject, <span class="kbd">u</span> unsure, <span class="kbd">j</span>/<span class="kbd">k</span> next and previous); pad 7's mask cuts its tail short, so open it in <b>candidate mode</b> (<b>Edit outline</b>, or <span class="kbd">d</span>): move the threshold, draw a polygon and stretch it, or paint and erase pixels, watch your numbers against the candidate's beside the map, save a draft, then submit it as a label with a reason. A label then waits for a second analyst, and a confirmed one can be published; a verdict can be retracted, but the candidate stays. In <b>Plumes</b>, filter every detection by state, sensor, location, source, dates, flux, probability or analyst, and switch between a table and a grid. In the scene, find a scene by its name (try <code>T13SGR</code> or <code>LC09</code>), then click a patch to look at it on its own; in the source, switch between its plumes, its time series and its label quality, at the source, its location or everywhere.</p>
+<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="queue" role="tab" aria-selected="true">Queue</button><button type="button" class="tab-x" data-tab="cat" role="tab" aria-selected="false">Plumes</button><button type="button" class="tab-x" data-tab="scene" role="tab" aria-selected="false">Scene</button><button type="button" class="tab-x" data-tab="source" role="tab" aria-selected="false">Source</button></div>
+<div class="ex-mock" id="lz-queue">
+  <div class="mock-bar"><b>Labeller · Queue</b><span id="q-count"></span><span class="pill">now: 29 Nov 00:20 UTC</span></div>
+  <div class="inbox" id="q-inbox"></div>
+  <div class="ex-body lz-body">
+    <aside class="ex-side"><div id="q-list" class="qlist"></div></aside>
+    <div class="ex-map" id="q-mapwrap"></div>
+    <aside class="live" id="q-live" hidden></aside>
+  </div>
+  <div class="detail" id="q-detail"></div>
+</div>
+<div class="ex-mock" id="lz-cat" hidden>
+  <div class="mock-bar"><b>Labeller · Plumes</b><span>every detection, whatever its state; you choose the filters</span></div>
+  <div class="ex-body cat-body"><aside class="ex-side" id="cat-side"></aside><div class="cat-main"><div id="cat-res"></div></div></div>
+  <div class="detail" id="cat-detail" hidden></div>
+</div>
+<div class="ex-mock" id="lz-scene" hidden>
+  <div class="mock-bar"><b>Labeller · Scene</b><span id="s-crumbs" class="crumbs"></span><span class="pill" id="s-pill"></span></div>
+  <div class="sfind"><input id="s-q" type="search" autocomplete="off" placeholder="Search a scene by name: an EMIT granule, a Sentinel-2 tile, a Landsat path and row…" aria-label="Search a scene by name" value="EMIT_L1B_RAD_001_20261128T182012_2633212_004"><div class="sdrop" id="s-drop" hidden></div></div>
+  <div id="s-body"></div>
+</div>
+<div class="ex-mock" id="lz-cand" hidden>
+  <div class="mock-bar"><b>Labeller · Candidate mode</b><span id="c-crumbs" class="crumbs"></span></div>
+  <div id="c-body"></div>
+</div>
+<div class="ex-mock" id="lz-source" hidden>
+  <div class="mock-bar"><b>Labeller · Source</b><span>pad 7 · well pad</span><span class="seg" id="src-seg"><button type="button" data-sv="plumes" class="on">Plumes</button><button type="button" data-sv="series">Time series</button><button type="button" data-sv="quality">Label quality</button></span></div>
+  <div class="detail" id="src-body"></div>
+</div>
+
+<h2>What exists and what is needed</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Piece</th><th>Today</th><th>Needed</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Queue and priority</td><td><code>repo.queue</code>, \(\pi_d\) at import (<code>geoapps_core.priority</code>)</td><td>the terms behind a "why it is here" fold; queue modes (by priority, by source, disagreements, second opinions)</td><td>geoapps (api, web)</td></tr>
+    <tr><td class="k">Verdicts</td><td>confirm, reject and redraw in <code>repo.record_verdict</code>, one transaction, conflicts refused</td><td>reject reasons, add, unsure to a second analyst, the imagery seen (basemap and layers) recorded with the label</td><td>geoapps (core, db, api)</td></tr>
+    <tr><td class="k">Basemaps</td><td>the shell's offline basemap</td><td>free imagery and terrain basemaps chosen per instance, each with its licence and attribution</td><td>geoapps (config, web)</td></tr>
+    <tr><td class="k">Evidence layers</td><td>the outline on the map</td><td>enhancement with an opacity, the scene's true colour, wind, infrastructure, earlier plumes; the Lab's inspector viewers</td><td>geoapps (web), geoapps #91</td></tr>
+    <tr><td class="k">Other views</td><td>none</td><td>the plume's spectrum against the background's with methane's fitted shape, histograms of enhancement, a scatter against surface brightness, the vetting statistics; computed through the mask, recomputed on a redraw</td><td>geoapps (api, web), radtrax, plumax vetting, geoapps #91</td></tr>
+    <tr><td class="k">Checks</td><td>none in the app</td><td>absorption shape, wind alignment, origin, surface, history, each marked held or estimate</td><td>geoapps (steps), radtrax, plumax vetting</td></tr>
+    <tr><td class="k">Lifecycle</td><td>predicted, validated, rejected</td><td>candidate, draft (an analyst's, nothing downstream), labelled, confirmed (a second analyst agrees), public (the kind's publish policy)</td><td>geoapps (core, db, api)</td></tr>
+    <tr><td class="k">Candidate mode</td><td>none</td><td>a page of its own, from the queue, a scene's patch or the source: the editor, the views, and the outline compared with the candidate or an earlier draft; drafts saved</td><td>geoapps (web, api, db)</td></tr>
+    <tr><td class="k">Redraw</td><td>in the API only</td><td>threshold on the enhancement, a brush to paint pixels in or out, a reason, the IoU shown; the model's mask kept beside the analyst's</td><td>geoapps (web, core, db)</td></tr>
+    <tr><td class="k">Nothing deleted</td><td><code>supersedes_id</code> on detections</td><td>labels reference their prediction and refuse its delete; no delete on predictions; retracting a verdict closes it into the history</td><td>geoapps (db)</td></tr>
+    <tr><td class="k">Model credit</td><td>none</td><td>found as drawn, found and redrawn (with the IoU), false positives and misses, per source, location and everywhere</td><td>geoapps (core, api, web); the Lab reads it</td></tr>
+    <tr><td class="k">Alerts</td><td><code>alert_mask</code> in core, not called</td><td>high priority and window closing, in an inbox above the queue</td><td>geoapps (core, db, web)</td></tr>
+    <tr><td class="k">Plume catalogue</td><td>none</td><td>every detection in any state, filtered by state, sensor, location, source, dates, flux (and below the limit), probability, analyst and redraws; table and grid, a page at a time; export</td><td>geoapps (db, api, web)</td></tr>
+    <tr><td class="k">Scene search</td><td>none</td><td>find a scene we hold by its granule name or part of it (orbit, tile, path and row, date), and open it with its detections and patches</td><td>geoapps (db, api, web)</td></tr>
+    <tr><td class="k">Sampled patches</td><td>none</td><td>patches with no detection sampled per scene, with a reason, each answered in a view of its own</td><td>geoapps (steps, db, web)</td></tr>
+    <tr><td class="k">Source history</td><td>the detections table</td><td>a source's plumes with their labels, and its time series of fluxes, non-detections and cloudy looks</td><td>geoapps (api, web)</td></tr>
+    <tr><td class="k">Carry-over</td><td><code>label_carries_over</code> in core, no job</td><td>a rematch job after reprocessing; disagreements and unmatched labels as a queue mode</td><td>geoapps (steps)</td></tr>
+    <tr><td class="k">Label quality</td><td>none</td><td>agreement on a sample reviewed twice, reasons for rejection and calibration, at a source, its location or everywhere</td><td>geoapps (core, api, web)</td></tr>
+    <tr><td class="k">Label sets</td><td><code>repo.freeze_label_set</code></td><td>freezing from the Lab, beside the comparisons that use them</td><td>the Lab, geoapps #89, #90</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Phasing</h2>
+<ol class="phases">
+  <li><b>Evidence and redraw.</b> The basemaps, the layers, the checks, the threshold redraw, the imagery recorded with each verdict.</li>
+  <li><b>Verdicts that teach.</b> Reject reasons, add, unsure and second opinions.</li>
+  <li><b>The inbox and the queue's terms.</b> The alerts above the queue, "why it is here", queue modes.</li>
+  <li><b>Scene and source.</b> Sampled patches with their own view, the source's plumes and time series.</li>
+  <li><b>Label quality.</b> The sample reviewed twice, agreement, reasons and calibration by source, location and everywhere.</li>
+  <li><b>Carry-over.</b> The rematch job and the disagreements list.</li>
+</ol>
+
+<h2>Open questions</h2>
+<ol>
+  <li><strong>The unit of review.</strong> A detection at a time (as now), a scene at a time, or an event at a time? Kinds already declare a validation policy (<code>per_snapshot</code>, <code>per_event</code>, <code>trusted_source</code>) that nothing reads yet.</li>
+  <li><strong>The verdicts.</strong> Confirm, redraw, reject with a reason, add, and unsure as a hand-off: is that the set, and is the list of reasons right (bright surface, cloud or cloud edge, water, sensor artefact, not methane by its absorption, other)?</li>
+  <li><strong>Redraw.</strong> Threshold, then a pixel brush (as drawn): is a brush enough at 60 m pixels, or do we want vertices as well? Is the list of reasons right? And may a redraw change the flux shown, or does the flux wait for the pipeline to rerun on the new outline?</li>
+  <li><strong>The lifecycle.</strong> Candidate, draft, labelled, confirmed, public (as drawn): which state fires a watch, labelled (as E4 does today with validated) or confirmed? The same choice decides which plumes a source's persistence counts (the source view can show both). Must a second analyst confirm every label, or only those that would notify or be published? And are drafts visible to other analysts, or only to their author?</li>
+  <li><strong>Scoring a redraw.</strong> Found for detection, and the IoU for the outline (as drawn): or should a redraw below some IoU (say 0.3) count as a miss and a new plume, since the model's outline was barely the same plume?</li>
+  <li><strong>Basemaps.</strong> Which do we offer, and which is the default: aerial (NAIP, 0.6 m, United States only), satellite (Esri World Imagery), Sentinel-2 cloudless, terrain (a Copernicus DEM hillshade), streets (OpenStreetMap)? Their licences differ, so should the instance config choose them, as it chooses catalogs?</li>
+  <li><strong>Second opinions.</strong> Unsure goes to a second analyst; should some detections always need two verdicts (those that would fire a notification), and how large a sample is reviewed twice for agreement?</li>
+  <li><strong>Other views.</strong> Spectrum, histogram, scatter and vetting (as drawn): which others (a second sensor's view, per-band images, the model's per-pixel probability), and are the image statistics stored when the plume is recorded (plumax's vetting) or computed on demand by the preview worker, which a redraw needs anyway?</li>
+  <li><strong>The checks.</strong> Which do you trust and want by default, which are missing (a second sensor's view at the same time, the spectrum of the plume's core), and should any of them feed the priority?</li>
+  <li><strong>Trusted detections.</strong> Do a provider's plumes (Carbon Mapper, MARS's public ones) need our verdict, or does a kind's <code>trusted_source</code> policy validate them on import, with a sample checked?</li>
+  <li><strong>The plume catalogue.</strong> Are these the filters (state, sensor, location, source, dates, flux and below the limit, probability, analyst, redrawn), and which are missing (reason, scene, wind, a drawn area)? Should a set of filters be saved and shared as a link, and exported as CSV, GeoJSON or both?</li>
+  <li><strong>A map of plumes.</strong> Not in the Labeller (as drawn): plumes as a layer in the Explorer's Globe, Region and Source zooms, with the catalogue's filters (recommended), or a map tab of its own, in the Labeller or in Attribution?</li>
+  <li><strong>Queue modes.</strong> By priority (default), by source, disagreements, second opinions: which do you want, and is one queue with modes better than separate lists?</li>
+  <li><strong>Batches.</strong> The design plan allows batching obvious candidates for quick review (E4); a grid of thumbnails confirmed together is fast but invites rubber-stamping. Keep, limit (only for sources with a long consistent history), or drop?</li>
+  <li><strong>Sampled patches.</strong> How many per scene, sampled how (at known sources first, at random, where the model was nearly sure), and who answers them?</li>
+  <li><strong>The source's time series.</strong> Four outcomes per look (as drawn): detection, detection below its limit, non-detection, no valid look. Does a detection below its limit count for persistence (as drawn) and at what flux in the time average (its estimate, as drawn, half its limit, or left out)? And do the averages belong here at all, or only in Attribution?</li>
+  <li><strong>Label quality.</strong> Scoped to the source, its location and everywhere (as drawn); should it also split by sensor and by analyst, and from how many verdicts is a number worth showing (30 is drawn)?</li>
+  <li><strong>Who may decide.</strong> Any analyst for every verdict, or a group for verdicts that would fire a notification?</li>
+</ol>
+
+<footer><p>Built on: the Labeller as it is (<code>web/packages/shell/src/apps/label/QueuePanel.tsx</code>, <code>packages/geoapps-api/src/geoapps_api/routers/label.py</code>, <code>packages/geoapps-db/src/geoapps_db/repo/review.py</code>), workstream E of the design plan, the Lab design (<code>docs/design/07-workbench-and-lab.md</code>) and the Explorer design (<code>docs/design/08-explorer.md</code>). Comments on this page go back into it before it becomes <code>docs/design/09-labeller.md</code>.</p></footer>
+</main>
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const frac = x => x - Math.floor(x);
+  const rng = seed => { let k = 0; return () => frac(Math.sin(seed * 91.7 + (k++) * 12.9898) * 43758.5453); };
+  const TIP = { held: "Held: a fact from our database.", est: "Estimate: a model's number, not a fact." };
+  const badge = (k, tip) => `<span class="pv ${k}" title="${esc(tip || TIP[k])}">${k === "held" ? "held" : "estimate"}</span>`;
+  const lbl = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 10}" text-anchor="${o.anchor || "start"}" fill="${o.fill || "var(--ink)"}" stroke="var(--paper)" stroke-width="3" paint-order="stroke">${esc(t)}</text>`;
+
+  // one colour per shape, on the map and in every chart, each named in a key
+  const C = { cand: "#8a5cd0", yours: "#0b8a9a", draft: "#c08a1e", meth: "var(--ink)", bg: "var(--muted)" };
+  const key = items => `<div class="key">${items.map(([c, t, kind]) => `<span><i class="k-${kind || "line"}" style="--c:${c}"></i>${esc(t)}</span>`).join("")}</div>`;
+  // ---- the priority of the design plan: π = p v g(Q̂) (1 + β n) u(a) ----
+  const TAU = 72, LAM = 48, BETA = 1, QREF = 100;
+  const urg = a => a <= TAU ? 1 : Math.exp(-(a - TAU) / LAM);
+  const terms = it => ({ p: it.p, v: it.v, g: Math.log1p(it.q / QREF), n: 1 + BETA * it.n, u: urg(it.age) });
+  const prio = it => { const t = terms(it); return t.p * t.v * t.g * t.n * t.u; };
+
+  // ---- a synthetic enhancement field around a detection: 40 × 30 cells of 60 m ----
+  const NC = 40, NR = 30;
+  function field(f) {
+    const r = rng(f.seed), out = new Float64Array(NC * NR), a = (f.ang || 0) * Math.PI / 180;
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+      let v = (r() + r() + r() - 1.5) * 0.09;
+      if (f.amp) { const dx = i - f.ox, dy = j - f.oy, s = dx * Math.cos(a) + dy * Math.sin(a), c = -dx * Math.sin(a) + dy * Math.cos(a);
+        if (s > -1.5) { const w = 0.9 + 0.2 * Math.max(s, 0); v += f.amp * Math.exp(-Math.max(s, 0) / f.len) * Math.exp(-c * c / (2 * w * w)); } }
+      (f.blobs || []).forEach(([bx, by, br, ba]) => { const d2 = (i - bx) ** 2 + (j - by) ** 2; v += ba * Math.exp(-d2 / (2 * br * br)); });
+      out[j * NC + i] = v;
+    }
+    return out;
+  }
+  // the mask: cells at or above the threshold, connected to the origin
+  function mask(F, ox, oy, th) {
+    const m = new Uint8Array(NC * NR), st = [[ox, oy]];
+    while (st.length) { const [i, j] = st.pop(); if (i < 0 || j < 0 || i >= NC || j >= NR) continue; const k = j * NC + i; if (m[k] || F[k] < th) continue; m[k] = 1; st.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+    return m;
+  }
+  const iou = (a, b) => { let n = 0, u = 0; for (let k = 0; k < a.length; k++) { n += a[k] & b[k]; u += a[k] | b[k]; } return u ? n / u : 0; };
+  function path(m, cw, ch) {
+    let s = "";
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { if (!m[j * NC + i]) continue; const x = i * cw, y = j * ch;
+      if (i === 0 || !m[j * NC + i - 1]) s += `M${x} ${y}v${ch}`; if (i === NC - 1 || !m[j * NC + i + 1]) s += `M${x + cw} ${y}v${ch}`;
+      if (j === 0 || !m[(j - 1) * NC + i]) s += `M${x} ${y}h${cw}`; if (j === NR - 1 || !m[(j + 1) * NC + i]) s += `M${x} ${y + ch}h${cw}`; }
+    return s;
+  }
+  // an outline with a white halo, so it reads on any basemap
+  const outline = (m, color, dash, cw = 10, ch = 10) => { const d = path(m, cw, ch); return `<path d="${d}" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="${dash || 0}"/>`; };
+  const ramp = (v, op = 1) => { const t = Math.max(0, Math.min(1, v / 0.9)); return t < 0.08 ? null : `rgba(255,96,48,${((0.15 + 0.8 * t) * op).toFixed(2)})`; };
+  const argmax = F => { let k = 0; for (let q = 1; q < F.length; q++) if (F[q] > F[k]) k = q; return [k % NC, Math.floor(k / NC)]; };
+
+  // ---- basemaps: free imagery and terrain under the scene's own layers ----
+  const BASE = { naip: ["Aerial (NAIP, 0.6 m)", "NAIP · USDA"], sat: ["Satellite", "Esri World Imagery"], s2: ["Sentinel-2 cloudless", "Sentinel-2 cloudless · EOX"], terrain: ["Terrain", "Copernicus DEM hillshade"], osm: ["Streets", "© OpenStreetMap contributors"], none: ["None", ""] };
+  const OVER = { enh: "Enhancement", mask: "Mask", rgb: "Scene true colour", wind: "Wind", infra: "Infrastructure", prev: "Earlier plumes" };
+  const V = { base: "naip", lay: new Set(["enh", "mask", "wind", "infra"]), op: 0.75, pop: null };
+  function roads(it) {
+    const r = rng(it.f.seed + 300), y0 = 3 + 4 * r(), dy = 3 * r() - 1.5, yAt = x => y0 + dy * x / NC;
+    return { main: [[0, y0], [NC, y0 + dy]], lease: it.fac.map(([i, j]) => [[i + 0.5, j + 0.5], [i + 0.5, yAt(i)]]) };
+  }
+  function basemap(it) {
+    const b = V.base, R = roads(it), r = rng(it.f.seed + 200);
+    if (b === "none") return `<rect width="400" height="300" fill="var(--panel)"/>`;
+    const seg = ([[a, c], [d, e]], st) => `<line x1="${a * 10}" y1="${c * 10}" x2="${d * 10}" y2="${e * 10}" ${st}/>`;
+    const lines = st => [R.main, ...R.lease].map(l => seg(l, st)).join("");
+    const pads = st => it.fac.map(([i, j]) => `<rect x="${(i - 1) * 10}" y="${(j - 1) * 10}" width="30" height="30" ${st}/>`).join("");
+    let s = "";
+    if (b === "osm") return `<rect width="400" height="300" fill="#f2efe9"/>${pads('fill="#e3dccf" stroke="#c9bba5"')}${lines('stroke="#bdb6aa" stroke-width="7"')}${lines('stroke="#fff" stroke-width="5"')}`;
+    if (b === "terrain") {
+      const z = (i, j) => Math.sin(i * 0.19 + it.f.seed) + Math.cos(j * 0.23 + it.f.seed * 0.5) + 0.6 * Math.sin((i + j) * 0.12);
+      for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const g = Math.max(120, Math.min(235, Math.round(190 + 55 * (z(i + 1, j) - z(i - 1, j)) - 25 * (z(i, j + 1) - z(i, j - 1))))); s += `<rect x="${i * 10}" y="${j * 10}" width="10" height="10" fill="rgb(${g},${g},${g - 6})"/>`; }
+      return s + lines('stroke="#8a8478" stroke-width="1.5"');
+    }
+    const cs = b === "naip" ? 5 : b === "sat" ? 8 : 20;
+    for (let y = 0; y < 300; y += cs) for (let x = 0; x < 400; x += cs) { const g = 0.82 + 0.18 * r(), dark = cs < 20 && r() < 0.07; s += `<rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="rgb(${Math.round((dark ? 120 : 200) * g)},${Math.round((dark ? 112 : 180) * g)},${Math.round((dark ? 80 : 142) * g)})"/>`; }
+    const o = b === "s2" ? ' opacity=".65"' : "";
+    s += pads(`fill="#ece5d3"${o}`) + lines(`stroke="#e6dece" stroke-width="${b === "s2" ? 5 : 3}"${o}`);
+    if (it.roof) { const [x, y, w, h] = it.roof; s += `<rect x="${x * 10}" y="${y * 10}" width="${w * 10}" height="${h * 10}" fill="#f6f5f1"${o}/>`; }
+    return s;
+  }
+  function mapSVG(it, o = {}) {
+    const r = rng(it.f.seed + 100);
+    let s = basemap(it);
+    if (V.lay.has("rgb")) { for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const g = 0.5 + 0.3 * r(); s += `<rect x="${i * 10}" y="${j * 10}" width="10" height="10" fill="rgb(${Math.round(150 * g + 40)},${Math.round(135 * g + 35)},${Math.round(100 * g + 30)})"/>`; }
+      if (it.roof) { const [x, y, w, h] = it.roof; s += `<rect x="${x * 10}" y="${y * 10}" width="${w * 10}" height="${h * 10}" fill="#eceae4"/>`; } }
+    if (V.lay.has("enh")) for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const c = ramp(it.F[j * NC + i], V.op); if (c) s += `<rect x="${i * 10}" y="${j * 10}" width="10" height="10" fill="${c}"/>`; }
+    if (V.lay.has("prev")) (it.prev || []).forEach(([da, sc]) => { const g = { ...it.f, ang: it.f.ang + da, amp: (it.f.amp || 0.8) * sc, seed: it.f.seed + 50 }; s += outline(mask(field(g), it.o[0], it.o[1], it.th), "#6b6b6b", "3 3"); });
+    const red = !!(it.M0 && it.M && it.M !== it.M0), showMask = V.lay.has("mask");
+    if (showMask) { if (it.M0) s += outline(it.M0, C.cand, red ? "4 3" : 0); else if (it.M) s += outline(it.M, C.cand); if (red) s += outline(it.M, C.yours); if (o.base) s += outline(o.base.m, C.draft, "2 3"); if (o.draw) s += outline(o.draw, C.yours, "5 3"); }
+    if (o.poly && o.poly.length) { const pts = o.poly.map(([x, y]) => `${(x * 10).toFixed(1)},${(y * 10).toFixed(1)}`).join(" ");
+      s += o.closed ? `<polygon points="${pts}" fill="rgba(11,122,138,.10)" stroke="#fff" stroke-width="4"/><polygon points="${pts}" fill="none" stroke="#0b7a8a" stroke-width="2"/>` : `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="4"/><polyline points="${pts}" fill="none" stroke="#0b7a8a" stroke-width="2"/>`;
+      o.poly.forEach(([x, y], k) => { s += `<circle cx="${x * 10}" cy="${y * 10}" r="${!o.closed && k === 0 && o.poly.length >= 3 ? 6 : 4}" fill="#fff" stroke="#0b7a8a" stroke-width="2"/>`; }); }
+    if (V.lay.has("infra")) it.fac.forEach(([i, j, n]) => { s += `<rect x="${i * 10 + 1}" y="${j * 10 + 1}" width="8" height="8" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/>` + lbl(i * 10 + 13, j * 10 + 9, n); });
+    if (V.lay.has("wind")) { const a = it.wind[0] * Math.PI / 180, x = 370, y = 30, L = 24; s += `<circle cx="${x}" cy="${y}" r="20" fill="var(--paper)" opacity=".9"/><line x1="${x - L / 2 * Math.cos(a)}" y1="${y - L / 2 * Math.sin(a)}" x2="${x + L / 2 * Math.cos(a)}" y2="${y + L / 2 * Math.sin(a)}" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/>` + lbl(x, y + 32, `ERA5 ${it.wind[1]} m/s`, { size: 9, anchor: "middle" }); }
+    s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker></defs>`;
+    const kitems = [];
+    if (V.lay.has("enh")) kitems.push(["rgba(255,96,48,.8)", "enhancement", "box"]);
+    if (showMask && (it.M0 || it.M)) kitems.push([C.cand, "the candidate", red ? "4 3" : 0]);
+    if (showMask && red) kitems.push([C.yours, "your label", 0]);
+    if (showMask && o.base) kitems.push([C.draft, o.base.t, "2 3"]);
+    if (showMask && o.draw) kitems.push([C.yours, "your outline", "5 3"]);
+    let kx = 6; s += `<rect x="2" y="281" width="${Math.min(396, 12 + kitems.reduce((a, [, t]) => a + 22 + t.length * 4.9, 0) + 70)}" height="16" rx="3" fill="var(--paper)" opacity=".85"/>`;
+    kitems.forEach(([c, t, dash]) => { s += dash === "box" ? `<rect x="${kx}" y="285" width="10" height="9" fill="${c}"/>` : `<line x1="${kx}" x2="${kx + 14}" y1="289.5" y2="289.5" stroke="${c}" stroke-width="2.5" stroke-dasharray="${dash || 0}"/>`; kx += dash === "box" ? 13 : 17; s += `<text x="${kx}" y="293" font-size="9" fill="var(--ink)">${esc(t)}</text>`; kx += t.length * 4.9 + 8; });
+    s += `<text x="${kx}" y="293" font-size="9" fill="var(--muted)">1 cell = 60 m</text>` + lbl(394, 278, BASE[V.base][1], { size: 9, anchor: "end", fill: "var(--muted)" });
+    return `<svg viewBox="0 0 400 300" role="img" aria-label="${esc(o.aria || "The detection on its basemap with its layers")}">${s}</svg>`;
+  }
+  // the map with its Layers button and, when open, the layers panel
+  function mapBlock(key, it, o) {
+    const tools = `<div class="map-tools"><button type="button" class="bt sm" data-pop="${key}" aria-expanded="${V.pop === key}">Layers ▾</button><span class="mt-base">${esc(BASE[V.base][0])}</span></div>`;
+    const pop = V.pop !== key ? "" : `<div class="lpop"><div class="grp">Basemap</div><div class="opts">${Object.entries(BASE).map(([k, [n]]) => `<button type="button" class="opt${V.base === k ? " on" : ""}" data-base="${k}" aria-pressed="${V.base === k}">${esc(n)}</button>`).join("")}</div><div class="grp">From the scene</div><div class="opts">${Object.entries(OVER).map(([k, n]) => `<button type="button" class="opt chk${V.lay.has(k) ? " on" : ""}" data-layer="${k}" aria-pressed="${V.lay.has(k)}">${esc(n)}</button>`).join("")}</div><label class="opr">Enhancement opacity <input type="range" min="0.1" max="1" step="0.05" value="${V.op}" data-op aria-label="Enhancement opacity"></label></div>`;
+    return tools + pop + mapSVG(it, o);
+  }
+
+  // ---- the queue ----
+  const Q = [
+    { id: 4102, src: "pad 7", sensor: "EMIT", when: "28 Nov 18:20", age: 6, q: 410, sig: 150, p: 0.81, v: 0.95, n: 1,
+      f: { seed: 3, ox: 12, oy: 17, ang: -14, amp: 1.0, len: 13 }, th: 0.42, wind: [-14, 7.2],
+      fac: [[12, 17, "pad 7"], [24, 22, "pad 9"], [6, 8, "compressor station 4"]], prev: [[-14, 0.9], [-8, 1.1]],
+      ck: [["ok", "Absorption shape d = 0.12: methane-like (under 0.3)", "est"], ["ok", "Wind alignment 4° from the ERA5 wind at the overpass", "est"], ["ok", "Origin 90 m from pad 7", "held"], ["ok", "Surface: no known false-positive surface under the mask", "held"], ["ok", "History: 5 validated detections (1 below its limit) and 4 non-detections in 9 clear looks", "held"]] },
+    { id: 4088, src: "tank battery 9", sensor: "Tanager", when: "26 Nov 18:20", age: 54, q: 120, sig: 40, p: 0.90, v: 0.98, n: 1,
+      f: { seed: 5, ox: 15, oy: 14, ang: 20, amp: 0.8, len: 9 }, th: 0.35, wind: [20, 4.1],
+      fac: [[15, 14, "tank battery 9"], [30, 6, "pad 12"]], prev: [[25, 0.8]],
+      ck: [["ok", "Absorption shape d = 0.18: methane-like", "est"], ["ok", "Wind alignment 2°", "est"], ["ok", "Origin 60 m from tank battery 9", "held"], ["ok", "Surface: none flagged", "held"], ["ok", "History: 3 validated plumes in 6 clear looks", "held"]] },
+    { id: 4103, src: null, sensor: "EMIT", when: "28 Nov 18:20", age: 6, q: 650, sig: 260, p: 0.64, v: 0.90, n: 0,
+      f: { seed: 7, ox: 18, oy: 16, ang: -40, amp: 0.75, len: 10 }, th: 0.38, wind: [-12, 7.2],
+      fac: [[33, 25, "pad 14"]], prev: [],
+      ck: [["ok", "Absorption shape d = 0.21: methane-like", "est"], ["warn", "Wind alignment 28° off the ERA5 wind", "est"], ["warn", "Origin 1.4 km from the nearest facility: no source here yet", "held"], ["ok", "Surface: none flagged", "held"], ["ok", "History: none, a new place (Discover will propose it)", "held"]] },
+    { id: 4061, src: null, sensor: "Sentinel-2", when: "25 Nov 17:36", age: 79, q: 2400, sig: 1100, p: 0.42, v: 0.60, n: 0,
+      f: { seed: 9, ox: 20, oy: 15, ang: 0, amp: 0, len: 1, blobs: [[20, 15, 3.2, 0.95], [23, 13, 2, 0.4]] }, th: 0.4, wind: [75, 5.5], roof: [17, 12, 7, 6],
+      fac: [[5, 25, "gas plant 6"]], prev: [],
+      ck: [["warn", "Absorption shape d = 0.74: not methane-like (over 0.3)", "est"], ["warn", "Wind alignment: a round blob, no axis to align", "est"], ["warn", "Origin 2.1 km from the nearest facility", "held"], ["warn", "Surface: the mask sits on a bright roof, plain on the basemap", "held"], ["ok", "History: none", "held"]] },
+    { id: 4040, src: "gas plant 2", sensor: "EMIT", when: "24 Nov 20:20", age: 100, q: 180, sig: 90, p: 0.55, v: 0.92, n: 0,
+      f: { seed: 11, ox: 14, oy: 15, ang: 10, amp: 0.5, len: 7 }, th: 0.33, wind: [45, 6.0],
+      fac: [[14, 15, "gas plant 2"]], prev: [],
+      ck: [["warn", "Absorption shape d = 0.33: borderline", "est"], ["warn", "Wind alignment 35°", "est"], ["ok", "Origin 150 m from gas plant 2", "held"], ["ok", "Surface: none flagged", "held"], ["warn", "History: no validated plume in 6 clear looks", "held"]] },
+  ];
+  Q.forEach(it => { it.F = field(it.f); it.o = it.f.amp ? [it.f.ox, it.f.oy] : [it.f.blobs[0][0], it.f.blobs[0][1]]; it.M = mask(it.F, it.o[0], it.o[1], it.th); it.M0 = it.M; it.pi = prio(it); it.state = "predicted"; });
+  Q.sort((a, b) => b.pi - a.pi);
+  let sel = Q[0].id, mode = null, reason = null;
+  // ---- the outline editor: a threshold starts it, a brush finishes it ----
+  let DR = null, painting = null;
+  const REDRAW_WHY = ["cut the tail short", "too large: took in background", "two plumes merged", "missed part of the plume", "origin in the wrong place", "other"];
+  const cells = m => { let n = 0; m.forEach(x => n += x); return n; };
+  function startDraw(it, th, host) { DR = { it, host, thr: th, tool: "thr", m: mask(it.F, it.o[0], it.o[1], th), why: null, poly: [], closed: false }; }
+  // every edit first keeps the outline it replaces, so Undo steps back one edit at a time
+  const snap = () => { DR.hist = DR.hist || []; DR.hist.push(DR.m.slice()); if (DR.hist.length > 50) DR.hist.shift(); };
+  const dOpts = () => DR ? { draw: DR.m, poly: DR.tool === "poly" ? DR.poly : null, closed: DR.closed, ...(DR.host === "lz-cand" && CAND && CAND.cmp !== "cand" ? { base: { m: baseMask(), t: baseName() } } : {}) } : {};
+  const inPoly = (x, y, pts) => { let c = false; for (let a = 0, b = pts.length - 1; a < pts.length; b = a++) { const [xa, ya] = pts[a], [xb, yb] = pts[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) c = !c; } return c; };
+  const polyMask = pts => { const m = new Uint8Array(NC * NR); for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) if (inPoly(i + 0.5, j + 0.5, pts)) m[j * NC + i] = 1; return m; };
+  let drag = null;
+  const rerender = () => { if (DR.host === "lz-queue") { qmap(); qdetail(); } else if (DR.host === "lz-cand") cdraw(); else sdraw(); };
+  const drInfo = () => `${cells(DR.m)} pixels${DR.it.M ? ` · IoU with the model's mask ${iou(DR.it.M, DR.m).toFixed(2)}` : ""}`;
+  function drawPanel() {
+    const tools = [["thr", "Threshold"], ["poly", "Polygon"], ["paint", "Paint"], ["erase", "Erase"]].map(([k, t]) => `<button type="button" data-tool="${k}" class="${DR.tool === k ? "on" : ""}">${t}</button>`).join("");
+    const n = cells(DR.m), atCand = DR.it.M0 && iou(DR.it.M0, DR.m) >= 0.999;
+    return `<div class="row2"><span class="seg seg-in">${tools}</span><span class="small" id="dr-info">${drInfo()}</span></div><div class="row2 edits"><button type="button" class="bt sm" data-dr="undo" ${DR.hist && DR.hist.length ? "" : "disabled"}>↶ Undo</button><button type="button" class="bt sm" data-dr="clear" ${n ? "" : "disabled"}>Clear outline</button>${DR.it.M0 ? `<button type="button" class="bt sm" data-dr="reset" ${atCand ? "disabled" : ""}>Reset to the candidate</button>` : ""}</div>` + (DR.tool === "thr"
+      ? `<div class="slider"><span>Threshold</span><input type="range" data-thr min="0.12" max="0.7" step="0.01" value="${DR.thr}" aria-label="Outline threshold"><span>${DR.thr.toFixed(2)}</span></div>`
+      : DR.tool === "poly" ? (DR.closed ? `<div class="row2"><span class="small">Drag a vertex to stretch the outline, or drag inside it to move it; the live numbers follow.</span><button type="button" class="bt sm" data-polyclear>Start the polygon again</button></div>` : `<div class="row2"><span class="small">Click on the map to add vertices (${DR.poly.length} so far); click the first one to close the polygon.</span>${DR.poly.length >= 3 ? `<button type="button" class="bt sm" data-polyclose>Close it</button>` : ""}${DR.poly.length ? `<button type="button" class="bt sm" data-polyclear>Clear</button>` : ""}</div>`)
+      : `<span class="small">Drag on the map to ${DR.tool === "paint" ? "paint pixels into" : "erase pixels from"} the outline; moving the threshold again starts over from it.</span>`);
+  }
+  function refreshDraw(w) {
+    const inf = document.getElementById("dr-info"); if (inf) inf.textContent = drInfo();
+    if (DR.host === "lz-queue" && VIEW !== "map") { qmap(); return; }
+    if (DR.host === "lz-cand" && VIEW !== "map") { cmap(); return; }
+    const svg = w.querySelector("svg"); if (svg) svg.outerHTML = mapSVG(DR.it, dOpts());
+    const lv = w.closest(".ex-mock").querySelector(".live"); if (lv) lv.innerHTML = DR.host === "lz-cand" ? candPanel() : liveStats(DR.it, DR.m);
+  }
+  const cellXY = (e, w) => { const b = w.querySelector("svg").getBoundingClientRect(); return [Math.max(0, Math.min(NC, (e.clientX - b.left) / b.width * NC)), Math.max(0, Math.min(NR, (e.clientY - b.top) / b.height * NR))]; };
+  function paintAt(e) {
+    const svg = painting.querySelector("svg"), b = svg.getBoundingClientRect(), i = Math.floor((e.clientX - b.left) / b.width * NC), j = Math.floor((e.clientY - b.top) / b.height * NR), v = DR.tool === "paint" ? 1 : 0;
+    [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([di, dj]) => { const x = i + di, y = j + dj; if (x >= 0 && y >= 0 && x < NC && y < NR) DR.m[y * NC + x] = v; });
+    refreshDraw(painting);
+  }
+  document.addEventListener("pointerdown", e => {
+    if (!DR || DR.tool === "thr" || e.target.closest(".map-tools, .lpop")) return;
+    const w = e.target.closest(".ex-map"); if (!w || w.closest(".ex-mock").id !== DR.host) return;
+    e.preventDefault();
+    if (DR.tool !== "poly") { snap(); painting = w; paintAt(e); return; }
+    const [x, y] = cellXY(e, w), P = DR.poly;
+    if (!DR.closed) { if (P.length >= 3 && Math.hypot(x - P[0][0], y - P[0][1]) < 1.2) { snap(); DR.closed = true; DR.m = polyMask(P); } else P.push([x, y]); rerender(); return; }
+    const vi = P.findIndex(([px, py]) => Math.hypot(x - px, y - py) < 1.2);
+    if (vi >= 0) { snap(); drag = { w, vi }; } else if (inPoly(x, y, P)) { snap(); drag = { w, vi: -1, x, y }; }
+  });
+  document.addEventListener("pointermove", e => {
+    if (painting) { paintAt(e); return; }
+    if (!drag) return; const [x, y] = cellXY(e, drag.w), P = DR.poly;
+    if (drag.vi >= 0) P[drag.vi] = [x, y]; else { const dx = x - drag.x, dy = y - drag.y; P.forEach(p => { p[0] += dx; p[1] += dy; }); drag.x = x; drag.y = y; }
+    DR.m = polyMask(P); refreshDraw(drag.w);
+  });
+  // at the end of a stroke or a drag, refresh the editor so Undo, Clear and Reset reflect it
+  document.addEventListener("pointerup", () => { const done = painting || drag; painting = null; drag = null; if (done && DR) rerender(); });
+  document.addEventListener("change", e => { if (DR && e.target.matches("[data-thr]")) rerender(); });
+  document.addEventListener("click", e => {
+    if (!DR) return;
+    const dr = e.target.closest("[data-dr]");
+    if (dr && !dr.disabled) {
+      if (dr.dataset.dr === "undo" && DR.hist && DR.hist.length) DR.m = DR.hist.pop();
+      else if (dr.dataset.dr === "clear") { snap(); DR.m = new Uint8Array(NC * NR); }
+      else if (dr.dataset.dr === "reset" && DR.it.M0) { snap(); DR.m = DR.it.M0.slice(); }
+      DR.poly = []; DR.closed = false; rerender(); return;
+    }
+    if (e.target.closest("[data-polyclose]") && DR.poly.length >= 3) { snap(); DR.closed = true; DR.m = polyMask(DR.poly); rerender(); }
+    else if (e.target.closest("[data-polyclear]")) { DR.poly = []; DR.closed = false; rerender(); }
+  });
+  document.addEventListener("pointerdown", e => { if (DR && e.target.matches("[data-thr]")) snap(); }, true);
+  document.addEventListener("input", e => { if (!e.target.matches("[data-thr]") || !DR) return; DR.thr = +e.target.value; DR.m = mask(DR.it.F, DR.it.o[0], DR.it.o[1], DR.thr); e.target.nextElementSibling.textContent = DR.thr.toFixed(2); refreshDraw(e.target.closest(".ex-mock").querySelector(".ex-map")); });
+  const log = [];
+  const cur = () => Q.find(x => x.id === sel);
+  const isOpen = x => ["predicted", "second opinion", "draft"].includes(x.state);
+  const open = () => Q.filter(x => x.state === "predicted" || x.state === "draft");
+  const stName = st => ({ predicted: "candidate", validated: "labelled", "validated (redrawn)": "labelled (redrawn)", draft: "your draft" })[st] || st;
+  const pill = st => `<span class="lv ${st === "predicted" || st === "draft" ? "" : st === "rejected" ? "warn" : st === "second opinion" ? "" : "good"}">${esc(stName(st))}</span>`;
+  const STEPS = ["candidate", "draft", "labelled", "confirmed", "public"];
+  const stepOf = st => st === "predicted" || st === "second opinion" ? 0 : st === "draft" ? 1 : st === "confirmed" ? 3 : st === "public" ? 4 : 2;
+  function ladder(st, noCand) {
+    const k = stepOf(st), rej = st === "rejected";
+    return `<div class="ladder" aria-label="Where this detection stands">${STEPS.map((s, i) => `<span class="st${rej && i > 2 ? " off" : i < k ? " done" : i === k ? " now" : ""}${rej && i === 2 ? " rej" : ""}">${rej && i === 2 ? "" : stIcon(s)}${i === 0 && noCand ? "no candidate" : rej && i === 2 ? "labelled: not a plume" : s}</span>`).join('<span class="ar">→</span>')}</div>`;
+  }
+
+  // ---- other views of the same detection: spectrum, histogram, scatter, vetting ----
+  const EXTRA = { 4102: [0.12, 4, 90, 5], 4088: [0.18, 2, 60, 5], 4103: [0.21, 28, 1400, 4], 4061: [0.74, null, 2100, 2], 4040: [0.33, 35, 150, 3] };
+  Q.forEach(it => { [it.d, it.wa, it.om, it.ens] = EXTRA[it.id]; });
+  const PPM = 1600, mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length), sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+  const WL = Array.from({ length: 36 }, (_, k) => 2100 + 10 * k);
+  const CH4 = WL.map(l => [[2210, 10, 0.15], [2240, 8, 0.2], [2290, 12, 0.5], [2320, 9, 0.9], [2345, 8, 1], [2370, 10, 0.7], [2400, 12, 0.35], [2430, 10, 0.2]].reduce((a, [c, w, h]) => a + h * Math.exp(-((l - c) ** 2) / (2 * w * w)), 0));
+  const VIEWS = { map: "Map", spec: "Spectrum", hist: "Histogram", scat: "Scatter", vet: "Vetting" };
+  let VIEW = "map";
+  function albedo(it) {
+    if (it.A) return it.A; const r = rng(it.f.seed + 400), A = new Float64Array(NC * NR);
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { let a = 0.22 + 0.06 * r(); if (it.roof) { const [x, y, w, h] = it.roof; if (i >= x && i < x + w && j >= y && j < y + h) a = 0.62 + 0.05 * r(); } A[j * NC + i] = a; }
+    return (it.A = A);
+  }
+  const split = m => { const P = [], B = []; for (let k = 0; k < m.length; k++) (m[k] ? P : B).push(k); return [P, B]; };
+  const corr = (x, y) => { const mx = mean(x), my = mean(y); let a = 0, b = 0, c = 0; x.forEach((v, k) => { a += (v - mx) * (y[k] - my); b += (v - mx) ** 2; c += (y[k] - my) ** 2; }); return a / Math.sqrt(b * c || 1); };
+  const ax = (t, x, y, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 9}" text-anchor="${o.anchor || "middle"}" fill="var(--muted)">${esc(t)}</text>`;
+  const svgWrap = (s, aria) => `<svg viewBox="0 0 400 300" class="alt" role="img" aria-label="${esc(aria)}"><rect width="400" height="300" fill="var(--panel)"/>${s}</svg>`;
+  function spectrum(it, m) {
+    const [P, B] = split(m), r = rng(it.f.seed + 500), A = albedo(it), d0 = it.d ?? (it.roof ? 0.75 : 0.2), meth = d0 < 0.5;
+    const e = P.length ? Math.max(0, mean(P.map(k => it.F[k]))) * PPM : 0, bright = mean(P.map(k => A[k])) / mean(B.map(k => A[k]));
+    // the shape test is noisier with fewer pixels and with a weaker mean signal than on the model's outline
+    const e0 = it.M0 ? Math.max(0, mean(split(it.M0)[0].map(k => it.F[k]))) * PPM : e;
+    const sig = (0.003 + 0.02 * d0) * Math.sqrt(40 / Math.max(1, P.length)) * (e0 / Math.max(e, 50));
+    const bg = WL.map(l => 0.55 - 0.0009 * (l - 2100));
+    const ratio = WL.map((l, k) => (meth ? Math.exp(-1.0e-4 * e * CH4[k]) : 1 + 0.6 * (bright - 1) * (1 + 0.0008 * (l - 2275))) + sig * (r() + r() + r() - 1.5) * 2);
+    const c = Math.max(0, ratio.reduce((a, v, k) => a + (1 - v) * CH4[k], 0) / CH4.reduce((a, v) => a + v * v, 0)), fit = CH4.map(v => 1 - c * v);
+    const dep = Math.sqrt(mean(fit.map(v => (1 - v) ** 2))), raw = dep ? Math.min(1, Math.sqrt(mean(ratio.map((v, k) => (v - fit[k]) ** 2))) / dep) : 1;
+    return { P, B, bg, ratio, fit, raw, pl: bg.map((b, k) => b * ratio[k]) };
+  }
+  // the absorption shape d on any outline, anchored to the vetting's value on the model's outline
+  function dOf(it, m) { const s = spectrum(it, m); if (it.d === undefined || !it.M0) return s.raw; const r0 = spectrum(it, it.M0).raw; return Math.min(1, it.d * s.raw / (r0 || 1)); }
+  const sumOn = (it, m) => { let s = 0; m.forEach((v, k) => { if (v) s += it.F[k]; }); return s; };
+  // Q = U IME / L: the flux scales with the enhancement summed over the outline and falls with its length √n
+  let KFLUX = null;
+  function fluxOf(it, m) {
+    const n = cells(m); if (!n) return 0;
+    if (it.q && it.M0) return it.q * (sumOn(it, m) / sumOn(it, it.M0)) * Math.sqrt(cells(it.M0) / n);
+    if (KFLUX === null) { const q0 = Q.find(x => x.id === 4102); KFLUX = q0.q / (q0.wind[1] * sumOn(q0, q0.M0) / Math.sqrt(cells(q0.M0))); }
+    return KFLUX * it.wind[1] * sumOn(it, m) / Math.sqrt(n);
+  }
+  const dWord = d => d < 0.3 ? "methane-like" : d < 0.5 ? "borderline" : "not methane";
+  function liveStats(it, m) {
+    const n = cells(m), head = `<div class="grp">Live, on your outline</div>`;
+    if (!n) return head + `<span class="small">Close the polygon, or paint, to see the numbers.</span>`;
+    const sp = spectrum(it, m), A = albedo(it), mE = mean(sp.P.map(k => it.F[k])) * PPM, sB = sd(sp.B.map(k => it.F[k])) * PPM, rr = corr(sp.P.map(k => A[k]), sp.P.map(k => it.F[k])), d = dOf(it, m), q = fluxOf(it, m);
+    const was = (v, f) => it.M0 ? `<small>model: ${f(v)}</small>` : "";
+    const row = (k, v, ok, base) => `<dt>${k}</dt><dd><span class="${ok === null ? "" : ok ? "okv" : "warnv"}">${v}</span>${base || ""}</dd>`;
+    let h = head + `<dl class="lv-kv">${row("Pixels", n, null, was(cells(it.M0 || m), x => x))}${it.M0 ? row("IoU with the model", iou(it.M0, m).toFixed(2), null) : ""}${row("Mean enhancement", `${Math.round(mE)} ppm·m`, null, was(mean(split(it.M0 || m)[0].map(k => it.F[k])) * PPM, x => Math.round(x)))}${row("Signal to noise", (mE / sB).toFixed(1), mE / sB >= 3)}${row("Absorption shape d", `${d.toFixed(2)} ${dWord(d)}`, d < 0.3, was(it.d, x => x.toFixed(2)))}${row("Brightness r", rr.toFixed(2), Math.abs(rr) < 0.5)}${row("Flux, rough", `≈ ${Math.round(q)} kg/h`, null, it.q ? `<small>model: ${it.q}</small>` : "")}</dl>`;
+    const lo = -600, st = 150, nb = 20, hist = ks => { const c = new Array(nb).fill(0); ks.forEach(k => { c[Math.max(0, Math.min(nb - 1, Math.floor((it.F[k] * PPM - lo) / st)))]++; }); return c.map(x => x / Math.max(1, ks.length)); };
+    const hP = hist(sp.P), hB = hist(sp.B), top = Math.max(...hP, ...hB), bw = 230 / nb;
+    let s = ""; hB.forEach((v, k) => { s += `<rect x="${5 + k * bw}" y="${70 - v / top * 62}" width="${bw - 1}" height="${v / top * 62}" fill="var(--muted)" opacity=".45"/>`; }); hP.forEach((v, k) => { s += `<rect x="${6 + k * bw}" y="${70 - v / top * 62}" width="${bw - 3}" height="${v / top * 62}" fill="rgba(208,84,28,.8)"/>`; });
+    h += `<div class="grp">Enhancement, plume against background</div><svg viewBox="0 0 240 76" class="mini">${s}<line x1="5" x2="235" y1="70.5" y2="70.5" stroke="var(--rule)"/></svg>`;
+    const vals = [...sp.ratio, ...sp.fit], lo2 = Math.min(...vals) - 0.005, hi2 = Math.max(...vals) + 0.005, X = k => 5 + k / (WL.length - 1) * 230, Y = v => 6 + (1 - (v - lo2) / (hi2 - lo2)) * 62;
+    h += `<div class="grp">Plume / background, 2100–2450 nm</div><svg viewBox="0 0 240 76" class="mini"><polyline points="${sp.fit.map((v, k) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--sea)" stroke-width="1.5" stroke-dasharray="4 3"/><polyline points="${sp.ratio.map((v, k) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#d0541c" stroke-width="1.5"/></svg>`;
+    return h;
+  }
+  function specView(it, m) {
+    const { P, B, bg, ratio, fit, pl } = spectrum(it, m), d = dOf(it, m);
+    const X = l => 44 + (l - 2100) / 350 * 344, top = Math.max(...pl, ...bg) * 1.1, yT = v => 22 + (1 - v / top) * 108;
+    const lo = Math.min(...ratio, ...fit) - 0.01, hi = Math.max(...ratio, ...fit) + 0.01, yB = v => 170 + (1 - (v - lo) / (hi - lo)) * 92;
+    const line = (ys, f, st) => `<polyline points="${WL.map((l, k) => `${X(l).toFixed(1)},${f(ys[k]).toFixed(1)}`).join(" ")}" fill="none" ${st}/>`;
+    let s = `<line x1="44" x2="388" y1="130" y2="130" stroke="var(--rule)"/><line x1="44" x2="388" y1="262" y2="262" stroke="var(--rule)"/>`;
+    [2100, 2200, 2300, 2400].forEach(l => { s += ax(l, X(l), 276); });
+    s += ax("wavelength (nm)", 216, 292) + ax("radiance (relative)", 44, 14, { anchor: "start" }) + ax("plume / background", 44, 162, { anchor: "start" });
+    const [col, nm] = whose(it, m);
+    s += line(bg, yT, `stroke="${C.bg}" stroke-width="1.5"`) + line(pl, yT, `stroke="${col}" stroke-width="2"`);
+    s += line(fit, yB, `stroke="${C.meth}" stroke-width="1.5" stroke-dasharray="2 3"`) + line(ratio, yB, `stroke="${col}" stroke-width="1.5"`);
+    s += lbl(388, 178, `d = ${d.toFixed(2)}: ${dWord(d)}`, { anchor: "end", size: 9 });
+    return svgWrap(s, "Mean spectrum of the plume against the background, and their ratio against methane's absorption shape") + key([[col, `inside ${nm} (${P.length} px)`], [C.bg, `background (${B.length} px)`], [C.meth, "methane's shape, fitted to the ratio", "dot"]]);
+  }
+  function histView(it, m) {
+    const [P, B] = split(m), lo = -600, st = 150, nb = 20, h = ks => { const c = new Array(nb).fill(0); ks.forEach(k => { const b = Math.floor((it.F[k] * PPM - lo) / st); c[Math.max(0, Math.min(nb - 1, b))]++; }); return c.map(x => x / Math.max(1, ks.length)); };
+    const hP = h(P), hB = h(B), top = Math.max(...hP, ...hB) * 1.1, X = v => 44 + (v - lo) / (st * nb) * 344, Y = v => 262 - v / top * 230, bw = 344 / nb;
+    let s = `<line x1="44" x2="388" y1="262" y2="262" stroke="var(--rule)"/>`;
+    hB.forEach((v, k) => { s += `<rect x="${X(lo + k * st) + 1}" y="${Y(v)}" width="${bw - 2}" height="${262 - Y(v)}" fill="var(--muted)" opacity=".45"/>`; });
+    const [col, nm] = whose(it, m);
+    hP.forEach((v, k) => { s += `<rect x="${X(lo + k * st) + 3}" y="${Y(v)}" width="${bw - 6}" height="${262 - Y(v)}" fill="${col}" opacity=".8"/>`; });
+    const tx = X(it.th * PPM); s += `<line x1="${tx}" x2="${tx}" y1="26" y2="262" stroke="var(--ink)" stroke-dasharray="4 3"/>` + lbl(tx + 4, 34, `the model's threshold, ${Math.round(it.th * PPM)} ppm·m`, { size: 9 });
+    [-600, 0, 600, 1200, 1800, 2400].forEach(v => { s += ax(v, X(v), 276); });
+    s += ax("enhancement (ppm·m)", 216, 292) + ax("share of pixels", 44, 16, { anchor: "start" });
+    return svgWrap(s, "Histogram of the enhancement in the plume's pixels and in the background") + key([[col, `inside ${nm} (${P.length} px), mean ${Math.round(mean(P.map(k => it.F[k])) * PPM)} ppm·m`, "bar"], [C.bg, `background (${B.length} px), σ ${Math.round(sd(B.map(k => it.F[k])) * PPM)} ppm·m`, "bar"], ["var(--ink)", "the model's threshold", "dash"]]);
+  }
+  function scatView(it, m) {
+    const [P, B] = split(m), A = albedo(it), X = a => 44 + (a - 0.15) / 0.6 * 344, Y = v => 262 - (v * PPM + 600) / 3000 * 236, rr = corr(P.map(k => A[k]), P.map(k => it.F[k]));
+    let s = `<line x1="44" x2="388" y1="262" y2="262" stroke="var(--rule)"/><line x1="44" x2="44" y1="26" y2="262" stroke="var(--rule)"/>`;
+    B.forEach((k, n) => { if (n % 3 === 0) s += `<circle cx="${X(A[k]).toFixed(1)}" cy="${Y(Math.max(-0.37, Math.min(1.5, it.F[k]))).toFixed(1)}" r="1.4" fill="var(--muted)" opacity=".5"/>`; });
+    const [col, nm] = whose(it, m);
+    P.forEach(k => { s += `<circle cx="${X(A[k]).toFixed(1)}" cy="${Y(Math.min(1.5, it.F[k])).toFixed(1)}" r="2.4" fill="${col}" opacity=".85"/>`; });
+    [0.2, 0.4, 0.6].forEach(a => { s += ax(a.toFixed(1), X(a), 276); }); [0, 1000, 2000].forEach(v => { s += ax(v, 38, Y(v / PPM) + 3, { anchor: "end" }); });
+    s += ax("surface brightness at 2.2 µm (albedo)", 216, 292) + ax("enhancement (ppm·m)", 48, 18, { anchor: "start" });
+    s += lbl(388, 34, `r = ${rr.toFixed(2)} in the plume: ${Math.abs(rr) < 0.5 ? "the enhancement does not follow the surface" : "the enhancement follows the surface: an artefact?"}`, { anchor: "end", size: 9, fill: Math.abs(rr) < 0.5 ? "var(--sea)" : "var(--oracle)" });
+    return svgWrap(s, "Enhancement against surface brightness for plume and background pixels") + key([[col, `pixels inside ${nm}`, "pt"], [C.bg, "background pixels (one in three)", "pt"]]);
+  }
+  function vetView(it, m) {
+    const [P, B] = split(m), A = albedo(it), size = P.length, peak = Math.round(Math.max(...P.map(k => it.F[k])) * PPM), snr = mean(P.map(k => it.F[k])) / sd(B.map(k => it.F[k])), rr = corr(P.map(k => A[k]), P.map(k => it.F[k]));
+    const row = (n, v, test, ok, pv) => `<tr><td>${n}</td><td class="n">${v}</td><td class="small">${test}</td><td><span class="ic ${ok ? "ok" : "warn"}">${ok ? "✓" : "!"}</span></td><td>${badge(pv)}</td></tr>`;
+    const grp = t => `<tr><th colspan="5">${t}</th></tr>`;
+    return `<table class="vet"><tbody>${grp("From the image, on this outline")}${row("Absorption shape d", dOf(it, m).toFixed(2), "under 0.3 (radtrax d_norm)", dOf(it, m) < 0.3, "est")}${row("Size", `${size} px`, "at least 10", size >= 10, "est")}${row("Peak enhancement", `${peak} ppm·m`, "", true, "est")}${row("Signal to noise", snr.toFixed(1), "mean plume over background σ, at least 3", snr >= 3, "est")}${row("Brightness correlation r", rr.toFixed(2), "under 0.5 in the plume", Math.abs(rr) < 0.5, "est")}
+      ${grp("From the model")}${row("Probability p", it.p.toFixed(2), "calibrated, at least 0.5", it.p >= 0.5, "est")}${row("Ensemble agreement", `${it.ens} of 5`, "at least 4 members", it.ens >= 4, "est")}
+      ${grp("From context")}${row("Wind alignment", it.wa === null ? "no axis" : `${it.wa}°`, "under 20° from ERA5", it.wa !== null && it.wa < 20, "est")}${row("Origin to facility", it.om >= 1000 ? `${(it.om / 1000).toFixed(1)} km` : `${it.om} m`, "under 500 m", it.om < 500, "held")}</tbody></table><span class="small">plumax's vetting computes these when the plume is recorded; the image rows recompute on your outline while you redraw.</span>`;
+  }
+  const altView = (it, m) => VIEW === "spec" ? specView(it, m) : VIEW === "hist" ? histView(it, m) : VIEW === "scat" ? scatView(it, m) : vetView(it, m);
+  const whose = (it, m) => !it.M0 || m !== it.M0 ? [C.yours, "your outline"] : [C.cand, "the candidate"];
+
+  function qmap() { const it = cur(), w = document.getElementById("q-mapwrap"), m = mode === "redraw" && DR ? DR.m : it.M; const seg = `<div class="vseg">${Object.entries(VIEWS).map(([k, t]) => `<button type="button" data-view="${k}" class="${VIEW === k ? "on" : ""}" aria-pressed="${VIEW === k}">${t}</button>`).join("")}</div>`; w.innerHTML = seg + (VIEW === "map" ? `<div class="mapbox">${mapBlock("q", it, mode === "redraw" ? dOpts() : {})}</div>` : `<div class="vbox">${altView(it, m)}</div>`); w.classList.toggle("drawing", VIEW === "map" && mode === "redraw" && !!DR && DR.tool !== "thr"); const red = mode === "redraw" && !!DR; document.getElementById("lz-queue").classList.toggle("redrawing", red); const lv = document.getElementById("q-live"); lv.hidden = !red; if (red) lv.innerHTML = liveStats(it, DR.m); }
+  function qside() {
+    const o = open();
+    document.getElementById("q-count").textContent = `${o.length} to review`;
+    const hi = o.filter(x => x.pi >= 2).map(x => [x.id, "!", `High priority · plume ${x.id} at ${x.src || "a new place"}`]);
+    const cl = o.filter(x => x.n && TAU - x.age > 0 && TAU - x.age <= 24).map(x => [x.id, "⏱", `${TAU - x.age} h left to notify · plume ${x.id} at ${x.src}`]);
+    const items = [...hi, ...cl];
+    document.getElementById("q-inbox").innerHTML = items.length ? `<span class="grp">Inbox</span>${items.map(([id, ic, t]) => `<button type="button" class="inb" data-q="${id}"><span class="ic">${ic}</span>${esc(t)}</button>`).join("")}` : `<span class="grp">Inbox</span><span class="small">Nothing urgent.</span>`;
+    document.getElementById("q-list").innerHTML = Q.map(x => `<button type="button" class="qi${x.id === sel ? " sel" : ""}${isOpen(x) ? "" : " done"}" data-q="${x.id}"><span class="t">${x.id} · ${esc(x.src || "no source")}</span><span class="pi">π ${x.pi.toFixed(2)}</span><span class="m">${esc(x.sensor)} · ${x.age} h ago${x.state === "predicted" && x.age > TAU ? " · past its window" : ""}</span>${x.state === "predicted" ? "" : pill(x.state)}</button>`).join("");
+  }
+  function qdetail() {
+    const it = cur(), t = terms(it), okn = it.ck.filter(c => c[0] === "ok").length;
+    const bar = (lab, val, w) => `<span>${lab}</span><span class="bar"><span style="width:${Math.min(100, w * 100).toFixed(0)}%"></span></span><span>${val}</span>`;
+    let h = `<div class="row2"><b>Plume ${it.id} · ${esc(it.src || "no source within 1 km")}</b>${pill(it.state)}<span class="small">${esc(it.sensor)} · ${esc(it.when)} UTC${sceneOf(it.id) ? ` · <button type="button" class="crumb" data-scene="${SCENES.indexOf(sceneOf(it.id))}">open its scene</button>` : ""}</span></div>`;
+    h += ladder(it.state);
+    h += `<div class="facts">${it.q} ± ${it.sig} kg/h ${badge("est", "Estimate: the IME flux from the mask, the enhancement and the wind")}<span class="sep">·</span>p ${it.p.toFixed(2)} ${badge("est", "Estimate: the segmenter's calibrated probability")}<span class="sep">·</span>${it.n ? "would notify a watch" : "no watch would fire"} ${badge("held")}</div>`;
+    if (isOpen(it)) {
+      if (it.state === "draft") h += `<div class="row2 kept"><span class="small">Your draft v${it.drafts.length} is saved (IoU ${iou(it.M0, it.drafts[it.drafts.length - 1].m).toFixed(2)} with the candidate). A draft is yours alone and goes nowhere downstream until you submit it.</span><button type="button" class="bt sm ok" data-v="edit">Continue in candidate mode</button></div>`;
+      if (mode === "reject") h += `<div class="row2"><span class="small">Why?</span>${["bright surface", "cloud or cloud edge", "water", "sensor artefact", "not methane by its absorption", "other"].map(r => `<button type="button" class="chip-t${reason === r ? " on" : ""}" data-reason="${r}">${r}</button>`).join("")}</div><div class="row2"><button type="button" class="bt no" data-v="save-reject" ${reason ? "" : "disabled"}>Reject</button><button type="button" class="bt" data-v="cancel">Cancel</button></div>`;
+      else h += `<div class="row2 verdicts"><button type="button" class="bt ok" data-v="confirm">Confirm<span class="kbd">c</span></button><button type="button" class="bt" data-v="edit">Edit outline<span class="kbd">d</span></button><button type="button" class="bt no" data-v="reject">Reject<span class="kbd">r</span></button><button type="button" class="bt" data-v="unsure">Unsure<span class="kbd">u</span></button></div>`;
+    }
+    if (["validated", "validated (redrawn)"].includes(it.state)) h += `<div class="row2"><span class="small">Waiting for a second analyst. <i>As a second analyst (not you):</i></span><button type="button" class="bt sm ok" data-v="agree">Agree</button><button type="button" class="bt sm" data-v="unsure">Disagree</button></div>`;
+    if (it.state === "confirmed") h += `<div class="row2"><span class="small">Two analysts agree, so it is ready to publish under the kind's publish policy.</span><button type="button" class="bt sm ok" data-v="publish">Publish</button></div>`;
+    if (!isOpen(it)) h += `<div class="row2 kept"><span class="small">${it.state === "rejected" ? "The model's prediction stays, labelled a false positive with your reason, for retraining." : "The model's prediction stays, locked: it led to a validated plume, so it is kept with your verdict" + (it.Mmodel ? " and your outline beside it" : "") + ", for retraining."} Your verdict can be retracted; that closes it and keeps it in the history.</span><button type="button" class="bt sm" data-v="retract">Retract my verdict</button></div>`;
+    h += `<details class="fold"${okn < it.ck.length ? " open" : ""}><summary>Checks · ${okn} of ${it.ck.length} pass</summary><div class="checks">${it.ck.map(([k, txt, pv]) => `<div class="ck"><span class="ic ${k}">${k === "ok" ? "✓" : "!"}</span><span>${esc(txt)} ${badge(pv)}</span></div>`).join("")}</div></details>`;
+    h += `<details class="fold"><summary>Why it is here · π ${it.pi.toFixed(2)}</summary><div class="bars">${bar("probability p", t.p.toFixed(2), t.p)}${bar("viability v", t.v.toFixed(2), t.v)}${bar("flux g(Q̂)", t.g.toFixed(2), t.g / 3.5)}${bar("notify 1 + βn", t.n.toFixed(0), t.n / 2)}${bar("urgency u(a)", t.u.toFixed(2), t.u)}</div></details>`;
+    if (log.length) h += `<div class="joblog">${esc(log[log.length - 1])}</div>`;
+    document.getElementById("q-detail").innerHTML = h;
+  }
+  function qdraw() { qmap(); qside(); qdetail(); }
+  function nextOpen() { const o = open(); if (o.length) sel = o[0].id; }
+  const seen = () => `${BASE[V.base][0].toLowerCase()} basemap, ${[...V.lay].map(k => OVER[k].toLowerCase()).join(", ")}`;
+  function act(v) {
+    const it = cur(); if (!["retract", "agree", "publish"].includes(v) && !isOpen(it)) return;
+    if (v === "confirm") { it.state = "validated"; log.push(`plume ${it.id} labelled by you as the candidate drew it; saw: ${seen()}${it.n ? "; 1 watch alert raised" : ""}`); mode = null; nextOpen(); }
+    else if (v === "edit") { openCand(it, "queue"); return; }
+    else if (v === "agree") { it.state = "confirmed"; log.push(`a second analyst agreed with your label on plume ${it.id} (IoU 0.94 between your outlines): confirmed`); }
+    else if (v === "publish") { it.state = "public"; log.push(`plume ${it.id} published: on the public map and in exports`); }
+    else if (v === "retract") { it.state = it.drafts && it.drafts.length ? "draft" : "predicted"; if (it.Mmodel) { it.M = it.Mmodel; it.Mmodel = null; } log.push(`your verdict on plume ${it.id} was retracted: closed and kept in the history; the detection is predicted again, with the model's mask`); }
+    else if (v === "reject") { mode = "reject"; reason = null; }
+    else if (v === "save-reject") { it.state = "rejected"; log.push(`plume ${it.id} rejected: ${reason}; kept as a labelled false positive`); mode = null; nextOpen(); }
+    else if (v === "unsure") { it.state = "second opinion"; log.push(`plume ${it.id} sent to a second analyst with your note; it stays predicted`); mode = null; nextOpen(); }
+    else if (v === "cancel") { mode = null; DR = null; }
+    qdraw();
+  }
+
+  // the layers panel is shared by every map: one analyst, one set of layers
+  function onMapControls(e, redraw) {
+    const p = e.target.closest("[data-pop]"); if (p) { V.pop = V.pop === p.dataset.pop ? null : p.dataset.pop; redraw(); return true; }
+    const b = e.target.closest("[data-base]"); if (b) { V.base = b.dataset.base; redraw(); return true; }
+    const l = e.target.closest("[data-layer]"); if (l) { const k = l.dataset.layer; V.lay.has(k) ? V.lay.delete(k) : V.lay.add(k); redraw(); return true; }
+    return !!e.target.closest(".lpop");
+  }
+  document.addEventListener("input", e => { if (e.target.matches("[data-op]")) { V.op = +e.target.value; const svg = e.target.closest(".ex-map").querySelector("svg"); const tab = e.target.closest(".ex-mock").id; if (tab === "lz-cand") svg.outerHTML = mapSVG(CAND.it, dOpts()); else if (tab === "lz-queue") svg.outerHTML = mapSVG(cur(), mode === "redraw" ? dOpts() : {}); else { const pt = SC.patches.find(x => x.id === sView); svg.outerHTML = mapSVG(pt, pDraw ? dOpts() : {}); } } });
+  document.getElementById("lz-queue").addEventListener("click", e => {
+    if (onMapControls(e, qmap)) return;
+    const so = e.target.closest("[data-scene]"); if (so) { showTab("scene"); openScene(+so.dataset.scene); return; }
+    const q = e.target.closest("[data-q]"); if (q) { sel = +q.dataset.q; mode = null; qdraw(); return; }
+    const rs = e.target.closest("[data-reason]"); if (rs) { reason = rs.dataset.reason; qdetail(); return; }
+    const wy = e.target.closest("[data-why]"); if (wy) { DR.why = wy.dataset.why; qdetail(); return; }
+    const tl = e.target.closest("[data-tool]"); if (tl && DR) { DR.tool = tl.dataset.tool; if (DR.tool !== "thr") VIEW = "map"; qmap(); qdetail(); return; }
+    const vw = e.target.closest("[data-view]"); if (vw) { VIEW = vw.dataset.view; V.pop = null; qmap(); return; }
+    const b = e.target.closest("[data-v]"); if (b && !b.disabled) act(b.dataset.v);
+  });
+  document.addEventListener("keydown", e => {
+    if (document.getElementById("lz-queue").hidden || ["INPUT", "TEXTAREA"].includes(e.target.tagName) || mode) return;
+    const k = Q.findIndex(x => x.id === sel);
+    if (e.key === "j" && Q[k + 1]) { sel = Q[k + 1].id; qdraw(); } else if (e.key === "k" && Q[k - 1]) { sel = Q[k - 1].id; qdraw(); }
+    else if (e.key === "c") act("confirm"); else if (e.key === "d") act("edit"); else if (e.key === "r") act("reject"); else if (e.key === "u") act("unsure");
+  });
+
+  // ---- the scene: look at it whole, then go down to a detection or a patch ----
+  function sceneField(seed, pl, bl) { const r = rng(seed), W = 80, H = 60, out = new Float64Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let v = (r() + r() + r() - 1.5) * 0.08;
+      pl.forEach(([ox, oy, ang, amp, len]) => { const a = ang * Math.PI / 180, dx = i - ox, dy = j - oy, s = dx * Math.cos(a) + dy * Math.sin(a), c = -dx * Math.sin(a) + dy * Math.cos(a); if (s > -1.5) { const w = 0.9 + 0.2 * Math.max(s, 0); v += amp * Math.exp(-Math.max(s, 0) / len) * Math.exp(-c * c / (2 * w * w)); } });
+      bl.forEach(([bx, by, br, ba]) => { v += ba * Math.exp(-((i - bx) ** 2 + (j - by) ** 2) / (2 * br * br)); }); out[j * W + i] = v; }
+    return out; }
+  const SCENES = [
+    { name: "EMIT_L1B_RAD_001_20261128T182012_2633212_004", sensor: "EMIT", when: "28 Nov 2026 18:20 UTC", seed: 21, pl: [[22, 34, -14, 0.9, 12], [50, 22, -40, 0.7, 9], [14, 48, -14, 0.4, 8]], bl: [[66, 46, 2, 0.5]],
+      dets: [{ id: 4102, n: "plume 4102 at pad 7", box: [18, 26, 22, 14] }, { id: 4103, n: "plume 4103, no source", box: [46, 12, 16, 14] }],
+      patches: [
+        { id: "A", why: "at a known source with no detection (tank battery 9)", box: [8, 40, 18, 14], f: { seed: 13, ox: 14, oy: 15, ang: -14, amp: 0.42, len: 9 }, fac: [[14, 15, "tank battery 9"]], wind: [-14, 7.2] },
+        { id: "B", why: "at random", box: [30, 46, 16, 12], f: { seed: 15 }, fac: [], wind: [-14, 7.2] },
+        { id: "C", why: "where the model was nearly sure there was nothing", box: [58, 38, 16, 14], f: { seed: 17, blobs: [[22, 14, 3, 0.5]] }, roof: [19, 11, 7, 6], fac: [[8, 24, "gas plant 6"]], wind: [-14, 7.2] }] },
+    { name: "S2B_MSIL1C_20261125T173659_N0511_R012_T13SGR_20261125T205213", sensor: "Sentinel-2", when: "25 Nov 2026 17:36 UTC", seed: 31, pl: [], bl: [[40, 26, 3.2, 0.9], [43, 24, 2, 0.4]],
+      dets: [{ id: 4061, n: "plume 4061, no source", box: [32, 17, 18, 16] }],
+      patches: [
+        { id: "A", why: "at a known source with no detection (pad 7)", box: [10, 36, 18, 14], f: { seed: 41 }, fac: [[12, 17, "pad 7"]], wind: [75, 5.5] },
+        { id: "B", why: "at random", box: [56, 8, 16, 12], f: { seed: 43 }, fac: [], wind: [75, 5.5] }] },
+    { name: "EMIT_L1B_RAD_001_20261124T202044_2632813_011", sensor: "EMIT", when: "24 Nov 2026 20:20 UTC", seed: 51, pl: [[30, 30, 10, 0.5, 7]], bl: [],
+      dets: [{ id: 4040, n: "plume 4040 at gas plant 2", box: [25, 23, 18, 14] }],
+      patches: [{ id: "A", why: "at random", box: [52, 36, 16, 12], f: { seed: 53 }, fac: [], wind: [45, 6.0] }] },
+    { name: "LC09_L1TP_031037_20261120_20261121_02_T1", sensor: "Landsat 9", when: "20 Nov 2026 17:38 UTC", seed: 61, pl: [], bl: [], dets: [],
+      patches: [
+        { id: "A", why: "at a known source with no detection (pad 7)", box: [18, 26, 18, 14], f: { seed: 63 }, fac: [[12, 17, "pad 7"]], wind: [-30, 4.0] },
+        { id: "B", why: "at random", box: [48, 12, 16, 12], f: { seed: 65 }, fac: [], wind: [-30, 4.0] }] },
+  ];
+  SCENES.forEach(sc => { sc.F = sceneField(sc.seed, sc.pl, sc.bl); sc.patches.forEach(p => { p.F = field(p.f); p.o = argmax(p.F); p.M = null; p.ans = null; }); });
+  let SC = SCENES[0];
+  const sceneOf = id => SCENES.find(sc => sc.dets.some(d => d.id === id));
+  const short = n => n.length > 30 ? n.slice(0, 26) + "…" : n;
+  function sfind(q) {
+    const t = q.trim().toLowerCase(), hits = SCENES.filter(sc => `${sc.name} ${sc.sensor} ${sc.when}`.toLowerCase().includes(t));
+    document.getElementById("s-drop").innerHTML = `<div class="grp">${t ? `${hits.length} matching` : "Recent scenes"}</div>${hits.map(sc => `<button type="button" class="sopt" data-scene="${SCENES.indexOf(sc)}"><span class="nm">${esc(sc.name)}</span><span class="m">${esc(sc.sensor)} · ${esc(sc.when)} · ${sc.dets.length} detection${sc.dets.length === 1 ? "" : "s"} · ${sc.patches.length} patches</span></button>`).join("") || `<span class="small">No scene we hold matches.</span>`}`;
+    document.getElementById("s-drop").hidden = false;
+  }
+  function openScene(k) { SC = SCENES[k]; sView = null; pDraw = false; DR = null; document.getElementById("s-q").value = SC.name; document.getElementById("s-drop").hidden = true; sdraw(); }
+  let sView = null, pDraw = false;
+  function sdraw() {
+    document.getElementById("s-crumbs").innerHTML = sView ? `<button type="button" class="crumb" data-back>${esc(short(SC.name))}</button> › Patch ${sView}` : "";
+    document.getElementById("s-pill").textContent = `${SC.sensor} · ${SC.when}`;
+    if (!sView) {
+      const cw = 5, ch = 5; let s = `<rect width="400" height="300" fill="var(--panel)"/>`;
+      for (let j = 0; j < 60; j++) for (let i = 0; i < 80; i++) { const c = ramp(SC.F[j * 80 + i]); if (c) s += `<rect x="${i * cw}" y="${j * ch}" width="${cw}" height="${ch}" fill="${c}"/>`; }
+      SC.dets.forEach(d => { const [x, y, w, h] = d.box; s += `<rect x="${x * cw}" y="${y * ch}" width="${w * cw}" height="${h * ch}" fill="transparent" stroke="var(--ink)" stroke-width="1.8" data-det="${d.id}" class="hit"/>` + lbl(x * cw, y * ch - 4, `plume ${d.id}`); });
+      SC.patches.forEach(p => { const [x, y, w, h] = p.box; s += `<rect x="${x * cw}" y="${y * ch}" width="${w * cw}" height="${h * ch}" fill="transparent" stroke="var(--oracle)" stroke-width="1.8" stroke-dasharray="5 3" data-patch="${p.id}" class="hit"/>` + lbl(x * cw + 3, (y + h) * ch + 11, `patch ${p.id}${p.ans ? " ✓" : ""}`, { fill: "var(--oracle)" }); });
+      const side = `<div class="grp">Detections</div>${SC.dets.map(d => { const st = Q.find(q => q.id === d.id).state; return `<button type="button" class="qi" data-det="${d.id}"><span class="t">${esc(d.n)}</span><span class="m">${esc(st)} · open in the queue</span></button>`; }).join("") || `<span class="small">None: the model found nothing here.</span>`}<div class="grp">Patches where the model found nothing</div>${SC.patches.map(p => `<button type="button" class="qi" data-patch="${p.id}"><span class="t">Patch ${p.id}</span><span class="m">${p.ans ? esc(p.ans) : "to look at"}</span></button>`).join("")}`;
+      document.getElementById("s-body").innerHTML = `<div class="ex-body lz-body"><aside class="ex-side">${side}</aside><div class="ex-map"><svg viewBox="0 0 400 300" role="img" aria-label="The whole scene with its detections and sampled patches">${s}</svg></div></div><div class="detail"><span class="small">Solid boxes are detections and dashed boxes are patches sampled where the model found nothing. Nothing is decided here: click a detection to review it in the queue, or a patch to look at it on its own.</span></div>`;
+      return;
+    }
+    const p = SC.patches.find(x => x.id === sView), k = SC.patches.indexOf(p), nx = SC.patches[k + 1];
+    let d = `<div class="row2"><b>Patch ${p.id}</b><span class="small">sampled ${esc(p.why)}</span></div>`;
+    if (p.ans) d += `<div class="row2"><span class="lv good">${esc(p.ans)}</span>${nx ? `<button type="button" class="bt" data-patch="${nx.id}">Next patch</button>` : ""}</div>`;
+    else if (pDraw) d += drawPanel() + `<div class="row2"><button type="button" class="bt ok" data-pa="save">Save as a new plume</button><button type="button" class="bt" data-pa="cancel">Cancel</button></div>`;
+    else d += `<div class="row2"><span class="small">Did the model miss a plume here?</span></div><div class="row2 verdicts"><button type="button" class="bt" data-pa="nothing">Nothing here</button><button type="button" class="bt ok" data-pa="draw">There is a plume: outline it in candidate mode</button><button type="button" class="bt" data-pa="surface">A surface that looks like one</button></div>`;
+    const side = `<div class="grp">Patches</div>${SC.patches.map(x => `<button type="button" class="qi${x.id === sView ? " sel" : ""}" data-patch="${x.id}"><span class="t">Patch ${x.id}</span><span class="m">${x.ans ? esc(x.ans) : "to look at"}</span></button>`).join("")}<button type="button" class="bt" data-back>Back to the scene</button>`;
+    const mapHtml = `<div class="ex-map${pDraw && DR && DR.tool !== "thr" ? " drawing" : ""}">${mapBlock("p", p, pDraw ? { ...dOpts(), aria: "The patch on its basemap with its layers" } : { aria: "The patch on its basemap with its layers" })}</div>`;
+    document.getElementById("s-body").innerHTML = pDraw && DR ? `<div class="ex-body redraw-body">${mapHtml}<aside class="live">${liveStats(p, DR.m)}</aside></div><div class="detail">${d}</div>` : `<div class="ex-body lz-body"><aside class="ex-side">${side}</aside>${mapHtml}</div><div class="detail">${d}</div>`;
+  }
+  const sq = document.getElementById("s-q");
+  sq.addEventListener("focus", () => sfind(sq.value === SC.name ? "" : sq.value));
+  sq.addEventListener("input", () => sfind(sq.value));
+  sq.addEventListener("keydown", e => { if (e.key === "Enter") { const b = document.querySelector("#s-drop [data-scene]"); if (b) openScene(+b.dataset.scene); } if (e.key === "Escape") document.getElementById("s-drop").hidden = true; });
+  document.addEventListener("click", e => { if (!e.target.closest(".sfind")) document.getElementById("s-drop").hidden = true; });
+  document.getElementById("lz-scene").addEventListener("click", e => {
+    const so = e.target.closest("[data-scene]"); if (so) { openScene(+so.dataset.scene); return; }
+    if (sView && onMapControls(e, sdraw)) return;
+    if (e.target.closest("[data-back]")) { sView = null; pDraw = false; DR = null; sdraw(); return; }
+    const tl = e.target.closest("[data-tool]"); if (tl && DR) { DR.tool = tl.dataset.tool; sdraw(); return; }
+    const dt = e.target.closest("[data-det]"); if (dt) { sel = +dt.dataset.det; mode = null; showTab("queue"); return; }
+    const pt = e.target.closest("[data-patch]"); if (pt) { sView = pt.dataset.patch; pDraw = false; DR = null; sdraw(); return; }
+    const a = e.target.closest("[data-pa]"); if (!a) return; const p = SC.patches.find(x => x.id === sView);
+    if (a.dataset.pa === "nothing") p.ans = "nothing here";
+    else if (a.dataset.pa === "surface") p.ans = "a false-positive surface, noted for the model";
+    else if (a.dataset.pa === "draw") { openCand(p, "scene"); return; }
+    else if (a.dataset.pa === "cancel") { pDraw = false; DR = null; }
+    else if (a.dataset.pa === "save") { p.ans = `a plume the model missed: added (${cells(DR.m)} pixels), validated, origin you`; pDraw = false; DR = null; }
+    sdraw();
+  });
+
+  // ---- the source: its plumes with their labels, and its time series ----
+  // four outcomes of a look: a detection (above its limit), a detection below its limit, a non-detection (clear, nothing above the limit), no valid look (cloud)
+  const LOOKS = [
+    { d: 6, t: "21 Sep", k: "plume", q: 380, s: 140, dl: 150, st: "public", by: "JM, AR", da: 0 }, { d: 12, t: "27 Sep", k: "clear", dl: 140 }, { d: 15, t: "30 Sep", k: "cloudy" },
+    { d: 19, t: "4 Oct", k: "plume", q: 520, s: 180, dl: 160, st: "confirmed", redrawn: true, by: "AR, JM", da: 6 }, { d: 27, t: "12 Oct", k: "rejected", dl: 120, why: "bright surface", by: "AR", da: 10 }, { d: 31, t: "16 Oct", k: "cloudy" },
+    { d: 35, t: "20 Oct", k: "clear", dl: 180 }, { d: 41, t: "26 Oct", k: "cloudy" }, { d: 47, t: "1 Nov", k: "plume", q: 300, s: 120, dl: 140, st: "confirmed", by: "AR, MK", da: -4 },
+    { d: 52, t: "6 Nov", k: "cloudy" }, { d: 55, t: "9 Nov", k: "below", q: 90, s: 70, dl: 130, st: "labelled", by: "JM", da: -6 }, { d: 60, t: "14 Nov", k: "clear", dl: 160 },
+    { d: 65, t: "19 Nov", k: "plume", q: 450, s: 160, dl: 150, st: "labelled", by: "JM", da: 3 }, { d: 69, t: "23 Nov", k: "cloudy" }, { d: 74, t: "28 Nov", k: "plume", q: 410, s: 150, dl: 150, st: "candidate", by: null, da: -2, id: 4102 },
+  ];
+  const RANK = { candidate: 0, draft: 1, labelled: 2, confirmed: 3, public: 4 };
+  let countFrom = 2;
+  // the lifecycle as a marker: hollow violet candidate, dashed amber draft, filled teal labelled, a ring once confirmed, dark once public
+  function stMark(x, y, st, r = 5) {
+    const ring = `<circle cx="${x}" cy="${y}" r="${r + 3.5}" fill="none" stroke="${C.yours}" stroke-width="1.5"/>`;
+    return st === "candidate" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--paper)" stroke="${C.cand}" stroke-width="2"/>`
+      : st === "draft" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--paper)" stroke="${C.draft}" stroke-width="2" stroke-dasharray="2.5 2"/>`
+      : st === "labelled" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.yours}"/>`
+      : st === "confirmed" ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.yours}"/>${ring}`
+      : `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--ink)"/>${ring}`;
+  }
+  const stColor = st => st === "candidate" ? C.cand : st === "draft" ? C.draft : C.yours;
+  const stIcon = st => `<svg viewBox="0 0 20 20" width="15" height="15" class="sti" aria-hidden="true">${stMark(10, 10, st, 4)}</svg>`;
+  let srcView = "plumes", scope = "src";
+  const QUAL = {
+    src: { model: [4, 3, 1, 0.62, 2, 0], redraws: [["cut the tail short", 1]], name: "pad 7", verdicts: [["confirmed", 3], ["redrawn", 1], ["rejected", 2]], reasons: [["bright surface", 1], ["cloud or cloud edge", 1]], twice: [2, 2, null], cal: null },
+    loc: { model: [281, 220, 61, 0.64, 150, 23], redraws: [["cut the tail short", 27], ["too large: took in background", 18], ["two plumes merged", 7], ["missed part of the plume", 6], ["origin in the wrong place", 3]], name: "Permian Basin", verdicts: [["confirmed", 220], ["redrawn", 61], ["rejected", 150]], reasons: [["bright surface", 57], ["cloud or cloud edge", 36], ["sensor artefact", 21], ["not methane by its absorption", 16], ["water", 14], ["other", 6]], twice: [60, 52, 0.71], cal: [["0–0.2", 0.04, 52], ["0.2–0.4", 0.18, 66], ["0.4–0.6", 0.41, 79], ["0.6–0.8", 0.63, 94], ["0.8–1", 0.88, 140]] },
+    all: { model: [864, 640, 224, 0.61, 420, 71], redraws: [["cut the tail short", 92], ["too large: took in background", 70], ["two plumes merged", 28], ["missed part of the plume", 22], ["origin in the wrong place", 12]], name: "everywhere", verdicts: [["confirmed", 640], ["redrawn", 224], ["rejected", 420]], reasons: [["bright surface", 130], ["cloud or cloud edge", 122], ["sensor artefact", 71], ["not methane by its absorption", 50], ["water", 34], ["other", 13]], twice: [180, 151, 0.66], cal: [["0–0.2", 0.05, 140], ["0.2–0.4", 0.2, 181], ["0.4–0.6", 0.43, 230], ["0.6–0.8", 0.66, 281], ["0.8–1", 0.86, 452]] },
+  };
+  function quality() {
+    const Qs = QUAL[scope], n = Qs.verdicts.reduce((a, x) => a + x[1], 0), rj = Qs.reasons.reduce((a, x) => a + x[1], 0), mx = Math.max(...Qs.reasons.map(x => x[1]));
+    const bar = (lab, w, val) => `<span>${esc(lab)}</span><span class="bar"><span style="width:${(w * 100).toFixed(0)}%"></span></span><span>${val}</span>`;
+    let h = `<div class="row2"><span class="small">Scope</span><span class="seg seg-in">${[["src", "pad 7"], ["loc", "its location: Permian Basin"], ["all", "everywhere"]].map(([k, t]) => `<button type="button" data-scope="${k}" class="${scope === k ? "on" : ""}">${t}</button>`).join("")}</span></div>`;
+    h += `<div class="stats"><span><b>${n.toLocaleString()}</b> verdicts ${badge("held")}</span>${Qs.verdicts.map(([k, v]) => `<span>${k} <b>${v.toLocaleString()}</b></span>`).join("")}</div>`;
+    const [fd, asd, rd, mi, fp, ms] = Qs.model, rdn = Qs.redraws.reduce((a, x) => a + x[1], 0), rmx = Math.max(...Qs.redraws.map(x => x[1]));
+    h += `<div class="grp">How the model did</div><div class="stats"><span>found <b>${fd}</b>: ${asd} as drawn, ${rd} redrawn (mean IoU ${mi.toFixed(2)})</span><span>false positives <b>${fp}</b></span><span>missed <b>${ms}</b>, found in sampled patches</span><span>precision <b>${(fd / (fd + fp)).toFixed(2)}</b></span></div>`;
+    h += `<div class="cols2"><div><div class="grp">Reasons for redrawing (${rdn})</div><div class="bars">${Qs.redraws.map(([k, v]) => bar(k, v / rmx, v)).join("")}</div><div class="grp">Reasons for rejection (${rj})</div><div class="bars">${Qs.reasons.map(([k, v]) => bar(k, v / mx, v)).join("")}</div>`;
+    const [tw, same, kappa] = Qs.twice;
+    h += `<div class="grp">Agreement on the sample reviewed twice</div><span class="small">${tw} reviewed twice, ${same} with the same verdict (${Math.round(100 * same / tw)} %)${kappa === null ? "; too few for Cohen's κ" : `; Cohen's κ ${kappa.toFixed(2)}`}</span></div>`;
+    h += `<div><div class="grp">Calibration of the model's probability</div>${Qs.cal ? `<span class="small">Of the detections the model gave each probability, the share a person confirmed.</span><div class="bars">${Qs.cal.map(([b, f, m]) => bar(`p ${b} (${m})`, f, `${Math.round(f * 100)} %`)).join("")}</div>` : `<span class="small">${n} verdicts: too few to say (shown from 30).</span>`}</div></div>`;
+    h += `<span class="small">A redraw counts as found: the model is credited with the detection and scored on its outline by the IoU, because both shapes are kept. A bright-surface problem or a weak agreement is usually local, so these numbers sit with the source and its location. Freezing a set of these verdicts for training is done in the Lab.</span>`;
+    return h;
+  }
+  function looks() {
+    const it = Q.find(q => q.id === 4102), last = LOOKS[LOOKS.length - 1], st = it.state;
+    last.k = st === "rejected" ? "rejected" : "plume"; last.why = "your reason";
+    last.st = { draft: "draft", validated: "labelled", "validated (redrawn)": "labelled", confirmed: "confirmed", public: "public" }[st] || "candidate";
+    last.redrawn = st.includes("redrawn"); last.by = st === "predicted" || st === "second opinion" ? null : "you";
+    return LOOKS;
+  }
+  function thumb(da, sc, col) { const F = field({ seed: 3, ox: 12, oy: 17, ang: -14 + da, amp: sc, len: 13 }), m = mask(F, 12, 17, 0.42); let s = ""; for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const c = ramp(F[j * NC + i]); if (c) s += `<rect x="${i * 10}" y="${j * 10}" width="10" height="10" fill="${c}"/>`; } return `<svg viewBox="0 0 400 300" class="thumb">${s}${outline(m, col)}</svg>`; }
+  // persistence counts detections (above or below their limit) from a chosen state up; what is below that state waits, in neither the count nor the clear looks
+  const isDet = x => x.k === "plume" || x.k === "below";
+  function srcStats(L) {
+    const det = L.filter(isDet), counted = det.filter(x => RANK[x.st] >= countFrom), quant = counted.filter(x => x.k === "plume"), nondet = L.filter(x => x.k === "clear" || x.k === "rejected").length, clear = nondet + counted.length;
+    return { det: counted.length, quant: quant.length, below: counted.length - quant.length, nondet, clear, pers: counted.length / clear, mean: quant.reduce((a, x) => a + x.q, 0) / Math.max(1, quant.length), avg: counted.reduce((a, x) => a + x.q, 0) / clear, cloudy: L.filter(x => x.k === "cloudy").length, waiting: det.length - counted.length };
+  }
+  const stPill = x => `<span class="stp">${x.k === "rejected" ? `<b class="x">×</b>labelled: not a plume · ${esc(x.why)}` : `${stIcon(x.st)}${x.st}${x.k === "below" ? " · below its limit" : ""}${x.redrawn ? " · redrawn" : ""}`}${x.by ? ` · ${esc(x.by)}` : ""}</span>`;
+  function srcdraw() {
+    document.querySelectorAll("#src-seg button").forEach(b => b.classList.toggle("on", b.dataset.sv === srcView));
+    if (srcView === "quality") { document.getElementById("src-body").innerHTML = quality(); return; }
+    const L = looks(), S = srcStats(L), below = countFrom === 2 ? "labelled" : "confirmed";
+    let h = `<div class="row2"><span class="small">Count detections from</span><span class="seg seg-in">${[[2, "labelled"], [3, "confirmed"]].map(([k, t]) => `<button type="button" data-cnt="${k}" class="${countFrom === k ? "on" : ""}">${t}</button>`).join("")}</span><span class="small">${S.waiting} detection${S.waiting === 1 ? "" : "s"} below ${below}, not counted yet</span></div>`;
+    h += `<div class="stats"><span><b>${S.det}</b> detections (${S.quant} above their limit, ${S.below} below) and <b>${S.nondet}</b> non-detections in <b>${S.clear}</b> clear looks ${badge("held")}</span><span>persistence <b>${S.pers.toFixed(2)}</b></span><span>mean flux of the measurable <b>${Math.round(S.mean)}</b> kg/h ${badge("est")}</span><span>time-averaged ≈ <b>${Math.round(S.avg)}</b> kg/h ${badge("est", "Estimate: the mean over clear looks, with non-detections as zero and detections below their limit at their estimate")}</span><span>${S.cloudy} looks not valid (cloud)</span></div>`;
+    const key = `<div class="ladder st-key">${STEPS.map(s => `<span class="st">${stIcon(s)}${s}</span>`).join('<span class="ar">→</span>')}</div>`;
+    if (srcView === "plumes") {
+      h += `<div class="gallery">${L.filter(x => isDet(x) || x.k === "rejected").map(x => { const open = isDet(x) && RANK[x.st] < 2 && x.id, counted = isDet(x) && RANK[x.st] >= countFrom; return `<button type="button" class="pc${isDet(x) && !counted ? " nc" : ""}"${open ? ` data-goq="${x.id}"` : ""}>${thumb(x.da, x.k === "rejected" ? 0.45 : x.k === "below" ? 0.3 : x.q / 410, x.k === "rejected" ? "#8a8a8a" : stColor(x.st))}<span class="small"><b>${x.t}</b> · ${x.k === "rejected" ? `non-detection (limit ${x.dl} kg/h)` : x.k === "below" ? `${x.q} ± ${x.s} kg/h, under its limit of ${x.dl}` : `${x.q} ± ${x.s} kg/h`}</span>${stPill(x)}${open ? `<span class="small lnk">open in candidate mode</span>` : ""}</button>`; }).join("")}</div>${key}<span class="small">Every detection on the same scale and crop, with where it stands and who gave each verdict, and the candidates rejected as not a plume; faded ones are below ${below} and not counted yet. The 9 November plume was seen and labelled, but its flux is under that look's detection limit, so it counts for persistence and not for the mean flux. The 4 October plume was redrawn to keep its tail; the model cuts it again on 28 November.</span>`;
+    } else {
+      const W = 640, H = 230, l = 46, r = 14, t = 12, b = 34, x = d => l + d / 80 * (W - l - r), y = q => t + (1 - q / 800) * (H - t - b);
+      let s = "";
+      L.filter(k => k.k === "cloudy").forEach(k => { s += `<rect x="${x(k.d) - 3}" y="${t}" width="6" height="${H - t - b}" fill="var(--rule)" opacity=".7"><title>${k.t}: no valid look (cloud)</title></rect>`; });
+      [0, 200, 400, 600, 800].forEach(q => { s += `<line x1="${l}" x2="${W - r}" y1="${y(q)}" y2="${y(q)}" stroke="var(--rule)"/><text x="${l - 6}" y="${y(q) + 3}" font-size="10" text-anchor="end" fill="var(--muted)">${q}</text>`; });
+      // the detection limit of each valid look, joined into a band: below it a plume cannot be measured
+      const lim = L.filter(k => k.dl).map(k => [x(k.d), y(k.dl)]);
+      s += `<path d="M${lim[0][0]} ${y(0)}L${lim.map(([a, c]) => `${a.toFixed(1)} ${c.toFixed(1)}`).join("L")}L${lim[lim.length - 1][0]} ${y(0)}Z" fill="var(--unit)" opacity=".1"/><polyline points="${lim.map(([a, c]) => `${a.toFixed(1)},${c.toFixed(1)}`).join(" ")}" fill="none" stroke="var(--unit)" stroke-width="1" opacity=".6"/>`;
+      [[0, "15 Sep"], [16, "1 Oct"], [30, "15 Oct"], [47, "1 Nov"], [61, "15 Nov"], [77, "1 Dec"]].forEach(([d, tx]) => { s += `<text x="${x(d)}" y="${H - b + 15}" font-size="10" text-anchor="middle" fill="var(--muted)">${tx}</text>`; });
+      s += `<text x="12" y="${t + (H - t - b) / 2}" font-size="10" fill="var(--muted)" transform="rotate(-90 12 ${t + (H - t - b) / 2})" text-anchor="middle">flux (kg/h)</text>`;
+      s += `<line x1="${l}" x2="${W - r}" y1="${y(S.avg)}" y2="${y(S.avg)}" stroke="var(--unit)" stroke-dasharray="6 4"/>` + lbl(W - r - 2, y(S.avg) - 5, `time-averaged ≈ ${Math.round(S.avg)} kg/h`, { size: 10, anchor: "end", fill: "var(--unit)" });
+      L.filter(k => k.k === "clear" || k.k === "rejected").forEach(k => { s += `<path d="M${x(k.d) - 5} ${y(k.dl) - 4}h10l-5 8z" fill="var(--muted)"><title>${k.t}: non-detection${k.k === "rejected" ? `, a candidate labelled not a plume (${k.why}, ${k.by})` : ""}: no plume above ${k.dl} kg/h</title></path>${k.k === "rejected" ? `<text x="${x(k.d)}" y="${y(k.dl) - 8}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--oracle)">×</text>` : ""}`; });
+      L.filter(isDet).forEach(k => { const c = stColor(k.st), counted = RANK[k.st] >= countFrom, open = RANK[k.st] < 2 && k.id; s += `<g${counted ? "" : ' opacity=".45"'}><line x1="${x(k.d)}" x2="${x(k.d)}" y1="${y(Math.max(0, k.q - k.s))}" y2="${y(k.q + k.s)}" stroke="${c}" stroke-width="1.5"${k.k === "below" ? ' stroke-dasharray="3 2"' : ""}/>${stMark(x(k.d), y(k.q), k.st, k.k === "below" ? 4 : 5)}</g><circle cx="${x(k.d)}" cy="${y(k.q)}" r="10" fill="transparent"${open ? ` data-goq="${k.id}" class="hit"` : ""}><title>${k.t}: ${k.q} ± ${k.s} kg/h${k.k === "below" ? `, below its detection limit of ${k.dl} kg/h` : ""}, ${k.st}${k.redrawn ? ", redrawn" : ""}${k.by ? `, ${k.by}` : ""}${open ? " (click for candidate mode)" : ""}</title></circle>`; });
+      s += lbl(x(80) - 2, y(L[L.length - 1].dl || 150) + 14, "detection limit", { size: 9, anchor: "end", fill: "var(--unit)" });
+      h += `<svg viewBox="0 0 ${W} ${H}" class="ts" role="img" aria-label="Pad 7's looks over time: detections by their state, detections below the limit, non-detections and looks that were not valid">${s}</svg><div class="grp">Detections, by where they stand</div>${key}<div class="grp">Every look's outcome</div><div class="legend small"><span>${stIcon("labelled")}detection, above its limit, ± its uncertainty</span><span><i class="lim"></i>detection below its limit (inside the shaded band)</span><span><i class="tri"></i>non-detection: clear, no plume above its limit</span><span><b class="x">×</b> a candidate labelled not a plume (a non-detection)</span><span><i class="band"></i>no valid look (cloud)</span><span><i class="k-dash" style="--c:var(--unit)"></i>time-averaged flux of the counted looks</span><span>faded: below ${below}, not counted yet</span></div>`;
+    }
+    document.getElementById("src-body").innerHTML = h;
+  }
+  document.getElementById("lz-source").addEventListener("click", e => {
+    const sv = e.target.closest("[data-sv]"); if (sv) { srcView = sv.dataset.sv; srcdraw(); return; }
+    const sc = e.target.closest("[data-scope]"); if (sc) { scope = sc.dataset.scope; srcdraw(); return; }
+    const cn = e.target.closest("[data-cnt]"); if (cn) { countFrom = +cn.dataset.cnt; srcdraw(); return; }
+    const g = e.target.closest("[data-goq]"); if (g) { sel = +g.dataset.goq; mode = null; openCand(cur(), "source"); }
+  });
+
+
+  // ---- the plume catalogue: every detection, whatever its state, filtered by the analyst ----
+  const day = d => { const t = new Date(Date.UTC(2026, 8, 15 + d)); return `${t.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][t.getUTCMonth()]}`; };
+  const LOCS = { "Delaware Basin": [0.08, 0.12, 0.46, 0.8], "Midland Basin": [0.56, 0.16, 0.38, 0.72] };
+  const CSRC = { "pad 7": ["Delaware Basin", 0.32, 0.38], "pad 9": ["Delaware Basin", 0.43, 0.56], "pad 14": ["Delaware Basin", 0.16, 0.28], "tank battery 9": ["Delaware Basin", 0.27, 0.66], "gas plant 6": ["Delaware Basin", 0.13, 0.8], "pad 12": ["Midland Basin", 0.7, 0.3], "compressor station 4": ["Midland Basin", 0.66, 0.52], "gas plant 2": ["Midland Basin", 0.82, 0.62] };
+  const LIFE = { predicted: "candidate", "second opinion": "candidate", draft: "draft", validated: "labelled", "validated (redrawn)": "labelled", confirmed: "confirmed", public: "public", rejected: "rejected" };
+  const QDAY = { 4102: 74, 4103: 74, 4088: 72, 4061: 71, 4040: 70 };
+  const CAT = [];
+  // pad 7's history, as the source view shows it
+  LOOKS.filter(x => x.k === "plume" || x.k === "below" || x.k === "rejected").filter(x => !x.id).forEach((x, k) => CAT.push({ id: 3601 + k, src: "pad 7", sensor: "EMIT", d: x.d, q: x.q || 0, sig: x.s || 0, dl: x.dl, p: 0.6 + 0.05 * k, st: x.k === "rejected" ? "rejected" : x.st, by: x.by, redrawn: !!x.redrawn, why: x.why || null, seed: 3, da: x.da }));
+  // other sources over the same autumn, drawn from a seeded generator
+  (() => { const r = rng(77), names = Object.keys(CSRC), SENS = ["EMIT", "EMIT", "Tanager", "Sentinel-2", "EnMAP", "Landsat 9"], STS = ["confirmed", "confirmed", "public", "labelled", "labelled", "labelled", "rejected", "candidate", "candidate", "draft"], WHY = ["bright surface", "cloud or cloud edge", "sensor artefact", "not methane by its absorption", "water"], AN = ["JM", "AR", "MK"];
+    for (let k = 0; k < 36; k++) {
+      const src = r() < 0.15 ? null : names[Math.floor(r() * names.length)], st = STS[Math.floor(r() * STS.length)], q = Math.round(60 + Math.exp(4.2 + 1.4 * r())), dl = 110 + Math.round(90 * r()), a1 = AN[Math.floor(r() * 3)], a2 = AN[(AN.indexOf(a1) + 1) % 3];
+      CAT.push({ id: 3801 + 7 * k, src, loc: src ? null : r() < 0.6 ? "Delaware Basin" : "Midland Basin", sensor: SENS[Math.floor(r() * SENS.length)], d: Math.floor(r() * 74), q: st === "rejected" ? 0 : q, sig: Math.round(q * (0.3 + 0.2 * r())), dl, p: +(0.35 + 0.6 * r()).toFixed(2), st, by: st === "candidate" ? null : st === "draft" ? a1 : st === "confirmed" || st === "public" ? `${a1}, ${a2}` : a1, redrawn: (st === "labelled" || st === "confirmed" || st === "public") && r() < 0.25, why: st === "rejected" ? WHY[Math.floor(r() * WHY.length)] : null, seed: 100 + k, da: Math.round(40 * r() - 20), jx: r() - 0.5, jy: r() - 0.5 });
+    } })();
+  // the queue's detections, live
+  Q.forEach(it => CAT.push({ id: it.id, q0: it, src: it.src, loc: it.id === 4061 || it.id === 4040 ? "Midland Basin" : "Delaware Basin", sensor: it.sensor, d: QDAY[it.id], q: it.q, sig: it.sig, dl: 150, p: it.p, seed: it.f.seed, da: 0 }));
+  const live = c => { if (c.q0) { c.st = LIFE[c.q0.state] || "candidate"; c.by = c.st === "candidate" ? null : "you"; c.redrawn = c.q0.state.includes("redrawn"); c.why = c.q0.state === "rejected" ? "your reason" : null; } c.loc = c.loc || (c.src ? CSRC[c.src][0] : "Delaware Basin"); c.below = c.st !== "rejected" && c.q < c.dl; return c; };
+  const STALL = ["candidate", "draft", "labelled", "confirmed", "public", "rejected"], SENSALL = ["EMIT", "Tanager", "Sentinel-2", "EnMAP", "Landsat 9"], ANALL = ["JM", "AR", "MK", "you"];
+  const FDEF = () => ({ text: "", st: new Set(STALL), sensor: new Set(SENSALL), loc: new Set(Object.keys(LOCS)), src: "any", from: 0, to: 80, qmin: "", qmax: "", below: true, pmin: 0, anal: new Set(ANALL), redrawn: false, sort: "date" });
+  let F = FDEF(), catView = "table", catSel = null, catPage = 0;
+  const PER = { table: 10, grid: 6 };
+  function pager(n) {
+    const per = PER[catView], pages = Math.ceil(n / per); if (pages <= 1) return "";
+    const nums = [...Array(pages).keys()].filter(k => k === 0 || k === pages - 1 || Math.abs(k - catPage) <= 1);
+    let h = `<div class="pager"><button type="button" class="bt sm" data-pg="${catPage - 1}" ${catPage ? "" : "disabled"}>‹ Previous</button>`, last = -1;
+    nums.forEach(k => { if (k - last > 1) h += `<span class="small">…</span>`; h += `<button type="button" class="pg${k === catPage ? " on" : ""}" data-pg="${k}" aria-current="${k === catPage}">${k + 1}</button>`; last = k; });
+    return h + `<button type="button" class="bt sm" data-pg="${catPage + 1}" ${catPage < pages - 1 ? "" : "disabled"}>Next ›</button><span class="small">${catPage * per + 1}–${Math.min(n, (catPage + 1) * per)} of ${n}</span></div>`;
+  }
+  function catRows() {
+    const t = F.text.trim().toLowerCase();
+    let rows = CAT.map(live).filter(c => F.st.has(c.st) && F.sensor.has(c.sensor) && F.loc.has(c.loc) && c.d >= F.from && c.d <= F.to && c.p >= F.pmin
+      && (F.src === "any" || (F.src === "none" ? !c.src : F.src === "some" ? !!c.src : c.src === F.src))
+      && (F.qmin === "" || c.q >= +F.qmin) && (F.qmax === "" || c.q <= +F.qmax) && (F.below || !c.below)
+      && (!c.by || c.by.split(", ").some(a => F.anal.has(a))) && (!F.redrawn || c.redrawn)
+      && (!t || `${c.id} ${c.src || "no source"} ${c.sensor} ${c.loc} ${day(c.d)} ${c.why || ""}`.toLowerCase().includes(t)));
+    const key = { date: c => -c.d, flux: c => -c.q, prob: c => -c.p, state: c => STALL.indexOf(c.st) }[F.sort];
+    return rows.sort((a, b) => key(a) - key(b) || b.id - a.id);
+  }
+  const stCell = c => c.st === "rejected" ? `<span class="stp"><b class="x">×</b>rejected</span>` : `<span class="stp">${stIcon(c.st)}${c.st}</span>`;
+  const fluxTxt = c => c.st === "rejected" ? "not a plume" : c.below ? `${c.q} kg/h, below its limit` : `${c.q} ± ${c.sig} kg/h`;
+  function cthumb(c) {
+    const F2 = field({ seed: c.seed, ox: 12, oy: 15, ang: -14 + c.da, amp: c.st === "rejected" ? 0.3 : Math.min(1.2, 0.25 + c.q / 600), len: 11 }), m = mask(F2, 12, 15, 0.42); let s = "";
+    for (let j = 0; j < NR; j += 2) for (let i = 0; i < NC; i += 2) { const v = Math.max(F2[j * NC + i], F2[j * NC + i + 1], F2[(j + 1) * NC + i], F2[(j + 1) * NC + i + 1]), col = ramp(v); if (col) s += `<rect x="${i * 10}" y="${j * 10}" width="20" height="20" fill="${col}"/>`; }
+    return `<svg viewBox="0 0 400 300" class="thumb">${s}${c.st === "rejected" ? "" : outline(m, stColor(c.st))}</svg>`;
+  }
+  const chips = (key, all, label = x => x) => `<div class="chips">${all.map(v => `<button type="button" class="chip-t${F[key].has(v) ? " on" : ""}" data-fset="${key}" data-v="${esc(v)}" aria-pressed="${F[key].has(v)}">${key === "st" ? (v === "rejected" ? '<b class="x">×</b>' : stIcon(v)) : ""}${esc(label(v))}</button>`).join("")}</div>`;
+  function catFilters() {
+    return `<details class="cf" open><summary>Filters</summary>
+      <label class="cfl">Search<input type="search" class="inp" data-ftext placeholder="id, source, sensor, date, reason" value="${esc(F.text)}"></label>
+      <div class="grp">State</div>${chips("st", STALL)}
+      <div class="grp">Sensor</div>${chips("sensor", SENSALL)}
+      <div class="grp">Location</div>${chips("loc", Object.keys(LOCS))}
+      <div class="grp">Source</div><select class="inp" data-fsel="src"><option value="any"${F.src === "any" ? " selected" : ""}>any</option><option value="some"${F.src === "some" ? " selected" : ""}>attributed to a source</option><option value="none"${F.src === "none" ? " selected" : ""}>no source yet</option>${Object.keys(CSRC).map(s => `<option${F.src === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
+      <div class="grp">Dates</div><label class="cfl">from <b data-flab="from">${day(F.from)}</b><input type="range" min="0" max="80" value="${F.from}" data-frng="from"></label><label class="cfl">to <b data-flab="to">${day(F.to)}</b><input type="range" min="0" max="80" value="${F.to}" data-frng="to"></label>
+      <div class="grp">Flux (kg/h)</div><div class="row2"><input type="number" class="inp num" placeholder="min" value="${F.qmin}" data-fnum="qmin"><span>to</span><input type="number" class="inp num" placeholder="max" value="${F.qmax}" data-fnum="qmax"></div><label class="cfl ck2"><input type="checkbox" data-fchk="below"${F.below ? " checked" : ""}> include detections below their limit</label>
+      <div class="grp">Model probability</div><label class="cfl">at least <b data-flab="pmin">${F.pmin.toFixed(2)}</b><input type="range" min="0" max="1" step="0.05" value="${F.pmin}" data-frng="pmin"></label>
+      <div class="grp">Analyst</div>${chips("anal", ANALL)}
+      <label class="cfl ck2"><input type="checkbox" data-fchk="redrawn"${F.redrawn ? " checked" : ""}> redrawn only</label>
+    </details>`;
+  }
+  function activeChips() {
+    const a = [];
+    if (F.text) a.push(["text", `“${F.text}”`]);
+    [["st", STALL], ["sensor", SENSALL], ["loc", Object.keys(LOCS)], ["anal", ANALL]].forEach(([k, all]) => { if (F[k].size < all.length) a.push([k, `${{ st: "state", sensor: "sensor", loc: "location", anal: "analyst" }[k]}: ${F[k].size ? [...F[k]].join(", ") : "none"}`]); });
+    if (F.src !== "any") a.push(["src", `source: ${F.src === "some" ? "attributed" : F.src === "none" ? "none yet" : F.src}`]);
+    if (F.from > 0 || F.to < 80) a.push(["dates", `${day(F.from)} – ${day(F.to)}`]);
+    if (F.qmin !== "" || F.qmax !== "") a.push(["flux", `flux ${F.qmin || 0}–${F.qmax || "∞"} kg/h`]);
+    if (!F.below) a.push(["below", "no detections below their limit"]);
+    if (F.pmin > 0) a.push(["pmin", `p ≥ ${F.pmin.toFixed(2)}`]);
+    if (F.redrawn) a.push(["redrawn", "redrawn only"]);
+    return a;
+  }
+  function catResults() {
+    let rows = catRows(); const act = activeChips();
+    let h = `<div class="row2 cres-h"><span><b>${rows.length}</b> <span class="small">of ${CAT.length} detections</span></span><span class="seg seg-in">${[["table", "Table"], ["grid", "Grid"]].map(([k, t]) => `<button type="button" data-cv="${k}" class="${catView === k ? "on" : ""}">${t}</button>`).join("")}</span><label class="small">sort <select class="inp" data-fsel="sort">${[["date", "newest"], ["flux", "largest flux"], ["prob", "highest probability"], ["state", "state"]].map(([k, t]) => `<option value="${k}"${F.sort === k ? " selected" : ""}>${t}</option>`).join("")}</select></label><button type="button" class="bt sm" data-export>Export these</button></div>`;
+    if (act.length) h += `<div class="chips act">${act.map(([k, t]) => `<button type="button" class="chip-t on" data-fclear="${k}" title="Remove this filter">${esc(t)} ✕</button>`).join("")}<button type="button" class="crumb" data-fclear="all">clear all</button></div>`;
+    if (!rows.length) return h + `<p class="small">No detection matches these filters.</p>`;
+    const all = rows.length; if (PER[catView]) { catPage = Math.min(catPage, Math.ceil(all / PER[catView]) - 1); rows = rows.slice(catPage * PER[catView], (catPage + 1) * PER[catView]); }
+    if (catView === "table") h += `<div class="srank-wrap"><table class="ctab"><thead><tr><th>State</th><th>Id</th><th>Date</th><th>Sensor</th><th>Source</th><th class="n">Flux</th><th class="n">p</th><th>By</th></tr></thead><tbody>${rows.map(c => `<tr data-cat="${c.id}" class="${catSel === c.id ? "sel" : ""}${c.below ? " blw" : ""}"><td>${stCell(c)}</td><td>${c.id}</td><td>${day(c.d)}</td><td>${esc(c.sensor)}</td><td>${esc(c.src || "no source")}<span class="sub">${esc(c.loc)}</span></td><td class="n">${fluxTxt(c)}</td><td class="n">${c.p.toFixed(2)}</td><td>${esc(c.by || "")}${c.redrawn ? " · redrawn" : ""}${c.why ? ` · ${esc(c.why)}` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    else h += `<div class="gallery">${rows.map(c => `<button type="button" class="pc${catSel === c.id ? " psel" : ""}" data-cat="${c.id}">${cthumb(c)}<span class="small"><b>${c.id}</b> · ${day(c.d)} · ${esc(c.sensor)}</span><span class="small">${esc(c.src || "no source")} · ${fluxTxt(c)}</span>${stCell(c)}</button>`).join("")}</div>`;
+    return h + (PER[catView] ? pager(all) : "");
+  }
+  function catDetail() {
+    const c = CAT.map(live).find(x => x.id === catSel); if (!c) return "";
+    const inQ = c.q0, open = inQ && ["candidate", "draft"].includes(c.st), sc = inQ ? sceneOf(c.id) : null;
+    return `<div class="row2"><b>Plume ${c.id} · ${esc(c.src || "no source")}</b><span class="small">${esc(c.sensor)} · ${day(c.d)} · ${esc(c.loc)}</span><button type="button" class="crumb" data-catclose>close</button></div>${c.st === "rejected" ? ladder("rejected") : ladder(Object.keys(LIFE).find(k => LIFE[k] === c.st))}<div class="facts">${fluxTxt(c)}${c.st !== "rejected" ? ` (limit ${c.dl} kg/h)` : ""} ${badge("est")}<span class="sep">·</span>p ${c.p.toFixed(2)} ${badge("est")}${c.by ? `<span class="sep">·</span>${esc(c.by)}${c.redrawn ? ", redrawn" : ""}${c.why ? `, ${esc(c.why)}` : ""}` : ""}</div><div class="row2">${open ? `<button type="button" class="bt ok sm" data-catgo="cand">Open in candidate mode</button>` : ""}${inQ ? `<button type="button" class="bt sm" data-catgo="queue">Open in the queue</button>` : ""}${c.src === "pad 7" ? `<button type="button" class="bt sm" data-catgo="source">Open its source</button>` : ""}${sc ? `<button type="button" class="bt sm" data-catgo="scene">Open its scene</button>` : ""}</div>`;
+  }
+  function catdraw() {
+    catPage = 0;
+    document.getElementById("cat-side").innerHTML = catFilters();
+    catRes();
+  }
+  function catRes() { document.getElementById("cat-res").innerHTML = catResults(); const d = document.getElementById("cat-detail"); d.innerHTML = catDetail(); d.hidden = !catSel; }
+  const lzc = document.getElementById("lz-cat");
+  lzc.addEventListener("click", e => {
+    const fs = e.target.closest("[data-fset]"); if (fs) { const s = F[fs.dataset.fset], v = fs.dataset.v; s.has(v) ? s.delete(v) : s.add(v); catdraw(); return; }
+    const fc = e.target.closest("[data-fclear]"); if (fc) { const k = fc.dataset.fclear, D0 = FDEF(); if (k === "all") F = D0; else if (k === "dates") { F.from = 0; F.to = 80; } else if (k === "flux") { F.qmin = ""; F.qmax = ""; } else F[k] = D0[k]; catdraw(); return; }
+    const cv = e.target.closest("[data-cv]"); if (cv) { catView = cv.dataset.cv; catPage = 0; catRes(); return; }
+    const pg = e.target.closest("[data-pg]"); if (pg && !pg.disabled) { catPage = +pg.dataset.pg; catRes(); document.getElementById("cat-res").scrollIntoView({ block: "nearest" }); return; }
+    const ex = e.target.closest("[data-export]"); if (ex) { ex.textContent = `${catRows().length} rows as CSV or GeoJSON (in the app)`; return; }
+    if (e.target.closest("[data-catclose]")) { catSel = null; catRes(); return; }
+    const go = e.target.closest("[data-catgo]"); if (go) { const c = CAT.find(x => x.id === catSel), g = go.dataset.catgo; if (g === "cand") { sel = c.id; openCand(c.q0, "queue"); } else if (g === "queue") { sel = c.id; mode = null; showTab("queue"); } else if (g === "source") { srcView = "series"; showTab("source"); } else { showTab("scene"); openScene(SCENES.indexOf(sceneOf(c.id))); } return; }
+    const ct = e.target.closest("[data-cat]"); if (ct) { catSel = +ct.dataset.cat; catRes(); document.getElementById("cat-detail").scrollIntoView({ block: "nearest" }); }
+  });
+  lzc.addEventListener("input", e => {
+    const t = e.target;
+    if (t.matches("[data-ftext]")) F.text = t.value; else if (t.matches("[data-fnum]")) F[t.dataset.fnum] = t.value;
+    else if (t.matches("[data-frng]")) { const k = t.dataset.frng; F[k] = +t.value; if (k === "from" && F.from > F.to) F.to = F.from; if (k === "to" && F.to < F.from) F.from = F.to; lzc.querySelector(`[data-flab="${k}"]`).textContent = k === "pmin" ? F.pmin.toFixed(2) : day(F[k]); }
+    else if (t.matches("[data-fchk]")) F[t.dataset.fchk] = t.checked; else return;
+    catPage = 0; catRes();
+  });
+  lzc.addEventListener("change", e => { const t = e.target; if (t.matches("[data-fsel]")) { F[t.dataset.fsel] = t.value; catPage = 0; catRes(); } else if (t.matches("[data-fchk]")) { F[t.dataset.fchk] = t.checked; catPage = 0; catRes(); } });
+  function showTab(tb) {
+    document.querySelectorAll(".tab-x").forEach(b => { const on = b.dataset.tab === tb; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    ["queue", "cat", "scene", "source", "cand"].forEach(k => { document.getElementById("lz-" + k).hidden = tb !== k; });
+    V.pop = null;
+    if (tb === "queue") qdraw(); if (tb === "cat") catdraw(); if (tb === "scene") sdraw(); if (tb === "source") srcdraw(); if (tb === "cand") cdraw();
+  }
+
+  // ---- candidate mode: one candidate (or none, in a patch) and your drafts of its outline ----
+  let CAND = null;
+  function openCand(it, from) {
+    CAND = { it, from, cmp: "cand" }; it.drafts = it.drafts || [];
+    startDraw(it, it.M0 ? it.th : 0.18, "lz-cand");
+    if (it.drafts.length) DR.m = it.drafts[it.drafts.length - 1].m.slice();
+    VIEW = "map"; V.lay.add("mask"); V.lay.add("enh"); mode = null; showTab("cand");
+  }
+  function leaveCand() { const f = CAND.from; DR = null; CAND = null; showTab(f); }
+  const baseMask = () => CAND.cmp === "cand" ? CAND.it.M0 || null : CAND.it.drafts[CAND.cmp].m;
+  const baseName = () => CAND.cmp === "cand" ? (CAND.it.M0 ? "candidate" : "no candidate") : `draft v${CAND.cmp + 1}`;
+  function statsOf(it, m) { if (!m || !cells(m)) return null; const [P, B] = split(m), A = albedo(it), mE = mean(P.map(k => it.F[k])) * PPM, sB = sd(B.map(k => it.F[k])) * PPM; return { n: P.length, mE, snr: mE / sB, d: dOf(it, m), r: corr(P.map(k => A[k]), P.map(k => it.F[k])), q: fluxOf(it, m) }; }
+  function candPanel() {
+    const it = CAND.it, bm = baseMask(), a = statsOf(it, bm), b = statsOf(it, DR.m);
+    const rows = [["Pixels", "n", v => v, null], ["Mean enhancement", "mE", v => `${Math.round(v)}`, null], ["Signal to noise", "snr", v => v.toFixed(1), v => v >= 3], ["Absorption shape d", "d", v => v.toFixed(2), v => v < 0.3], ["Brightness r", "r", v => v.toFixed(2), v => Math.abs(v) < 0.5], ["Flux ≈ kg/h", "q", v => `${Math.round(v)}`, null]];
+    const bc = CAND.cmp === "cand" ? C.cand : C.draft;
+    const cell = (s, k, f, t) => s ? `<td class="n">${f(s[k])}${t ? (t(s[k]) ? '<span class="pf ok" title="passes its test">✓</span>' : '<span class="pf no" title="fails its test">!</span>') : '<span class="pf"></span>'}</td>` : `<td class="n">—<span class="pf"></span></td>`;
+    const delta = (k, f) => a && b ? (() => { const x = b[k] - a[k]; return `<td class="n dl">${x > 0 ? "+" : x < 0 ? "−" : ""}${f(Math.abs(x))}</td>`; })() : `<td class="n">—</td>`;
+    let h = `<div class="grp">Your outline against the ${esc(baseName())}</div><table class="cmptbl"><thead><tr><th></th><th><i class="k-line" style="--c:${bc}"></i>${esc(baseName())}</th><th><i class="k-dash" style="--c:${C.yours}"></i>yours</th><th>Δ</th></tr></thead><tbody>${bm ? `<tr><td>IoU</td><td></td><td class="n">${iou(bm, DR.m).toFixed(2)}</td><td></td></tr>` : ""}${rows.map(([lab, k, f, t]) => `<tr><td>${lab}</td>${cell(a, k, f, t)}${cell(b, k, f, t)}${delta(k, f)}</tr>`).join("")}</tbody></table>`;
+    if (!b) return h + `<span class="small">Close the polygon, or paint, to see your numbers.</span>`;
+    const lo = -600, st = 150, nb = 20, hist = ks => { const c = new Array(nb).fill(0); ks.forEach(k => { c[Math.max(0, Math.min(nb - 1, Math.floor((it.F[k] * PPM - lo) / st)))]++; }); return c.map(x => x / Math.max(1, ks.length)); };
+    const [P, B] = split(DR.m), hP = hist(P), hB = hist(B), hA = bm ? hist(split(bm)[0]) : null, top = Math.max(...hP, ...hB, ...(hA || [0])), bw = 230 / nb, Y = v => 70 - v / top * 62;
+    let s = ""; hB.forEach((v, k) => { s += `<rect x="${5 + k * bw}" y="${Y(v)}" width="${bw - 1}" height="${70 - Y(v)}" fill="${C.bg}" opacity=".4"/>`; }); hP.forEach((v, k) => { s += `<rect x="${6 + k * bw}" y="${Y(v)}" width="${bw - 3}" height="${70 - Y(v)}" fill="${C.yours}" opacity=".8"/>`; });
+    if (hA) s += `<polyline points="${hA.map((v, k) => `${5 + k * bw},${Y(v)} ${5 + (k + 1) * bw},${Y(v)}`).join(" ")}" fill="none" stroke="${bc}" stroke-width="1.6"/>`;
+    h += `<div class="grp">Enhancement in each outline</div><svg viewBox="0 0 240 76" class="mini">${s}<line x1="5" x2="235" y1="70.5" y2="70.5" stroke="var(--rule)"/></svg>` + key([[C.yours, "yours", "bar"], ...(hA ? [[bc, `the ${baseName()}`]] : []), [C.bg, "background", "bar"]]);
+    const sp = spectrum(it, DR.m), sa = bm ? spectrum(it, bm) : null, vals = [...sp.ratio, ...sp.fit, ...(sa ? sa.ratio : [])], l2 = Math.min(...vals) - 0.005, h2 = Math.max(...vals) + 0.005, X = k => 5 + k / (WL.length - 1) * 230, Y2 = v => 6 + (1 - (v - l2) / (h2 - l2)) * 62, pl = (ys, st2) => `<polyline points="${ys.map((v, k) => `${X(k).toFixed(1)},${Y2(v).toFixed(1)}`).join(" ")}" fill="none" ${st2}/>`;
+    h += `<div class="grp">Plume / background, 2100–2450 nm</div><svg viewBox="0 0 240 76" class="mini">${pl(sp.fit, `stroke="${C.meth}" stroke-width="1.5" stroke-dasharray="2 3"`)}${sa ? pl(sa.ratio, `stroke="${bc}" stroke-width="1.5"`) : ""}${pl(sp.ratio, `stroke="${C.yours}" stroke-width="1.8"`)}</svg>` + key([[C.yours, "yours"], ...(sa ? [[bc, `the ${baseName()}`]] : []), [C.meth, "methane's shape", "dot"]]);
+    return h;
+  }
+  function cmap() {
+    const it = CAND.it, w = document.getElementById("c-mapwrap");
+    w.innerHTML = `<div class="vseg">${Object.entries(VIEWS).map(([k, t]) => `<button type="button" data-view="${k}" class="${VIEW === k ? "on" : ""}" aria-pressed="${VIEW === k}">${t}</button>`).join("")}</div>` + (VIEW === "map" ? `<div class="mapbox">${mapBlock("c", it, dOpts())}</div>` : `<div class="vbox">${it.q || VIEW !== "vet" ? altView(it, DR.m) : `<span class="small">Vetting needs a candidate's model numbers; the image rows are in the panel beside.</span>`}</div>`);
+    w.classList.toggle("drawing", VIEW === "map" && DR.tool !== "thr");
+    document.getElementById("c-live").innerHTML = candPanel();
+  }
+  function cdraw() {
+    const it = CAND.it, patch = !!it.why, title = patch ? `Patch ${it.id} · ${SC.sensor} · ${SC.when}` : `Plume ${it.id} · ${it.src || "no source"} · ${it.sensor} ${it.when} UTC`;
+    document.getElementById("c-crumbs").innerHTML = `<button type="button" class="crumb" data-cback>${{ queue: "Queue", scene: "Scene", source: "Source" }[CAND.from]}</button> › ${esc(title)}`;
+    const bm = baseMask(), changed = !CAND.it.M0 || !bm || iou(CAND.it.M0, DR.m) < 0.999, cmpOpts = [["cand", it.M0 ? "the candidate" : "no candidate"], ...it.drafts.map((d, k) => [k, `draft v${k + 1}`])];
+    let d = drawPanel() + `<div class="row2"><span class="small">Compare with</span><span class="seg seg-in">${cmpOpts.map(([k, t]) => `<button type="button" data-cmp="${k}" class="${String(CAND.cmp) === String(k) ? "on" : ""}">${t}</button>`).join("")}</span></div>`;
+    if (!patch && changed) d += `<div class="row2"><span class="small">Why does your outline differ from the candidate?</span>${REDRAW_WHY.map(r => `<button type="button" class="chip-t${DR.why === r ? " on" : ""}" data-why="${r}">${r}</button>`).join("")}</div>`;
+    const sub = patch ? "Submit as a new plume (origin: you)" : changed ? "Submit as a label (redrawn)" : "Submit as a label (the candidate as drawn)";
+    d += `<div class="row2"><button type="button" class="bt ok" data-c="submit" ${!patch && changed && !DR.why ? "disabled" : ""}>${sub}</button><button type="button" class="bt" data-c="save">Save draft${it.drafts.length ? ` v${it.drafts.length + 1}` : ""}</button>${it.drafts.length ? `<button type="button" class="bt" data-c="discard">Discard my drafts</button>` : ""}<button type="button" class="bt" data-cback>Back</button></div>`;
+    d += `<span class="small">${patch ? "With no candidate, your outline is the first shape; a second analyst confirms it like any other label." : "The candidate stays as the model drew it, whatever you do here; drafts are yours alone, and only a submitted label goes downstream."}</span>`;
+    document.getElementById("c-body").innerHTML = ladder(patch ? (it.drafts.length ? "draft" : "predicted") : it.state, patch) + `<div class="ex-body redraw-body"><div class="ex-map" id="c-mapwrap"></div><aside class="live" id="c-live"></aside></div><div class="detail">${d}</div>`;
+    cmap();
+  }
+  document.getElementById("lz-cand").addEventListener("click", e => {
+    if (!CAND) return;
+    if (e.target.closest("[data-cback]")) { leaveCand(); return; }
+    if (onMapControls(e, cmap)) return;
+    const vw = e.target.closest("[data-view]"); if (vw) { VIEW = vw.dataset.view; V.pop = null; cmap(); return; }
+    const tl = e.target.closest("[data-tool]"); if (tl) { DR.tool = tl.dataset.tool; if (DR.tool !== "thr") VIEW = "map"; cdraw(); return; }
+    const wy = e.target.closest("[data-why]"); if (wy) { DR.why = wy.dataset.why; cdraw(); return; }
+    const cp = e.target.closest("[data-cmp]"); if (cp) { CAND.cmp = cp.dataset.cmp === "cand" ? "cand" : +cp.dataset.cmp; cdraw(); return; }
+    const c = e.target.closest("[data-c]"); if (!c || c.disabled) return; const it = CAND.it, patch = !!it.why;
+    if (c.dataset.c === "save") { it.drafts.push({ m: DR.m.slice(), why: DR.why }); if (!patch) it.state = "draft"; log.push(`draft v${it.drafts.length} of ${patch ? "patch " + it.id : "plume " + it.id} saved: yours alone, nothing downstream`); cdraw(); }
+    else if (c.dataset.c === "discard") { it.drafts = []; if (!patch) it.state = "predicted"; CAND.cmp = "cand"; log.push(`your drafts of ${patch ? "patch " + it.id : "plume " + it.id} were discarded; the candidate is untouched`); cdraw(); }
+    else if (c.dataset.c === "submit") {
+      if (patch) { it.ans = `a plume the model missed: labelled (${cells(DR.m)} pixels), origin you`; log.push(`patch ${it.id}: a new plume labelled from no candidate${it.drafts.length ? `, after ${it.drafts.length} draft${it.drafts.length > 1 ? "s" : ""}` : ""}`); }
+      else { const changed = iou(it.M0, DR.m) < 0.999; it.state = changed ? "validated (redrawn)" : "validated"; if (changed) { it.Mmodel = it.M0; it.M = DR.m.slice(); }
+        log.push(`plume ${it.id} labelled ${changed ? `with your outline (${DR.why}), IoU ${iou(it.M0, DR.m).toFixed(2)} with the candidate, which stays as its own row; the model is credited with finding it and scored on its outline` : "as the candidate drew it"}${it.drafts.length ? `; your ${it.drafts.length} draft${it.drafts.length > 1 ? "s stay" : " stays"} in the label's history` : ""}`); }
+      const from = CAND.from; DR = null; CAND = null; if (from === "queue") nextOpen(); showTab(from);
+    }
+  });
+  document.querySelector(".ex-tabs").addEventListener("click", e => { const b = e.target.closest(".tab-x"); if (b) showTab(b.dataset.tab); });
+  qdraw(); sdraw(); srcdraw();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+</body>
+</html>
