@@ -35,6 +35,9 @@ jobs:
           # the site is served from https://jejjohnson.github.io/geoapps/
           BASE_URL: /geoapps
         run: myst build --html --strict
+      - name: Add the design mockups
+        # each design's review page, served beside the docs and embedded by its design page
+        run: mkdir -p _build/html/mockups && cp docs/design/mockups/*.html _build/html/mockups/
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
