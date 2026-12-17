@@ -10,16 +10,16 @@ Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked 
 - **Every number says where it comes from.** *Held* is a fact from our database, *catalog* a fact about what exists, *estimate* a guess about what pixels show or what will happen, and an ingest replaces an estimate with the fact.
 - **Three zooms in one app, over one time window.** The globe (coverage per mission across the world), a region (a basin on fine cells, its monitoring, its sources and candidates, as statistics or as the scenes themselves) and a source (its scenes, ours and theirs, by contract). H3 cells at resolution 3 and 7 carry the statistics.
 
-**The mockup.** This document comes with two pages beside it. [The review page](https://jejjohnson.github.io/geoapps/mockups/08-explorer-review.html) is the interactive page these decisions were taken on, its reasoning and open questions as they stood around a working mockup of the three tabs; [the mockup](https://jejjohnson.github.io/geoapps/mockups/08-explorer.html) is that mockup alone, with a short note on how to use it, and is embedded under "The mockup" below. Both are kept in the repository (`docs/design/mockups/08-explorer-review.html` and `08-explorer.html`) and open in a browser with no build. Where either differs from this document, this document wins.
+**The mockup.** [The interactive review page](https://jejjohnson.github.io/geoapps/mockups/08-explorer-review.html) is the page these decisions were taken on, with its reasoning and open questions as they stood. [The mockup](https://jejjohnson.github.io/geoapps/mockups/08-explorer-app.html) is the app alone, and it is embedded under "The mockup" below. Both are kept in `docs/design/mockups/` (`08-explorer-review.html` and `08-explorer-app.html`) and open in a browser with no build. Where either differs from this document, this document wins.
 
 ## The mockup
 
-```{iframe} https://jejjohnson.github.io/geoapps/mockups/08-explorer.html
+```{iframe} https://jejjohnson.github.io/geoapps/mockups/08-explorer-app.html
 :width: 100%
 :title: The Explorer mockup
 ```
 
-[Open the mockup full screen](https://jejjohnson.github.io/geoapps/mockups/08-explorer.html).
+[Open the mockup full screen](https://jejjohnson.github.io/geoapps/mockups/08-explorer-app.html).
 
 - **The time window,** above every tab: a start and an end on sliders over a histogram of looks per week, with presets. Every number on every tab recomputes when it moves.
 - **Globe.** Statistic chips and mission chips (their valid looks pooled), the world on H3 resolution 3, and a cell's summary on click; the Permian cell opens its region.
