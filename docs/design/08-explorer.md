@@ -39,7 +39,7 @@ Locations and sources are different things, and we need both. An **area** locati
 
 Both are rows of `monitor.location`, whose geometry is already a polygon with an optional `source_id`. A point is a location linked to a source whose polygon is a buffer around it (5 km by default, which is also the crop for its scenes), recomputed when Attribution moves the source. A source sits inside any number of locations and takes the union of their sensors: pad 7 gets EMIT through the basin and Sentinel-2 through its own point. Ingest skips a scene it already holds, so overlapping locations never ingest twice.
 
-It needs one change to the looks: a look today belongs to a location (`monitor.observation.location_id`), which is enough for a point but not for an area holding several sources, so a look gains a `source_id`, so a scene over the basin records a look at each source under it, and `source_looks` reads both.
+It needs one change to the looks: a look today belongs to a location (`monitor.observation.location_id`), which is enough for a point but not for an area holding several sources, so a look gains a `source_id`; a scene over the basin then records a look at each source under it, and `source_looks` reads both.
 
 ## Where every number comes from
 
