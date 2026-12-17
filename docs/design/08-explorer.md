@@ -10,7 +10,30 @@ Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked 
 - **Every number says where it comes from.** *Held* is a fact from our database, *catalog* a fact about what exists, *estimate* a guess about what pixels show or what will happen, and an ingest replaces an estimate with the fact.
 - **Three zooms in one app, over one time window.** The globe (coverage per mission across the world), a region (a basin on fine cells, its monitoring, its sources and candidates, as statistics or as the scenes themselves) and a source (its scenes, ours and theirs, by contract). H3 cells at resolution 3 and 7 carry the statistics.
 
-An interactive mockup of the three tabs is on [the review page](https://claude.ai/artifact/6LK5eDD4YBrTFWu5xSDAQz); the decisions below were taken in that review.
+**The mockup.** The decisions below were taken on [an interactive review page](https://jejjohnson.github.io/geoapps/mockups/08-explorer.html) with a working mockup of the three tabs. It is kept in the repository as `docs/design/mockups/08-explorer.html` (open it in a browser; it needs no build), and its screens are described under "The mockup" below. Where the review page and this document differ, this document wins.
+
+## The mockup
+
+```{iframe} https://jejjohnson.github.io/geoapps/mockups/08-explorer.html#mockup
+:width: 100%
+:title: The Explorer's review page, at its mockup
+:placeholder: ../images/design/08-explorer/region-sources.png
+```
+
+![The globe tab: clear revisit per mission on H3 cells, EMIT's 52° limit dashed, the campaign regions marked](../images/design/08-explorer/globe.png)
+
+![The region tab in its statistics view: the Permian on fine cells, its monitoring switches, and the sources table with each source's past, now and next 14 days](../images/design/08-explorer/region-sources.png)
+
+![The region tab in its scenes view: one EMIT overpass, held, with its cloud and the look it recorded at each source under it](../images/design/08-explorer/region-scenes.png)
+
+![The source tab: pad 7's results by contract, the map of footprints, and the time bar of looks held and not held](../images/design/08-explorer/source.png)
+
+- **The time window,** above every tab: a start and an end on sliders over a histogram of looks per week, with presets. Every number on every tab recomputes when it moves.
+- **Globe.** Statistic chips and mission chips (their valid looks pooled), the world on H3 resolution 3, and a cell's summary on click; the Permian cell opens its region.
+- **Region, statistics view.** Statistic and sensor chips, the fine cells, the sources on the map. Below it: the area's monitoring switches; the sources table, one row per source, grouped as past (held, and not held with a Backfill button), now (what monitors it, through the area or its own point; its last clear look, badged held or estimate; how overdue), and the next 14 days (the chance of no free look, the priority, a box to tick for tasking); "Backfill the area"; and a tasking request drafted from the ticked rows. Every number carries a held, catalog or estimate badge that says what it rests on on hover.
+- **Region, scenes view.** The overpasses in the window, newest first, stepped one by one or drawn all at once; each footprint solid if held and dashed if not, its cloud, and at each source under it what the look showed.
+- **Region, Discover.** The candidates with their evidence (held or catalog), and "Add as a source", "Attribution" and "Dismiss".
+- **Source.** The results grouped as in staging, available and held, each with its contract and whether it is likely a new clear look; the footprints on the map; the time bar of looks (filled if held, hollow if not); and a detail with Preview, Inspect, Ingest to staging, Promote and Open in Lab.
 
 ## Why
 

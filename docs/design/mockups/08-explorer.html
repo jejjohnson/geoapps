@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorer design</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>
+:root {
+  --paper: #F1F5F6; --panel: #E4ECEF; --ink: #0E1E28; --muted: #4E616C; --rule: #C6D3D9;
+  --sea: #0A6B68; --sea-soft: #D3E7E5; --oracle: #985710; --oracle-soft: #F3E4CF;
+  --code-bg: #E9EFF1; --unit: #5B4A9A; --unit-soft: #E6E2F3; --ex: #2F5E8C; --ex-soft: #DCE7F2;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --step: clamp(15.5px, 1.05vw + 12px, 17.5px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+    --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+    --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+  --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+  --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step); line-height: 1.62; overflow-x: clip;
+  padding-left: max(16px, 5vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 5vw, env(safe-area-inset-right, 0px)); }
+main { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 5rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw + 1rem, 2.9rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--sea); text-underline-offset: 2px; }
+.series { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); margin-bottom: 1.4rem; }
+.series a { text-decoration: none; }
+.series b { color: var(--ink); font-weight: 600; }
+.eyebrow { font-family: var(--display); font-size: 0.82rem; font-weight: 600; color: var(--sea); margin-bottom: 0.4rem; }
+.lede { font-size: 1.12rem; color: var(--muted); margin-top: 0.9rem; }
+.tag { font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; margin: 0.8rem 0 !important; }
+.tldr { border-top: 2px solid var(--ink); padding-top: 1rem; margin-top: 2rem; }
+.tldr ul { margin: 0.6rem 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.chart { display: grid; }
+.box { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.9rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 0.85rem 1rem; }
+.box .num { font-family: var(--display); font-weight: 700; font-size: 1.05rem; color: var(--sea); line-height: 1.3; }
+.box .name { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+.box .sub { color: var(--muted); font-size: 0.95rem; }
+.box.focus { background: var(--oracle-soft); border-color: var(--oracle); }
+.box.focus .num { color: var(--oracle); }
+.box .sig { grid-column: 1 / -1; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 0.6rem; row-gap: 0.25rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--rule); font-size: 0.88rem; }
+.box .sig .d { font-family: var(--display); font-weight: 600; font-size: 0.78rem; color: var(--muted); padding-top: 0.1rem; }
+.box .sig .d.gate { color: var(--oracle); }
+.box .sig .d.app { color: var(--ex); }
+.link { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 0.9rem; padding: 0.15rem 1rem; }
+.link span:first-child { justify-self: center; width: 1px; background: var(--rule); min-height: 1.6rem; }
+.link span:last-child { font-family: var(--display); font-size: 0.8rem; color: var(--muted); align-self: center; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; padding: 0 0.4rem; border-radius: 4px; background: var(--unit-soft); color: var(--unit); white-space: nowrap; }
+.tbl { overflow-x: auto; margin: 1rem 0 1.4rem; border-top: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--display); font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.ex { border: 1px solid var(--ex); border-radius: 6px; overflow: hidden; margin: 1rem 0 1.4rem; }
+.ex-h { background: var(--ex-soft); padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; border-bottom: 1px solid var(--ex); }
+.ex-h .tag { color: var(--ex); }
+.ex-h strong { font-family: var(--display); font-weight: 600; }
+.ex-b { padding: 0.7rem 1rem 0.3rem; font-size: 0.95rem; }
+.ex-b .tbl { margin: 0.4rem 0 0.6rem; border-top: 0; }
+.ex.mini { border-left: 3px solid var(--ex); border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0 6px 6px 0; background: var(--ex-soft); padding: 0.7rem 1rem; font-size: 0.96rem; }
+.ex.mini .tag { color: var(--ex); display: block; margin-bottom: 0.25rem; }
+.ex.mini p:last-child { margin-bottom: 0; }
+.def { background: var(--panel); border-radius: 6px; padding: 0.9rem 1rem; margin: 1rem 0 1.4rem; font-size: 0.97rem; }
+.def .tag { color: var(--sea); display: block; margin-bottom: 0.3rem; }
+.def h3 { margin: 0 0 0.6rem; }
+.def p:last-child { margin-bottom: 0; }
+.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.8rem; align-items: baseline; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); font-size: 0.92rem; }
+.where .wl { grid-column: 1 / -1; font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.layers { display: grid; gap: 0; margin: 1rem 0 1.4rem; }
+.layer { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 6px; padding: 0.7rem 1rem; background: var(--paper); }
+.layer .ln { font-family: var(--display); font-weight: 600; }
+.layer .lw { font-size: 0.9rem; color: var(--muted); }
+.layer .lr { font-size: 0.86rem; margin-top: 0.3rem; }
+.layer.db { border-color: var(--oracle); background: var(--oracle-soft); }
+.layer.side { border-style: dashed; }
+.down { font-family: var(--display); font-size: 0.78rem; color: var(--muted); padding: 0.25rem 1rem; display: flex; gap: 0.5rem; align-items: center; }
+.down::before { content: "↓"; color: var(--sea); font-weight: 700; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.rules > div { border: 1px solid var(--rule); border-top: 3px solid var(--sea); border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.94rem; }
+.rules b { font-family: var(--display); display: block; margin-bottom: 0.2rem; }
+.note { border-left: 3px solid var(--oracle); background: var(--oracle-soft); padding: 0.85rem 1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0 1.4rem; font-size: 0.97rem; }
+.note .tag { color: var(--oracle); display: block; margin-bottom: 0.3rem; }
+.note p:last-child { margin-bottom: 0; }
+pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 1rem 0 1.4rem; }
+pre .c { color: var(--sea); }
+.uc { border: 1px solid var(--unit); border-radius: 6px; margin: 1rem 0 1.4rem; overflow: hidden; }
+.uc-h { background: var(--unit-soft); padding: 0.55rem 1rem; border-bottom: 1px solid var(--unit); font-family: var(--display); font-weight: 600; font-size: 0.95rem; }
+.uc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 1rem; align-items: center; padding: 0.4rem 1rem; border-bottom: 1px dashed var(--rule); font-size: 0.93rem; }
+.uc-row:last-child { border-bottom: 0; }
+.uc-row > div { overflow-x: auto; }
+.uc-row .r { color: var(--muted); }
+.uc-row.ok .r { color: var(--sea); font-weight: 600; font-family: var(--display); }
+@media (max-width: 560px) { .uc-row { grid-template-columns: minmax(0, 1fr); } .box .sig { grid-template-columns: minmax(0, 1fr); } .box .sig .d { padding-top: 0.4rem; } }
+footer { margin-top: 3rem; font-size: 0.88rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; }
+.small { font-size: 0.86rem; color: var(--muted); }
+.phases { padding-left: 1.3rem; display: grid; gap: 0.45rem; }
+.phases b { font-family: var(--display); }
+.mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.mock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.mock-bar span { color: var(--muted); }
+.pill { background: var(--unit-soft); color: var(--unit) !important; border-radius: 999px; padding: 0 0.55rem; font-size: 0.75rem; }
+.btn { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.btn.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+#btn-prev { margin-left: auto; }
+.mock-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); }
+.bank { padding: 0.6rem; background: var(--paper); }
+.bank { border-right: 1px solid var(--rule); }
+.pv-meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.4rem; }
+.bank-h { font-weight: 700; margin-bottom: 0.4rem; }
+.bank-g { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0.6rem 0 0.25rem; }
+.chipb { border: 1px solid var(--rule); border-radius: 4px; padding: 0.15rem 0.4rem; margin-bottom: 0.25rem; background: var(--panel); font-size: 0.78rem; }
+.canvas { padding: 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; column-gap: 0.9rem; align-content: start;
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 14px 14px; }
+.cap { font-size: 0.72rem; color: var(--muted); text-align: center; border: 1px dashed var(--oracle); background: var(--oracle-soft); border-radius: 4px; padding: 0.2rem 0.4rem; }
+.cap.in { margin-bottom: 0.3rem; } .cap.out { margin-top: 0.3rem; }
+.nd { display: grid; }
+.blk { font: inherit; text-align: left; border: 1px solid var(--sea); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.35rem 0.6rem; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; font-weight: 600; }
+.blk small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.blk.has { background: var(--sea-soft); }
+.blk:not(.has) { font-weight: 500; border-color: var(--rule); }
+.blk span { flex: 0 0 auto; }
+.blk.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.blk.pv { border-color: var(--oracle); }
+.blk:focus-visible { outline: 2px solid var(--oracle); outline-offset: 2px; }
+.kids { margin: 0.3rem 0 0.1rem 0.8rem; padding-left: 0.6rem; border-left: 2px solid var(--sea); display: grid; }
+.arr { text-align: center; color: var(--sea); line-height: 1.1; font-size: 0.8rem; }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.8rem; align-items: start; }
+.cmp .tbl { margin: 0; font-family: var(--body); }
+.swipe { position: relative; }
+.swipe svg { width: 100%; height: auto; display: block; border-radius: 4px; }
+.sw-b { position: absolute; inset: 0 0 auto 0; }
+.sw-b svg { border-left: 2px solid var(--oracle); }
+.swipe input { width: 100%; margin-top: 0.4rem; accent-color: var(--oracle); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cell { grid-column: 1; display: grid; align-self: start; }
+.cell.b { grid-column: 1 / -1; }
+.cell.q { align-self: stretch; grid-template-rows: 1fr auto; }
+.cell.q::before { content: ""; width: 1px; justify-self: center; background: var(--sea); opacity: .5; min-height: 0.6rem; }
+.cell.side { grid-column: 2; grid-row: 8 !important; align-self: start; }
+.lvl { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.lvl .ln { flex: 1; border-top: 1.5px dashed var(--unit); }
+.lvl .lv { font-size: 0.72rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.55rem; white-space: nowrap; }
+.rr { font-style: normal; font-size: 0.68rem; color: var(--paper); background: var(--oracle); border-radius: 999px; padding: 0 0.4rem; }
+.prm { margin: 0.15rem 0 0.1rem 0.6rem; font-size: 0.76rem; }
+.prm summary { cursor: pointer; color: var(--muted); padding: 0.1rem 0; }
+.prm[open] summary { color: var(--ink); }
+.prm-rows { display: grid; gap: 0.25rem; padding: 0.35rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); margin-top: 0.15rem; }
+.pr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.pr code { font-size: 0.74rem; min-width: 5.5rem; }
+.pc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; flex: 1; }
+.pc select, .pc input { font: inherit; font-size: 0.76rem; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.3rem; max-width: 11rem; }
+.pc input[type=number] { width: 5.2rem; }
+.fx { color: var(--muted); }
+.pb { font-size: 0.66rem; border-radius: 999px; padding: 0 0.4rem; background: var(--panel); color: var(--muted); border: 1px solid var(--rule); }
+.pb.b-set { background: var(--oracle); color: var(--paper); border-color: var(--oracle); }
+.pb.b-exposed { color: var(--sea); border-color: var(--sea); }
+.pb.b-from-input { color: var(--ex); border-color: var(--ex); }
+.pb.b-fitted { color: var(--unit); border-color: var(--unit); }
+.br { font-style: normal; font-size: 0.68rem; color: var(--ex); border: 1px dashed var(--ex); border-radius: 999px; padding: 0 0.4rem; }
+.xl { font-style: normal; font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lane { display: grid; border: 1px dashed var(--ex); border-radius: 6px; padding: 0.4rem; background: color-mix(in srgb, var(--ex-soft) 60%, transparent); }
+.lane .cap { border-color: var(--ex); background: var(--ex-soft); }
+.join { font-size: 0.72rem; color: var(--oracle); text-align: center; padding: 0.15rem 0; }
+.side-arr { font-size: 0.75rem; color: var(--ex); text-align: left; padding-top: 0.25rem; }
+.side-arr::before { content: "← "; font-weight: 700; }
+@media (max-width: 720px) {
+  .canvas { display: flex; flex-direction: column; }
+  .cell, .cell.side { align-self: stretch; }
+  .side-arr::before { content: "↓ "; }
+  .mock-body { grid-template-columns: minmax(0, 1fr); }
+  .bank { border-right: 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .bank .bank-h, .bank .bank-g { width: 100%; margin: 0.2rem 0 0; }
+  .bank .chipb { margin: 0; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.insp { border-top: 1px solid var(--rule); background: var(--paper); }
+.insp-h { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; padding: 0.55rem 0.8rem; border-bottom: 1px dashed var(--rule); }
+.edges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.btn.on, .tab.on { background: var(--oracle-soft); border-color: var(--oracle); color: var(--ink); }
+.insp-b { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.8rem; padding: 0.8rem; align-items: start; }
+.viewer { display: grid; gap: 0.4rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tab { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
+.view svg { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-family: var(--display); }
+.view .tbl { margin: 0; font-family: var(--body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.cc { border: 1px solid var(--rule); border-top: 3px solid var(--oracle); border-radius: 6px; padding: 0.6rem 0.8rem; background: var(--paper); font-family: var(--display); font-size: 0.85rem; }
+.cc-h { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; margin-bottom: 0.4rem; }
+.cc-rows { display: grid; gap: 0.35rem; }
+.cc-rows .fr { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; align-items: baseline; }
+.cc-rows .fr small { flex-basis: 100%; }
+.cc-rows > div { line-height: 1.35; }
+.cc-rows small { display: block; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+.cc-rows .chip { white-space: normal; }
+td.i1 { padding-left: 1.1rem; font-weight: 500; }
+td.i2 { padding-left: 2.2rem; font-weight: 400; }
+@media (max-width: 720px) { .insp-b { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+.ex-mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.ex-body { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+.ex-side { background: var(--paper); border-right: 1px solid var(--rule); padding: 0.7rem; display: grid; gap: 0.6rem; align-content: start; }
+.ex-map { position: relative; min-height: 22rem; }
+.ex-map svg { width: 100%; height: 100%; display: block; }
+.ex-search { display: grid; gap: 0.35rem; }
+.ex-search .inp { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.25rem 0.45rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.chip-t { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.55rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.chip-t.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.grp { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.2rem; }
+.res { border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--panel); cursor: pointer; display: grid; gap: 0.15rem; }
+.res.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.res .t { font-weight: 600; }
+.res .m { color: var(--muted); font-size: 0.74rem; }
+.res .pills { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.lv { font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lv.warn { color: var(--oracle); background: var(--oracle-soft); }
+.lv.good { color: var(--sea); background: var(--sea-soft); }
+.detail { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.7rem 0.8rem; display: grid; gap: 0.45rem; }
+.detail .row2 { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.kv { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.15rem 0.6rem; font-size: 0.8rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.bt { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.bt.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt[disabled] { opacity: 0.5; cursor: not-allowed; }
+.tbar { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.5rem 0.8rem; }
+.tbar svg { width: 100%; height: auto; display: block; }
+.ex-tabs { display: flex; gap: 0.3rem; margin-top: 0.6rem; }
+.tab-x { font: inherit; font-family: var(--display); font-size: 0.82rem; border: 1px solid var(--rule); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 0.25rem 0.9rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.tab-x.on { background: var(--paper); color: var(--ink); font-weight: 600; }
+.ex-tabs + .ex-mock { margin-top: 0; border-top-left-radius: 0; }
+.joblog { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.crumbs { color: var(--ink); }
+.crumb { font: inherit; border: 0; background: none; padding: 0; color: var(--sea); text-decoration: underline; cursor: pointer; }
+.srank { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.srank th, .srank td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--rule); }
+.srank td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.srank tr[data-src] { cursor: pointer; }
+.srank tr.sel td { background: var(--oracle-soft); }
+.srank-wrap { overflow-x: auto; }
+#w-map circle, #w-map text, #w-map line, #g-map circle, #g-map text, #g-map line { pointer-events: none; }
+.ex-map { position: relative; }
+@media (max-width: 720px) {
+  .ex-body { grid-template-columns: minmax(0, 1fr); }
+  .ex-side { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ex-map { min-height: 15rem; }
+  .kv { grid-template-columns: 7rem minmax(0, 1fr); }
+}
+.ex-window { border: 1px solid var(--rule); border-bottom: 0; background: var(--paper); padding: 0.55rem 0.8rem 0.4rem; font-family: var(--display); font-size: 0.82rem; display: grid; gap: 0.3rem; }
+.ex-tabs + .ex-window { border-top-right-radius: 8px; }
+.ex-window + .ex-mock { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.win-top { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
+.win-ranges { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1rem; }
+.win-ranges label { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; color: var(--muted); font-size: 0.76rem; }
+.win-ranges input { width: 100%; accent-color: var(--sea); }
+#win-hist { width: 100%; height: auto; display: block; }
+.req { border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); padding: 0.5rem 0.6rem; display: grid; gap: 0.35rem; }
+.pv { display: inline-block; font-size: 0.64rem; line-height: 1.4; border-radius: 3px; padding: 0 0.3rem; margin-left: 0.25rem; vertical-align: 1px; cursor: help; font-weight: 600; letter-spacing: 0.02em; }
+.pv.held { color: var(--paper); background: var(--sea); }
+.pv.cat { color: var(--unit); background: var(--unit-soft); }
+.pv.est { color: var(--oracle); border: 1px dashed var(--oracle); }
+.srank th.grp2 { text-align: center; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 0; }
+.srank td .sub2 { display: block; color: var(--muted); font-size: 0.72rem; }
+.mon { font: inherit; font-size: 0.7rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.45rem; background: var(--panel); color: var(--muted); cursor: pointer; margin: 0.05rem 0.1rem 0.05rem 0; }
+.mon.on { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt.sm { font-size: 0.72rem; padding: 0.05rem 0.45rem; }
+.side-part { display: grid; gap: 0.6rem; align-content: start; }
+.side-part[hidden] { display: none; }
+.map-mode { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; background: var(--paper); border: 1px solid var(--rule); border-radius: 999px; padding: 2px; z-index: 1; }
+.map-mode button { font: inherit; font-size: 0.74rem; border: 0; border-radius: 999px; padding: 0.1rem 0.6rem; background: none; color: var(--muted); cursor: pointer; }
+.map-mode button.on { background: var(--sea); color: var(--paper); }
+.passlist { display: grid; gap: 0.2rem; max-height: 15rem; overflow-y: auto; }
+.passlist .res { padding: 0.25rem 0.45rem; }
+.mon.via { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+@media (max-width: 720px) { .win-ranges { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main>
+<div style="border:1px solid var(--rule);border-left:4px solid var(--sea);border-radius:6px;padding:0.6rem 0.8rem;margin:0 0 1.2rem;background:var(--panel);font-size:0.9rem">This is the review page the Explorer design was decided on, kept with its working mockup. The decisions are recorded in <a href="https://jejjohnson.github.io/geoapps/explorer">the design document</a>; where the two differ, the document wins.</div>
+<div class="eyebrow">geoapps · design 08 · the Explorer · decided 17 Dec 2026</div>
+<h1>The Explorer: globe, region and source</h1>
+<p class="lede">17 Dec 2026 · J. Emmanuel Johnson · draft. A redesign of the Explorer that exists today (a STAC search with a COG preview) into the app that decides where geoapps looks and what it takes. It owns the first links of the data model (the monitoring locations, which are areas or points, which sensors monitor each one, which scenes we ingest) and reads the rest, at three zooms (the <strong>globe</strong>, a <strong>region</strong> such as a basin, one <strong>source</strong>) over one time window you drag, with every number saying where it comes from.</p>
+
+<section class="tldr" aria-label="In short">
+  <span class="tag">In short</span>
+  <ul>
+    <li><strong>The first three links of the data model.</strong> Monitoring locations, monitoring (a sensor switched on for a location ingests every new scene that covers it), and scenes. Retrieval, detection, review and attribution run downstream, in pipelines, the Labeller and Attribution; the Explorer never decides a plume, it only shows what those found.</li>
+    <li><strong>Areas and points, with sources inside.</strong> A monitoring location is either an area (a basin: every scene over it is ingested, so every source inside it is covered, known or not) or a point (one source, watched on its own or with an extra sensor). Sources sit inside locations and take their monitoring from them.</li>
+    <li><strong>Discover, then each source in time.</strong> Discover proposes new sources inside the areas we monitor and new places outside them. The sources table shows each source's past (scenes held, and scenes in the catalogs we do not hold, which a backfill takes for the source or for the whole area), its present (what monitors it, its last clear look, how overdue that is) and its next two weeks (a free overpass, or a tasking request).</li>
+    <li><strong>Every number says where it comes from.</strong> <em>Held</em> is a fact from our database; <em>catalog</em> is a fact about what exists (a scene, its footprint, its time, its cloud cover as a whole); <em>estimate</em> is a guess about what pixels show or what will happen, and always says what it rests on. An ingest replaces an estimate with the fact.</li>
+    <li><strong>Three zooms, one app.</strong> A globe tab for coverage across the world (which mission sees where, how often clearly, how small a leak, where we are blind); a region tab for a basin or campaign area (the same on fine cells, its monitoring, its sources and candidates); a source tab for one source's scenes. Each drills into the next, with a breadcrumb back up.</li>
+    <li><strong>One time window.</strong> A start and an end on a slider over a histogram of looks, shared by every tab; every number recomputes for it, so seasonality shows when you drag it, and a backfill takes what the window holds.</li>
+    <li><strong>One grid that nests.</strong> H3 cells, coarse on the globe and fine in a region, so a globe cell aggregates the region cells inside it and one L5 coverage product serves both.</li>
+  </ul>
+</section>
+
+<h2>What is built today</h2>
+<p>The Explorer is one panel of about 150 lines over one route (<code>/api/explore/search</code>). It searches one STAC API within the current map view, by collection and dates, lists the items with their time and cloud cover, and previews any COG asset through titiler with a stretch typed by hand. It does not ingest (the panel says it is "the next step"), it knows nothing about what geoapps already holds, it reads STAC only (the route calls <code>pystac_client</code> directly, beside geocatalog's sources that already cover STAC, CMR, earthaccess and Earth Engine), and a result is a file listing rather than a product with a meaning.</p>
+<p>The design plan's stage 6 and workstream H describe more (a gain number, staging and promotion, a licence-driven copy policy), and none of it is built. This page keeps what holds up from them and rebuilds the rest around the decisions of the Lab design (contracts, levels, lanes, the preview worker).</p>
+
+
+
+<h2>Where the Explorer sits in the data model</h2>
+<p>geoapps' data follows one chain, and the Explorer is easier to read once we say which links it owns.</p>
+<div class="chart">
+  <div class="box"><span class="num">1</span><div><div class="name">Monitoring locations</div><div class="sub">The places we look at, each an area (a basin, a campaign area) or a point (one source with a small buffer). The Explorer adds them, by hand or from Discover.</div></div></div>
+  <div class="link"><span></span><span>which sensors look at each</span></div>
+  <div class="box"><span class="num">2</span><div><div class="name">Monitoring</div><div class="sub">For each location and sensor, on or off. On means every new scene of that sensor that covers the location is ingested (a standing search). The Explorer sets it.</div></div></div>
+  <div class="link"><span></span><span>ingest</span></div>
+  <div class="box"><span class="num">3</span><div><div class="name">Scenes</div><div class="sub">The tiles ingested for a location, by monitoring or by a backfill, each with its contract. The Explorer ingests them.</div></div></div>
+  <div class="link"><span></span><span>pipelines (the Lab's, once promoted)</span></div>
+  <div class="box"><span class="num">4</span><div><div class="name">Retrieval and detection</div><div class="sub">Per scene, the enhancement and the plume mask; per source inside the scene, a look in <code>monitor.observation</code>: clear or not over the source, plume or not.</div></div></div>
+  <div class="link"><span></span><span>review</span></div>
+  <div class="box"><span class="num">5</span><div><div class="name">Plumes</div><div class="sub">Born predicted, validated or rejected in the Labeller; only validated ones go on.</div></div></div>
+  <div class="link"><span></span><span>attribution</span></div>
+  <div class="box"><span class="num">6</span><div><div class="name">Sources</div><div class="sub">Plumes attributed to sources (assets with operators) in the Attribution app; a plume no source explains is a candidate for a new one.</div></div></div>
+</div>
+<p>The Explorer owns links 1 to 3 and reads the rest. It never runs a retrieval or decides a plume; it decides where we look and what we take, and it shows what the later links found (the looks, the plumes, the sources).</p>
+<p>Locations and sources are different things, and we need both. An <strong>area</strong> location is the wide net: switch EMIT on for the Permian Basin and every EMIT scene over the basin is ingested, so every source inside it is covered, including the ones nobody knows about yet (which is how most of them are found). A <strong>point</strong> location is the close look at one source: a source outside any area we monitor, or one inside an area that we want watched with a sensor the area does not use (Sentinel-2 at pad 7 only, rather than over the whole basin), or one we want to backfill on its own. A source sits inside any number of locations and takes its monitoring from all of them, so "is pad 7 monitored by EMIT?" is answered by the basin, and "by Sentinel-2?" by its own point.</p>
+
+<h2>Where every number comes from</h2>
+<p>Before a scene is ingested we know only what its catalog says: that it exists, where its footprint lies, when it was taken and how cloudy the scene was as a whole. Whether the source itself was clear, and whether there was a plume, we know only after ingest, retrieval and detection have run. So every number on the page carries one of three badges, and hovering a badge says what the number rests on.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Badge</th><th>Means</th><th>Examples</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><span class="pv held">held</span></td><td>a fact from our database, after ingest, retrieval, detection and review</td><td>scenes held, clear looks recorded, plumes detected</td></tr>
+    <tr><td class="k"><span class="pv cat">catalog</span></td><td>a fact about what exists, from catalog metadata, before any ingest</td><td>scenes covering a source, their times, their scene cloud cover</td></tr>
+    <tr><td class="k"><span class="pv est">estimate</span></td><td>a guess about what pixels show or what will happen</td><td>a scene not held counted as likely clear (its scene cloud cover under 30 %), and everything built on that: valid looks, revisit, overdue, the chance of a free look, tasking priority</td></tr>
+  </tbody>
+</table></div>
+<p>Once a scene is ingested its estimate is replaced by the fact, and the page says how the two compared: a backfill that expected 27 likely clear scenes reports how many really were clear over the source, which is also how we check the 30 % threshold per sensor and region.</p>
+
+<h2>What the Explorer is for</h2>
+<p>People open the Explorer to decide where to look and what to take, which comes down to two questions: which places and sources should we watch, and is each source getting the looks it needs.</p>
+<div class="chart">
+  <div class="box"><span class="num">1</span><div><div class="name">Discover: which sources and places are we missing?</div><div class="sub">Validated plumes that no source explains, a provider's reported plumes, infrastructure from an inventory, places where Sentinel-2 keeps seeing large plumes. Inside an area we monitor, a candidate becomes a source; outside, a point location (or a reason to grow an area).</div></div></div>
+  <div class="link"><span></span><span>then, for every source</span></div>
+  <div class="box"><span class="num">2</span><div><div class="name">Past: what do we have, and what exists that we do not?</div><div class="sub">Scenes held and their looks at the source; scenes the catalogs hold over it that we do not, which a backfill takes, for the source alone or for its whole area.</div></div></div>
+  <div class="link"><span></span><span></span></div>
+  <div class="box"><span class="num">3</span><div><div class="name">Now: what monitors it, and are we seeing it?</div><div class="sub">The sensors it gets through its areas and points, its last clear look, and how overdue that is for its place. In the Permian, compressor station 12 has had no clear look for 52 days, where its usual wait is 18; EMIT passed five times since, all cloudy.</div></div></div>
+  <div class="link"><span></span><span></span></div>
+  <div class="box"><span class="num">4</span><div><div class="name">Next two weeks: will we see it?</div><div class="sub">The chance that no free look comes through monitoring; where that is high and the source is overdue, a tasking request.</div></div></div>
+</div>
+<p>The running example is the Permian Basin, an area location with EMIT switched on, and a source inside it, pad 7. geoapps holds fifteen EMIT scenes over the pad since mid-September, ten of them clear over the pad and five of those with a plume, and the catalogs list one more, last week's overpass, which we do not hold yet.</p>
+
+<h2>Three zooms: globe, region and source</h2>
+<p>The work happens at three extents, and each asks its own question. On the <strong>globe</strong> the question is about missions: where each sensor or constellation looks, how often it gets a clear look, how small a leak it would see, where several overlap and where nobody looks, and how much of what exists we have taken. That is the view for planning (which mission to task or to buy, where a new area would be blind), a map of statistics over the whole world on coarse cells.</p>
+<p>A <strong>region</strong> is a source with everything around it: a basin, a campaign area, a field of pads and compressor stations. The region tab maps the same statistics on fine cells, where they finally resolve a pad from its neighbour. Its map has two views, because both questions come up. <strong>Statistics</strong> shows the coverage on bins (the fine H3 cells), which answers how often and how clearly each part of the region is seen. <strong>Scenes</strong> shows the overpasses themselves: each EMIT swath in the window over the region, solid if we hold it and dashed if not, with its scene cloud, and at every source under it what that look showed (a plume, clear, cloudy over the source, or, for a scene we do not hold, likely clear or likely cloudy). You step through the overpasses one date at a time, or draw them all at once, where the overlap shows which parts of the region the swaths keep missing. When the region is itself an area location (the Permian Basin here), the tab holds its monitoring switches; either way it lists the sources inside it, each with its past, now and next two weeks, and the candidates of Discover.</p>
+<p>A <strong>source</strong> is one emitter, and the question there is about scenes: which exist over it, which we hold, which are worth taking. That is a list of products rather than a map of statistics, and the sections from "At a source" down are about this tab. The tab links to the source's page in Attribution, and back.</p>
+<p>I would keep the three as tabs of one Explorer rather than separate apps. They read the same catalogs and contracts, filter by the same sensors, levels and time window, and the natural path is a drill-down: a blind area on the globe is where you open a region, the most overdue source in a region is where you open its tab, and a source whose looks are sparse sends you back up to see which sensor would fill them. A breadcrumb (World › Permian Basin › pad 7) keeps the way back.</p>
+
+<h2>The time window</h2>
+<p>Every tab reads one time window, a start \(t_0\) and an end \(t_1\) set with a range slider over a histogram of looks per week, and every number on the page is computed for it (its length is the \(T\) in the statistics below). Dragging it is how seasonality shows: the same region in a summer window and an autumn one differs by the cloud, and a source that looks well covered over twelve months can have a two-month hole in the season that matters. Presets cover the usual cases (the last 90 days, the last 12 months, a season), and the window, the zoom, the sensors and the statistic live in the page's address, so a view can be sent to someone as a link.</p>
+<p>The window is also what a backfill takes and where the source tab searches: a result outside it is not listed, and scenes the catalogs hold inside it that we do not show on the time bar as hollow marks.</p>
+<p>A window that reaches past today is the overpass planner, which comes later: predicted overpasses of the sensors that pass by themselves (EMIT from the station's orbit, Sentinel-2 from its schedule), and the windows in which a taskable sensor can be asked. The mockup stops at today.</p>
+
+<h2>Coverage statistics</h2>
+<p>The globe and region tabs map the same few coverage statistics, for a chosen set of sensors and the time window, on cells of two sizes. For a grid cell \(c\), a sensor \(s\) and a window of length \(T\), let \(\mathcal{L}_{c,s}\) be the scenes whose footprint covers the cell (a catalog fact) and \(\mathcal{V}_{c,s} \subseteq \mathcal{L}_{c,s}\) the valid ones: known clear over the cell for the scenes we hold and have run, likely clear (scene cloud cover under 30 %) for the rest, which makes \(\mathcal{V}\) an estimate wherever we do not hold the scenes. The statistics are</p>
+\[ \bar{\tau}_{c,s} = \frac{T}{\lvert \mathcal{V}_{c,s} \rvert} \]
+<p>the mean time between valid looks (the clear revisit; with the longest gap beside it, since a mean hides a three-month hole), the same for a set of sensors \(S\) with the valid looks pooled,</p>
+\[ \bar{\tau}_{c,S} = \frac{T}{\lvert \bigcup_{s \in S} \mathcal{V}_{c,s} \rvert} \]
+<p>counting looks within the same hour once, and the chance of at least one valid look within \(d\) days,</p>
+\[ p_{c,S}(d) = 1 - \exp(-d / \bar{\tau}_{c,S}) \]
+<p>where looks are treated as a Poisson process (a simplification: real overpasses are periodic and clouds are seasonal). Intuitively, \(\bar{\tau}\) says how long you wait for a clear look and \(p(d)\) whether you will get one this week. At pad 7, the ten clear looks we hold and the one likely clear scene we do not give eleven valid looks in the ninety days to 16 December, so \(\bar{\tau}\) = 8.2 days and \(p(7)\) = 0.57; pooling Sentinel-2's clear looks shortens the wait, though Sentinel-2 sees only the largest plumes.</p>
+<p>That last point is why both tabs also map the <strong>detection limit</strong>: each look we hold records one (<code>monitor.observation</code>), so the median detection limit per cell and sensor says not only how often a place is seen but how small a leak would be seen there. The remaining statistics are counts: scenes and valid looks per sensor, the number of sensors that see a cell, the share of covering scenes that we hold, and on the globe the share of a cell that nobody sees and the number of validated plumes in it that no location explains.</p>
+<p>All of it is computed from catalog metadata, not pixels: footprints and cloud cover come from geocatalog's sources, so a year of EMIT and Sentinel-2 over a continent is a metadata query, not a download, and the looks we hold replace the estimate where we have them. The statistics are an L5 product in the sense of the data levels (built across scenes to answer a question), so they are computed by a pipeline per day and per cell, versioned and refreshed on a schedule, and a window is a sum over its days, which is what makes dragging it cheap.</p>
+<p>The cells are <strong>H3</strong> hexagons at two resolutions: about 12,000 km² a cell on the globe (resolution 3) and about 5 km² in a region (resolution 7), small enough to tell one pad from the next. H3 cells nest, so the pipeline computes the fine cells once and a globe cell is an aggregate of the fine cells inside it: the median clear revisit, the longest of the longest gaps, and the share of its fine cells that nobody sees, which is how a coarse cell still says "blind in places". Equal area also keeps counts comparable between the tropics and the Arctic, which a latitude–longitude grid does not. A source takes the statistics of the fine cell it sits in.</p>
+
+<h2>Discover</h2>
+<p>Discovering is finding what we do not watch yet. The candidates come from four places: our own validated plumes that no source explains (a predicted one is the Labeller's to decide first, as nothing predicted goes downstream), a provider's reported plumes, infrastructure from an inventory (OGIM, say) that no source covers, and places where a coarse sensor such as Sentinel-2 keeps seeing large plumes. On the globe they show as a count per cell, so a basin with many of them stands out; in a region they are listed with the evidence for each, and each piece of evidence is held or catalog, never an estimate.</p>
+<p>What a candidate becomes depends on where it is. Inside an area we monitor it becomes a <strong>source</strong> (Attribution confirms it, or links it to an asset and an operator); the area already ingests every scene over it, so its history only needs recording from scenes we hold, which is the cheap kind of backfill. Outside every area it becomes a <strong>point location</strong>, with no sensor on and nothing held, or a reason to draw or grow an area. A candidate nobody wants is dismissed, and the dismissal is kept with its reason, so it is not proposed again unless new evidence arrives.</p>
+
+<h2>Past: holdings and backfill</h2>
+<p>A source's past has two parts. What we hold is a fact: the scenes ingested over it, and for each the look the pipelines recorded (clear over the source or not, plume or not). What exists and we do not hold is a catalog fact (the scenes, their times and their scene cloud cover) with one estimate on top, how many of them are likely clear.</p>
+<p>A <strong>backfill</strong> turns the second part into the first, at either scale. A <strong>source backfill</strong> takes the scenes covering one source in the window, as a crop around it where the licence allows, which is how we see what information exists for a source we have just started caring about. An <strong>area backfill</strong> takes every scene over the whole area, which covers every source inside it at once, known or not, and costs as much as the area is large. Either way it is one registered job over the window and a set of products by contract (EMIT L2B by default), and it does two things. For scenes we already hold that were never run for a source (always the case for a new source inside a monitored area), it records the looks, which needs no download. For scenes we do not hold, it ingests them, newest first, so the recent history arrives first and a job stopped half way still leaves something useful; they go through staging like any ingest, and the licence decides reference, crop or copy, so backfilling a catalog we only reference costs rows, not storage.</p>
+<p>At pad 7 over the last twelve months the catalogs list 49 EMIT scenes we do not hold, about 27 of them likely clear by their scene cloud cover; in the mockup the backfill finds 21 of them clear over the pad, and from then on those numbers are held. Adding a point location proposes a source backfill, and drawing an area proposes an area backfill. This is a backfill of data, not of results: re-running a changed pipeline over the history is the Lab's backfill (in the Promote step of the Lab design), and it runs over the rows this one brings in.</p>
+
+<h2>Now: monitoring and overdue</h2>
+<p>Monitoring is link 2 of the chain: a location is monitored by a sensor when every new scene of that sensor covering it is ingested, and it is what the earlier drafts called a standing search. The switches live on locations, the area's in the region tab and a point's on its source's row, and a source shows what it gets from all of them (EMIT through the basin, Sentinel-2 through its own point). Switching a sensor on asks whether to backfill the window too.</p>
+<p>Whether monitoring keeps up is measured per source, against what is usual for its place. For a source \(k\) with clear revisit \(\bar{\tau}_k\) in the window and its last valid look at \(t_k\), the source is overdue by</p>
+\[ o_k = \frac{t_1 - t_k}{\bar{\tau}_k} \]
+<p>where \(t_1\) is the end of the window. Intuitively, \(o_k = 1\) is the usual wait and 3 is three revisits gone with no clear look, which says more than a count of days (52 days is normal at some places and alarming at others). It is an estimate wherever the last look is a scene we do not hold yet, and the table says so. In the Permian, compressor station 12 is 52 days past its last clear look with a revisit of 18 days, so \(o\) = 2.9, and its row shows why: EMIT covered it five times since, all cloudy. Pad 7 was seen 7 days ago (a likely clear scene we do not hold yet), \(o\) = 0.9.</p>
+<p>The Watchlist already raises alerts on watched places, and I would have it raise one on an overdue source too, and keep the Explorer as the place that says why.</p>
+
+<h2>Next two weeks: free looks and tasking</h2>
+<p>Looking ahead, a source gets its next look from one of two places. A free one comes by itself through monitoring, from the sensors that monitor it (through its areas and points) and pass on their own schedule; a tasked one comes from a request to a sensor that points where it is asked (Tanager, EnMAP, PRISMA), which costs something. Tasking is worth it where a source is overdue and no free look is likely to come, so the priority is</p>
+\[ \pi_k = o_k \exp(-d / \bar{\tau}^{\mathrm{free}}_k) \]
+<p>where \(\bar{\tau}^{\mathrm{free}}_k\) is the clear revisit from the sensors monitoring \(k\) that we do not task (the exponential is 1 when none is on) and \(d\) the horizon of the request (14 days in the mockup). Intuitively, the first factor is how badly we need a look and the second the chance that none comes by itself within \(d\) days (the Poisson simplification again). Both are estimates, and they rest only on the catalog and our own looks. In the Permian, compressor station 12 gets \(\pi\) = 1.33 and pad 7 0.15, so the station goes first. Once persistence is defined, the first factor can become what one look would narrow in it.</p>
+<p>A request is a set of rows (source, time window, sensor, priority, status), and it is fulfilled when a scene covering the source comes in through the ingest. The ones that come back cloudy are counted too, so the hit rate of tasking per sensor and season becomes a number we can read rather than a guess.</p>
+
+<h2>At a source: what is there</h2>
+<p>At pad 7 the analyst asks three questions in order.</p>
+<div class="chart">
+  <div class="box"><span class="num">1</span><div><div class="name">What is there?</div><div class="sub">Our fifteen scenes, ten clear looks and five plumes on the time bar; beside them, what public catalogs hold that we do not: last week's EMIT overpass (its L2B enhancement and its L1B radiance), an EnMAP scene forty minutes later, a cloudy Sentinel-2 scene, a provider's plume list.</div></div></div>
+  <div class="link"><span></span><span>filter by contract, sort by value</span></div>
+  <div class="box"><span class="num">2</span><div><div class="name">Is it worth it?</div><div class="sub">The EMIT overpass is likely a new clear look (4 % scene cloud); the Sentinel-2 scene likely not (62 %); the EMIT L1B is the same overpass as its L2B, so it counts once.</div></div></div>
+  <div class="link"><span></span><span>preview, inspect</span></div>
+  <div class="box"><span class="num">3</span><div><div class="name">Bring it in</div><div class="sub">Ingest the EMIT L2B to staging (a reference, as its licence allows), look at it, promote it; and open the EnMAP scene in the Lab as a coincident variant for the sensor comparison.</div></div></div>
+</div>
+
+<h2>At a source: ours and theirs</h2>
+<p>Two layers share the map and the time bar. <strong>Holdings</strong> are what geoapps already has at the place: ingested scenes with their looks (<code>monitor.observation</code>, each with its valid fraction and detection limit), plumes by status, and model fields such as the ERA5 wind it has fetched. <strong>Available</strong> are the results of a search that we do not hold. A result that matches a holding (the same scene id, or the same overpass at another level) is marked as such, so nothing is ingested twice by accident.</p>
+<p>The time bar is where the first question gets answered at a glance: our looks as filled marks (orange with a plume, grey when clear, faint when cloudy), scenes we do not hold as hollow ones (bold when likely clear), and the gaps between them as the thing a campaign cares about. The same bar later carries the forecast of the next overpass, if the planner app is built.</p>
+
+<h2>At a source: searching by contract</h2>
+<p>A search goes through geocatalog's sources (<code>STACSource</code>, <code>CMRSource</code>, <code>EarthAccessSource</code>, <code>GEESource</code>), which already normalise every catalog's answer to one row (<code>SourceRow</code>), and each row is then matched to the reader that declares a contract for its product (geotoolz #928). So a result reads as a product, not a file:</p>
+<div class="tbl"><table>
+  <thead><tr><th>Product</th><th>Contract</th><th>Catalog</th></tr></thead>
+  <tbody>
+    <tr><td class="k">EMIT L2B CH₄ enhancement</td><td>L2 · CH₄ enhancement · scene (COG)</td><td>NASA CMR (LP DAAC)</td></tr>
+    <tr><td class="k">EMIT L1B radiance</td><td>L1 · spectral radiance · scene (swath, netCDF)</td><td>NASA CMR (LP DAAC)</td></tr>
+    <tr><td class="k">EnMAP L1B</td><td>L1 · spectral radiance · scene (swath)</td><td>DLR's catalog; reader to come (geotoolz #880)</td></tr>
+    <tr><td class="k">Sentinel-2 L1C</td><td>L1 · TOA reflectance · scene (grid)</td><td>a STAC API</td></tr>
+    <tr><td class="k">A provider's plume list</td><td>L4 · plumes · collection</td><td>the provider's API</td></tr>
+    <tr><td class="k">ERA5 single levels</td><td>L4 · reanalysis · 10 m wind · field</td><td>Copernicus CDS</td></tr>
+  </tbody>
+</table></div>
+<p>The filters are the contract's parts (level, quantity, shape, stage) and the sensor, and a product without a reader is still listed, marked "no reader yet", because knowing it exists is half of the first question. A catalog that needs an account says so through <code>AuthStatus</code> before the search, not after it fails.</p>
+
+<h2>Is it worth it?</h2>
+<p>Ingesting is worth it when it sharpens a number geoapps reports. For a source the number the design plan used is the persistence of its emissions, estimated from the looks: with \(N_{\mathrm{det}}\) looks with a plume among \(N_{\mathrm{valid}}\) valid ones, the posterior of the probability \(P\) that the source is emitting at a look is</p>
+\[ P \sim \mathrm{Beta}(1 + N_{\mathrm{det}}, 1 + N_{\mathrm{valid}} - N_{\mathrm{det}}) \]
+<p>where a look is valid when the source was inside the scene's valid footprint (not cloudy, not off the swath). Intuitively, every new valid look narrows the posterior whatever it shows. At the pad, \(N_{\mathrm{det}} = 5\) and \(N_{\mathrm{valid}} = 10\) give a posterior standard deviation of 0.139; one more valid look brings it to 0.133, three to 0.125, ten to 0.104. Before ingest, though, whether a scene is a new valid look is itself an estimate (from its scene cloud cover), and the posterior is the design plan's placeholder, so a result shows only whether it is likely a new clear look, marked as an estimate; the gain in persistence waits for the scene to be ingested and run, and for persistence to be defined.</p>
+<div class="note"><span class="tag">To settle</span><p>Persistence is an L5 product with your own definition, and the Beta posterior above is the design plan's placeholder. The Explorer should show the gain in whatever persistence geoapps adopts, so this section waits on that definition; the count of new valid looks is useful on its own until then.</p></div>
+
+<h2>Look before you take</h2>
+<p>A COG previews in place through titiler, with the stretch chosen from the contract (an enhancement in ppm·m gets a sequential ramp from zero; a reflectance a true-colour composite) rather than typed by hand. A product that is not a COG (EMIT's L1B swath is netCDF) is read by its reader on the Lab's preview worker, on a window around the source, so the same machinery serves both apps.</p>
+<p>"Inspect" opens one scene in the Lab's inspector with no pipeline around it: its contract card, its map, its histogram with density, its spectrum at a clicked pixel. That is often enough to decide that a scene is worth ingesting, or that the plume a provider reports is not in it.</p>
+<p>Coincident scenes are found with geocatalog's <code>matchup</code> (an EMIT and an EnMAP overpass within an hour, footprints intersecting), and a matched pair is offered as such: ingest both, and open them in the Lab as a sensor comparison on real data.</p>
+
+<h2>Bring it in</h2>
+<p>Ingesting runs the product's own ingest adapter (the one its contract belongs to) as a registered job with typed parameters, so an analyst's ingest from the Explorer and an engineer's scheduled one are the same run. It lands in a <strong>staging</strong> collection, and promotion moves it into the collection where it counts for looks, persistence and the export; staging that nobody promotes expires. This is the same pattern as the Lab's sandbox and promotion, applied to data.</p>
+<p>What is kept is decided by the catalog's licence, never per click: a <strong>reference</strong> (the URL and the metadata; reads go back to the provider), a <strong>crop</strong> around the source, or a <strong>mirror</strong>. Raw inputs stay where the team's own pipelines keep them, and a geoapps instance never reshares a provider's raw data.</p>
+<p>"Open in Lab" starts a pipeline lane from the product at the barrier its contract names: an EMIT L2B lane below the L2 barrier, so it skips retrieval; an EMIT L1B lane at L1, through retrieval; a provider's plume list at L4, where it can be compared with our own plumes at the result contract.</p>
+
+
+<h2 id="mockup">Mockup</h2>
+<p class="small">Illustrative screens, not built; the land, the grids, the sources and their values are made up to show the layout (squares stand in for H3 hexagons), except the arithmetic, which follows the formulas above. Hover a badge to see what a number rests on. Drag the window or pick a preset and watch every tab recompute. On the globe, click the Permian cell to open its region. In the region, switch the map between Statistics and Scenes and step through the overpasses; switch the basin's monitoring on or off, or add Sentinel-2 to one source as a point; backfill a source (try the "last 12 months" preset first) or the whole area; tick sources and draft a tasking request; in Discover, add a candidate as a source and backfill it. Pad 7 opens its source tab, where you can filter, click a result, then try Ingest and Promote.</p>
+<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="globe" role="tab" aria-selected="true">Globe</button><button type="button" class="tab-x" data-tab="region" role="tab" aria-selected="false">Region</button><button type="button" class="tab-x" data-tab="location" role="tab" aria-selected="false">Source</button></div>
+<div class="ex-window" id="win">
+  <div class="win-top"><b>Time window</b><span id="win-label"></span><span class="chips" id="win-presets"></span><span class="small">bars: valid looks per week in the Permian</span></div>
+  <svg id="win-hist" viewBox="0 0 640 64" role="img" aria-label="Valid looks per week in the Permian, with the window shaded"></svg>
+  <div class="win-ranges"><label>Start <input type="range" id="win-a" min="-348" max="16" step="1" aria-label="Start of the window"></label><label>End <input type="range" id="win-b" min="-348" max="16" step="1" aria-label="End of the window"></label></div>
+</div>
+<div class="ex-mock" id="zoom-globe">
+  <div class="mock-bar"><b>Explorer · Globe</b><span class="crumbs">World</span><span class="pill">H3 resolution 3 · from catalog metadata</span></div>
+  <div class="ex-body">
+    <aside class="ex-side">
+      <div class="grp">Statistic</div>
+      <div class="chips" id="w-stat"></div>
+      <div class="grp">Missions (valid looks pooled)</div>
+      <div class="chips" id="w-sens"></div>
+      <div class="grp">Legend</div>
+      <svg id="w-legend" viewBox="0 0 260 34" role="img" aria-label="Colour scale"></svg>
+      <div id="w-cell" class="small"></div>
+    </aside>
+    <div class="ex-map"><svg id="w-map" viewBox="0 0 400 214" role="img" aria-label="Coverage statistics on a world grid"></svg></div>
+  </div>
+</div>
+<div class="ex-mock" id="zoom-region" hidden>
+  <div class="mock-bar"><b>Explorer · Region</b><span class="crumbs"><button type="button" class="crumb" data-go="globe">World</button> › Permian Basin</span><span class="pill">H3 resolution 7</span></div>
+  <div class="ex-body">
+    <aside class="ex-side">
+      <div id="g-side-stats" class="side-part">
+        <div class="grp">Statistic</div>
+        <div class="chips" id="g-stat"></div>
+        <div class="grp">Sensors (valid looks pooled)</div>
+        <div class="chips" id="g-sens"></div>
+        <div class="grp">Legend</div>
+        <svg id="g-legend" viewBox="0 0 260 34" role="img" aria-label="Colour scale"></svg>
+        <div id="g-cell" class="small"></div>
+      </div>
+      <div id="g-side-scenes" class="side-part" hidden>
+        <div class="grp">EMIT overpasses in the window</div>
+        <div class="row2"><button type="button" class="bt sm" data-step="-1">◀ older</button><button type="button" class="bt sm" data-step="1">newer ▶</button><button type="button" class="bt sm" data-pass="all">all at once</button></div>
+        <div id="g-passes" class="passlist"></div>
+        <div id="g-pass" class="small"></div>
+      </div>
+    </aside>
+    <div class="ex-map"><div class="map-mode" id="g-mode"></div><svg id="g-map" viewBox="0 0 400 300" role="img" aria-label="The region's map: coverage statistics on bins, or the scenes over it"></svg></div>
+  </div>
+  <div class="detail" id="g-jobs"></div>
+</div>
+<div class="ex-mock" id="zoom-location" hidden>
+  <div class="mock-bar"><b>Explorer · Source</b><span class="crumbs"><button type="button" class="crumb" data-go="globe">World</button> › <button type="button" class="crumb" data-go="region">Permian Basin</button> › pad 7</span><span class="pill" id="looks-pill"></span></div>
+  <div class="ex-body">
+    <aside class="ex-side">
+      <div class="ex-search">
+        <input class="inp" value="Pad 7, 5 km around" aria-label="Where">
+        <div class="chips" id="flt-level"></div>
+        <div class="chips" id="flt-sensor"></div>
+      </div>
+      <div id="results"></div>
+    </aside>
+    <div class="ex-map"><svg id="map" viewBox="0 0 400 300" role="img" aria-label="Map around the source with scene footprints"></svg></div>
+  </div>
+  <div class="detail" id="detail"></div>
+  <div class="tbar"><svg id="tbar" viewBox="0 0 640 70" role="img" aria-label="Time bar of looks and available scenes in the window"></svg></div>
+</div>
+
+<h2>What exists and what is needed</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Piece</th><th>Today</th><th>Needed</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Monitoring locations</td><td>watched places in the Watchlist</td><td>one table of areas and points (geometry, kind), added by hand or from Discover; which sources each contains, from Attribution's sources and their geometry</td><td>geoapps (db, api)</td></tr>
+    <tr><td class="k">Monitoring</td><td>none; scenes come in by scripts</td><td>a switch per location and sensor that ingests every new covering scene (a crop for a point); what each source gets from its areas and points; overdue per source; an overdue alert in the Watchlist</td><td>geoapps (db, steps, flows)</td></tr>
+    <tr><td class="k">Provenance badges</td><td>none</td><td>every number on the page marked held, catalog or estimate, with what it rests on; estimates replaced by facts on ingest, and the comparison kept</td><td>geoapps (api, web)</td></tr>
+    <tr><td class="k">Coverage statistics</td><td>none</td><td>a pipeline that turns catalog footprints and cloud cover into per-day, per-cell scenes and likely clear looks, merged with the looks we hold, so any window is a sum; revisit and longest gap from them; versioned and refreshed on a schedule</td><td>geoapps (steps), geocatalog sources</td></tr>
+    <tr><td class="k">Scenes view</td><td>COG previews of single items</td><td>the region's overpasses as footprints over the map, held or not, with their scene cloud and the look at each source under them; one date at a time or all at once</td><td>geoapps (api, web)</td></tr>
+    <tr><td class="k">Grid</td><td>none</td><td>H3 cells at two resolutions (3 on the globe, 7 in a region), coarse cells aggregated from their children; shared with any other L5 map</td><td>geoapps (core, steps)</td></tr>
+    <tr><td class="k">Time window</td><td>dates typed into the search</td><td>one window shared by every tab, with presets, kept in the address with the zoom, sensors and statistic</td><td>geoapps (web)</td></tr>
+    <tr><td class="k">Regions</td><td>none</td><td>a region as a named area (a basin, a campaign), often an area location itself, holding sources</td><td>geoapps (db, api)</td></tr>
+    <tr><td class="k">Discover</td><td>none</td><td>candidates from unexplained validated plumes, provider reports, an infrastructure inventory and coarse-sensor hotspots; a source inside a monitored area, a point location outside, or dismissed, dismissals kept</td><td>geoapps (core, db, api)</td></tr>
+    <tr><td class="k">Backfill</td><td>none</td><td>one job over a source (a crop) or an area (every scene), the window and products: record looks from held scenes, ingest the rest newest first, through staging; proposed when a point is added or an area drawn</td><td>geoapps (steps, db)</td></tr>
+    <tr><td class="k">Tasking</td><td>none</td><td>the priority per source, requests as rows (source, window, sensor, status), fulfilled by ingested scenes, hit rate per sensor and season</td><td>geoapps (core, db, steps)</td></tr>
+    <tr><td class="k">Overpass planner</td><td>none</td><td>predicted overpasses of the free sensors, tasking windows of the others</td><td>later</td></tr>
+    <tr><td class="k">Catalogs</td><td><code>pystac_client</code> in the route; geocatalog's STAC, CMR, earthaccess and Earth Engine sources unused</td><td>search through geocatalog's sources, one normalised row per product</td><td>geoapps (api)</td></tr>
+    <tr><td class="k">Contracts on results</td><td>none</td><td>each row matched to the reader that declares its contract</td><td>geotoolz #926, #928</td></tr>
+    <tr><td class="k">Holdings layer</td><td><code>monitor.observation</code> rows, plumes, runs</td><td>a holdings query by place and time: scenes, looks, plumes, model fields</td><td>geoapps (db, api)</td></tr>
+    <tr><td class="k">Preview</td><td>titiler on COG assets, stretch by hand</td><td>stretch from the contract; non-COG products on the preview worker</td><td>geoapps (web), Lab's preview worker (geoapps #86)</td></tr>
+    <tr><td class="k">Inspect</td><td>none</td><td>the Lab's inspector on one scene</td><td>geoapps #87</td></tr>
+    <tr><td class="k">Coincident scenes</td><td><code>geocatalog.matchup</code></td><td>matched pairs offered in results</td><td>geoapps (api)</td></tr>
+    <tr><td class="k">Ingest</td><td>a script with parameters in code</td><td>the product's ingest adapter as a registered job; staging, promote, expire; licence policy per catalog</td><td>geoapps (steps, db)</td></tr>
+    <tr><td class="k">Open in Lab</td><td>none</td><td>a lane started at the product's contract</td><td>geoapps #87</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Phasing</h2>
+<ol class="phases">
+  <li><b>Locations and monitoring.</b> Areas and points, the switch per sensor, ingest of every new covering scene, what each source gets from them.</li>
+  <li><b>Globe and region, from metadata, over a window.</b> Per-day scenes and likely clear looks per fine H3 cell for EMIT and Sentinel-2, merged with the looks we hold, aggregated to the globe; the shared time window; provenance badges from the start.</li>
+  <li><b>Now.</b> Last clear look and overdue per source; the Watchlist's overdue alert.</li>
+  <li><b>Search through geocatalog, holdings beside it.</b> One search over the configured catalogs, our looks and plumes on the same map and time bar, duplicates marked.</li>
+  <li><b>Contracts and value.</b> Results carry their contract and whether they are likely a new clear look; filters by level, quantity, shape and sensor.</li>
+  <li><b>Ingest and backfill.</b> The product's adapter as a job, the licence policy, staging; looks recorded from held scenes; the archive ingested newest first.</li>
+  <li><b>Discover.</b> The candidates and their evidence, add or dismiss.</li>
+  <li><b>Tasking.</b> The priority, requests as rows, fulfilment by ingest, the hit rate.</li>
+  <li><b>Look and hand over.</b> Stretch from the contract, non-COG previews and Inspect on the preview worker, coincident pairs, Open in Lab.</li>
+  <li><b>The planner.</b> The window past today: predicted overpasses and tasking windows.</li>
+</ol>
+
+<h2>Decisions</h2>
+<p>Taken with the maintainer on 17 December 2026, one question at a time.</p>
+<div class="tbl"><table>
+  <thead><tr><th>#</th><th>Question</th><th>Decision</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td class="k">Areas and points</td><td>One locations table with a polygon geometry and an optional <code>source_id</code>. A point is a location linked to a source, a 5 km buffer around it that is also its crop, and it moves with the source. Overlapping locations combine their sensors (union); ingest skips scenes it already holds.</td></tr>
+    <tr><td>2</td><td class="k">Three tabs</td><td>One app, three tabs (Globe, Region, Source), one window and one set of filters. The globe can move out later if the planner and tasking grow, as it reads only the coverage product.</td></tr>
+    <tr><td>3</td><td class="k">What a region is</td><td>Any polygon: an area location (with its monitoring switches), a reference area from <code>ref</code> (basins, countries, concessions) or a drawn box. "Monitor this region" turns one of the last two into an area location.</td></tr>
+    <tr><td>4</td><td class="k">Likely clear</td><td>Scene cloud cover under 30 % to start, every estimate kept beside its fact; a threshold per sensor and region once there are enough pairs; the provider's cloud mask read at the source wherever it is a COG (Sentinel-2's scene classification), badged catalog. A probability per look later.</td></tr>
+    <tr><td>5</td><td class="k">Valid or useful looks</td><td>Valid by default; a "useful for ≥ Q kg/h" filter that recomputes everything with looks whose detection limit is at most Q (held for looks we hold, an estimate from the sensor's usual limit and the ERA5 wind otherwise). A probability-of-detection filter later, from geobench's detection curves.</td></tr>
+    <tr><td>6</td><td class="k">Statistics</td><td>Globe: clear revisit by default; longest gap, share nobody sees and detection limit as main chips. Region: days since the last valid look (a staleness map) by default; clear revisit, longest gap and detection limit as main chips; a summary line above the map. Expected useful looks with the filters.</td></tr>
+    <tr><td>7</td><td class="k">The window</td><td>A compare mode (a second window, maps of A, B or B − A, change columns in the tables), off by default and built after the single window. The local time of the overpass as a filter beside the sensors.</td></tr>
+    <tr><td>8</td><td class="k">Overdue</td><td>\(o = (t_1 - t_k) / \bar{\tau}_k\), shown as overdue from 2; the Watchlist alerts at 3 (about 5 % by chance). An optional target per location (a clear look every N days) alerts whenever it is broken. With the Q filter on, overdue counts useful looks.</td></tr>
+    <tr><td>9</td><td class="k">Discovery</td><td>First inputs: our unexplained validated plumes and Sentinel-2 hotspots, Carbon Mapper's and MARS's public plumes, OGIM. Discovery inputs are a registered extension point (MARS's internal lists come through its plug-in). A source inside a monitored area: any analyst; a point location outside: the monitoring group; dismiss: anyone, with a reason, kept and reversible.</td></tr>
+    <tr><td>10</td><td class="k">Backfill</td><td>Recording looks from held scenes starts on its own when a source is added. A source backfill is proposed (12 months, the products its monitoring uses, newest first) and runs with one click under a budget (100 scenes to start). An area backfill, or anything over the budget, needs the monitoring group, after the estimate (scenes, likely clear, processing time).</td></tr>
+    <tr><td>11</td><td class="k">Tasking</td><td>Requests as rows, an adapter per provider (an API, or an export to send) as a registered extension point, the horizon d per sensor, cost as a monthly budget per sensor, and \(\pi_k = w_k o_k \exp(-d_s / \bar{\tau}^{\mathrm{free}}_k)\) with a weight per source (1 by default, raised for large sources, or by the MARS plug-in for a verification after a notification).</td></tr>
+    <tr><td>12</td><td class="k">Grid</td><td>H3 resolution 3 on the globe and 7 in a region; a globe cell takes the median revisit, the worst gap and the share nobody sees of its children. Stored per day, cell and sensor, non-zero only. A source's looks come from its own geometry, never from the grid.</td></tr>
+    <tr><td>13</td><td class="k">Scope</td><td>Our holdings and the catalogs, side by side. Holdings are read only through <code>geoapps_db.repo</code>; writes stay with ingest, backfill, the Labeller and Attribution.</td></tr>
+    <tr><td>14</td><td class="k">Staging</td><td>Every ingest lands in staging and is promoted on its own when its checks pass (the reader read it with the expected contract, the footprint covers the location, no duplicate, the look recorded); failures wait for a person with the reason. Staged scenes count in nothing; staging expires after 14 days. Withdrawal for what checks miss.</td></tr>
+    <tr><td>15</td><td class="k">Licence policy</td><td>A licence record per catalog in the instance config, set by admins. Reference by default; crop for points and source backfills where the licence allows; mirror only by an explicit setting. A reference is checked against its checksum when read. Raw data is never reshared.</td></tr>
+    <tr><td>16</td><td class="k">Catalogs first</td><td>NASA CMR (EMIT), a STAC API (Sentinel-2), Copernicus CDS (ERA5), then Carbon Mapper's and MARS's public plumes (the latter through the existing <code>import_eye_on_methane</code> step), then OGIM into <code>ref</code>; EnMAP, Tanager and TROPOMI lists later.</td></tr>
+    <tr><td>17</td><td class="k">Who may do what</td><td>Three tiers by cost. Analysts: everything free or bounded. The monitoring group: monitoring, area or over-budget backfills, point locations from candidates. The tasking group: sending requests within budgets. Admins: licence policies and budgets. Both groups default to everyone, so a solo instance never asks.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Still open</h2>
+<ul>
+  <li>Which sensors the team can task today, and through what (an API, a portal, an email); the design does not depend on the answer.</li>
+  <li>The numbers to measure rather than choose: the backfill budget (from the pipelines' time per scene), the 30 % threshold per sensor and region (from the estimate/fact pairs), the tasking budgets.</li>
+  <li>Whether quantification needs its own minimum-wind filter, apart from the coverage filter.</li>
+  <li>From the Lab design and the data levels: the tolerances of a compatible change, where bridges live, sub-levels.</li>
+</ul>
+
+<footer><p>Built on: the Explorer as it is (<code>web/packages/shell/src/apps/explore/ExplorerPanel.tsx</code>, <code>packages/geoapps-api/src/geoapps_api/routers/explore.py</code>), the design plan's stage 6 and workstream H, the Lab design (<code>docs/design/07-workbench-and-lab.md</code>), geocatalog's sources and matchup. It becomes <code>docs/design/08-explorer.md</code>.</p></footer>
+</main>
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const frac = x => x - Math.floor(x);
+
+  // ---- time: day d is 30 Nov 2026 + d days, so day 9 is 9 Dec and day 16 is today ----
+  const D0 = Date.UTC(2026, 10, 30), MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const dt = d => { const x = new Date(D0 + d * 864e5); return `${x.getUTCDate()} ${MON[x.getUTCMonth()]}`; };
+  const dty = d => `${dt(d)} ${new Date(D0 + d * 864e5).getUTCFullYear()}`;
+  const dayOf = (y, m, dd) => Math.round((Date.UTC(y, m, dd) - D0) / 864e5);
+  const DEF = [-74, 16], HMIN = -348, TODAY = 16, HMAX = 46, HELD_FROM = -74;
+  let W = DEF.slice();
+  const season = t => 1 + 0.3 * Math.cos(2 * Math.PI * (t + 150) / 365);
+  const seasonMean = ([a, b]) => { let s = 0, n = 0; for (let t = a; t <= b; t++) { s += season(t); n++; } return s / n; };
+  const DEFMEAN = seasonMean(DEF);
+  const Tlen = () => W[1] - W[0];
+  const SC = () => Tlen() / 90 * seasonMean(W) / DEFMEAN;
+  const inW = t => t >= W[0] && t <= W[1];
+
+  // ---- shared colour scale ----
+  const RAMP = ["#e9f2f1", "#b9dad6", "#7fbfb8", "#3f9a92", "#1f6e68"];
+  const RANGE = { revisit: [3, 40], gap: [10, 90], p7: [0, 1], nsens: [0, 4], dlim: [80, 3000], held: [0, 1], blind: [0, 1], unw: [0, 6] };
+  const GOOD_LOW = { revisit: true, gap: true, dlim: true, blind: true };
+  const NOTE = { unw: "darker: more to look at" };
+  function colour(stat, x) {
+    if (!isFinite(x)) return "var(--rule)";
+    const [lo, hi] = RANGE[stat]; let t = (x - lo) / (hi - lo); t = Math.max(0, Math.min(0.999, t)); if (GOOD_LOW[stat]) t = 0.999 - t;
+    return RAMP[Math.floor(t * RAMP.length)];
+  }
+  const fmtStat = (stat, x) => !isFinite(x) ? "never" : stat === "p7" || stat === "held" || stat === "blind" ? (x * 100).toFixed(0) + "%" : stat === "nsens" || stat === "unw" ? String(Math.round(x)) : stat === "dlim" ? Math.round(x).toLocaleString() + " kg/h" : x.toFixed(1) + " d";
+  function legend(id, stat) {
+    const [lo, hi] = RANGE[stat];
+    let lg = RAMP.map((c, k) => `<rect x="${10 + k * 48}" y="4" width="48" height="10" fill="${GOOD_LOW[stat] ? RAMP[RAMP.length - 1 - k] : c}"/>`).join("");
+    lg += `<text x="10" y="28" font-size="10" fill="var(--muted)">${fmtStat(stat, lo)}</text><text x="250" y="28" font-size="10" text-anchor="end" fill="var(--muted)">${fmtStat(stat, hi)}</text><text x="130" y="28" font-size="10" text-anchor="middle" fill="var(--muted)">${NOTE[stat] || "darker is better"}</text>`;
+    document.getElementById(id).innerHTML = lg;
+  }
+  const chipRow = (stats, cur, key) => Object.entries(stats).map(([k, v]) => `<button type="button" class="chip-t${k === cur ? " on" : ""}" data-${key}="${k}" aria-pressed="${k === cur}">${esc(v)}</button>`).join("");
+  const sensRow = (all, set, key) => all.map(v => `<button type="button" class="chip-t${set.has(v) ? " on" : ""}" data-${key}="${esc(v)}" aria-pressed="${set.has(v)}">${esc(v)}</button>`).join("");
+  const SENS = ["EMIT", "Sentinel-2", "EnMAP", "Tanager"], TASKABLE = new Set(["EnMAP", "Tanager"]);
+
+  // ---- persistence posterior (the design plan's placeholder) ----
+  const sd = (a, b) => Math.sqrt(a * b / ((a + b) ** 2 * (a + b + 1)));
+  // E[σ'] after n more valid looks; exact over the outcome for n = 1
+  function sdAfter(a, b, n) {
+    const p = a / (a + b);
+    if (n === 1) return p * sd(a + 1, b) + (1 - p) * sd(a, b + 1);
+    return sd(a + n * p, b + n * (1 - p));
+  }
+
+  // ---- the time window ----
+  const PRESETS = { "last 90 days": [-74, 16], "last 12 months": [-348, 16], "summer (Jun–Aug)": [dayOf(2026, 5, 1), dayOf(2026, 7, 31)], "autumn (Sep–Nov)": [dayOf(2026, 8, 1), dayOf(2026, 10, 30)] };
+  function windraw() {
+    document.getElementById("win-label").textContent = `${dty(W[0])} – ${dty(W[1])} · ${Tlen()} days`;
+    document.getElementById("win-presets").innerHTML = Object.entries(PRESETS).map(([k, v]) => `<button type="button" class="chip-t${v[0] === W[0] && v[1] === W[1] ? " on" : ""}" data-preset="${esc(k)}">${esc(k)}</button>`).join("");
+    const X = d => 10 + (d - HMIN) / (HMAX - HMIN) * 620;
+    let s = `<rect x="${X(W[0])}" y="4" width="${X(W[1]) - X(W[0])}" height="40" fill="var(--sea-soft)"/>`;
+    for (let t = HMIN; t < TODAY - 3; t += 7) {
+      const n = Math.round(6 * season(t) * (0.7 + 0.6 * frac(Math.sin(t * 3.3) * 1e4))), h = n * 4.2, on = inW(t + 3);
+      s += `<rect x="${X(t) + 0.6}" y="${44 - h}" width="${X(t + 7) - X(t) - 1.2}" height="${h}" fill="${on ? "var(--sea)" : "var(--rule)"}"/>`;
+    }
+    s += `<rect x="${X(TODAY)}" y="4" width="${X(HMAX) - X(TODAY)}" height="40" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${(X(TODAY) + X(HMAX)) / 2}" y="28" font-size="9" text-anchor="middle" fill="var(--muted)">planner</text>`;
+    s += `<line x1="${X(TODAY)}" x2="${X(TODAY)}" y1="2" y2="48" stroke="var(--oracle)"/><text x="${X(TODAY) - 3}" y="60" font-size="9" text-anchor="end" fill="var(--oracle)">today</text>`;
+    [[2026, 0, "Jan 2026"], [2026, 3, "Apr"], [2026, 6, "Jul"], [2026, 9, "Oct"]].forEach(([y, m, lab]) => { const d = dayOf(y, m, 1); s += `<line x1="${X(d)}" x2="${X(d)}" y1="44" y2="48" stroke="var(--muted)"/><text x="${X(d)}" y="60" font-size="9" text-anchor="middle" fill="var(--muted)">${lab}</text>`; });
+    document.getElementById("win-hist").innerHTML = s;
+    document.getElementById("win-a").value = W[0]; document.getElementById("win-b").value = W[1];
+  }
+  function redraw() { windraw(); wdraw(); gdraw(); draw(); }
+  document.getElementById("win-a").addEventListener("input", e => { W = [Math.min(+e.target.value, W[1] - 7), W[1]]; redraw(); });
+  document.getElementById("win-b").addEventListener("input", e => { W = [W[0], Math.max(+e.target.value, W[0] + 7)]; redraw(); });
+  document.getElementById("win").addEventListener("click", e => { const p = e.target.closest("[data-preset]"); if (p) { W = PRESETS[p.dataset.preset].slice(); redraw(); } });
+
+  // ---- globe tab: H3 resolution 3, drawn as 10° squares ----
+  const LAND = [[[12, 15]], [[3, 8], [11, 15], [26, 34]], [[1, 9], [12, 14], [18, 34]], [[3, 11], [17, 35]], [[5, 11], [17, 32]], [[6, 10], [17, 32]], [[6, 9], [16, 27], [28, 31]], [[7, 9], [16, 23], [25, 26], [28, 30]], [[10, 12], [17, 23], [28, 31]], [[10, 14], [19, 22], [29, 32]], [[11, 14], [19, 22], [31, 32]], [[11, 13], [19, 21], [31, 34]], [[11, 12], [20, 20], [32, 33]], [[11, 12], [35, 35]], [[11, 11]], [], [[0, 35]], [[0, 35]]];
+  const wLand = (i, j) => LAND[j].some(([a, b]) => i >= a && i <= b);
+  const REGIONS = [{ n: "Permian Basin", c: [7, 5], held: 0.62, drawn: true }, { n: "Hassi Messaoud", c: [18, 5], held: 0.31 }, { n: "South Turkmenistan", c: [23, 5], held: 0.18 }];
+  const WSTATS = { revisit: "clear revisit (days)", gap: "longest gap (days)", p7: "P(a look within 7 days)", blind: "share nobody sees", unw: "unexplained plumes", nsens: "missions that see it", dlim: "detection limit (kg/h)", held: "share we hold" };
+  let wStat = "revisit", wSel = [7, 5];
+  const wSens = new Set(["EMIT"]);
+  function wStats(i, j) {
+    const lat = 85 - 10 * j, a = Math.abs(lat), T = Tlen();
+    if (j >= 16) return { v: 0, tau: Infinity, gap: Infinity, p7: 0, nsens: 0, dlim: Infinity, held: 0, blind: 1, unw: 0 };
+    const cloud = (a < 12 ? 0.62 : a < 38 ? 0.28 : a < 60 ? 0.5 : 0.6) + 0.08 * Math.sin(i / 2.3 + j);
+    const reg = REGIONS.find(s => s.c[0] === i && s.c[1] === j);
+    const base = { "EMIT": a <= 52 ? 8 + 10 * (a / 52) ** 2 : 0, "Sentinel-2": 18 * (1 + a / 90), "EnMAP": reg ? 3 : 0.8, "Tanager": reg ? 7 : 2.5 };
+    const per = [...wSens].map(s => base[s] * (1 - cloud) * SC());
+    const v = per.reduce((x, y) => x + y, 0) * (per.length > 1 ? 0.9 : 1), tau = v > 0.05 ? T / v : Infinity;
+    const emitEdge = wSens.size === 1 && wSens.has("EMIT") && a > 40 && a <= 52 ? 0.35 : 0;
+    const unw = reg && reg.drawn ? visCand().length : a <= 60 ? Math.round(5 * frac(Math.sin(i * 12.9898 + j * 78.233) * 43758) ** 3 * Math.min(1.5, SC())) : 0;
+    return { v, tau, gap: isFinite(tau) ? Math.min(T, tau * (2.6 + 0.6 * Math.cos(i / 3))) : Infinity, p7: isFinite(tau) ? 1 - Math.exp(-7 / tau) : 0, nsens: per.filter(x => x > 0.5).length,
+      dlim: wSens.has("Tanager") ? 130 : wSens.has("EMIT") && base.EMIT > 0 ? 260 : wSens.has("EnMAP") ? 380 : wSens.has("Sentinel-2") ? 2600 : Infinity,
+      held: reg ? reg.held : 0, blind: !isFinite(tau) ? 1 : Math.min(1, emitEdge + (cloud > 0.55 ? 0.25 : 0.03)), unw };
+  }
+  function wdraw() {
+    document.getElementById("w-stat").innerHTML = chipRow(WSTATS, wStat, "wstat");
+    document.getElementById("w-sens").innerHTML = sensRow(SENS, wSens, "wsens");
+    const C = 11, Y0 = 14;
+    let s = `<rect width="400" height="214" fill="var(--panel)"/>`;
+    for (let i = 0; i < 36; i++) for (let j = 0; j < 18; j++) {
+      if (!wLand(i, j)) continue;
+      const st = wStats(i, j), on = wSel[0] === i && wSel[1] === j;
+      s += `<rect x="${i * C + 2}" y="${j * C + Y0}" width="${C - 1}" height="${C - 1}" fill="${colour(wStat, st[wStat === "revisit" ? "tau" : wStat])}" stroke="${on ? "var(--oracle)" : "none"}" stroke-width="2" data-wcell="${i},${j}"/>`;
+    }
+    if (wSens.has("EMIT")) [52, -52].forEach(l => { const y = Y0 + (90 - l) / 10 * C; s += `<line x1="0" x2="400" y1="${y}" y2="${y}" stroke="var(--muted)" stroke-dasharray="4 3"/>`; });
+    if (wSens.has("EMIT")) s += `<text x="4" y="${Y0 + 15.2 * C}" font-size="9" fill="var(--muted)">dashed: EMIT (on the ISS) sees only between 52° N and 52° S</text>`;
+    REGIONS.forEach(st => { const [i, j] = st.c; s += `<circle cx="${i * C + 7}" cy="${j * C + Y0 + 5}" r="2.6" fill="var(--ink)"/>`; });
+    s += `<text x="${7 * C - 50}" y="${5 * C + Y0 - 3}" font-size="9" fill="var(--ink)">Permian</text>`;
+    s += `<text x="4" y="10" font-size="9" fill="var(--muted)">● campaign regions · grey: no mission sees it</text>`;
+    document.getElementById("w-map").innerHTML = s;
+    legend("w-legend", wStat);
+    const [i, j] = wSel, st = wStats(i, j), reg = REGIONS.find(x => x.c[0] === i && x.c[1] === j);
+    const lat = 90 - 10 * j, lon = -180 + 10 * i;
+    const go = reg ? reg.drawn ? `<button type="button" class="bt pri" data-act="to-region" style="margin-top:0.4rem">Open the ${esc(reg.n)} region</button>` : `<span>Region ${esc(reg.n)} (not drawn in this mockup)</span>` : `<span>No region here; draw an area to open one.</span>`;
+    document.getElementById("w-cell").innerHTML = `<b>${lat - 10}° to ${lat}° ${lat > 0 ? "N" : "S"}, ${lon}° to ${lon + 10}°</b> (median of its fine cells) ${badge("est", "cell")}<br>valid looks ${st.v.toFixed(0)} in ${Tlen()} days · clear revisit ${fmtStat("revisit", st.tau)} · longest gap ${fmtStat("gap", st.gap)} · P(look within 7 days) ${fmtStat("p7", st.p7)} · nobody sees ${fmtStat("blind", st.blind)} · unexplained plumes ${st.unw} · detection limit ${fmtStat("dlim", st.dlim)} · we hold ${fmtStat("held", st.held)}<br>${go}`;
+  }
+  document.getElementById("zoom-globe").addEventListener("click", e => {
+    const st = e.target.closest("[data-wstat]"); if (st) { wStat = st.dataset.wstat; wdraw(); return; }
+    const sn = e.target.closest("[data-wsens]"); if (sn) { const v = sn.dataset.wsens; if (wSens.has(v) && wSens.size > 1) wSens.delete(v); else wSens.add(v); wdraw(); return; }
+    const c = e.target.closest("[data-wcell]"); if (c) { wSel = c.dataset.wcell.split(",").map(Number); wdraw(); return; }
+    if (e.target.closest("[data-act=to-region]")) showTab("region");
+  });
+
+  // ---- locations and their scenes ----
+  // a scene: { t, cloud (whole scene, %), held, rec (run for this location), clear, det };
+  // clear and det are what the pixels show, known to the page only when held and rec
+  const CLEAR_MAX = 30;
+  const rng = seed => { let k = 0; return () => frac(Math.sin(seed * 91.7 + (k++) * 12.9898) * 43758.5453); };
+  const land = (i, j) => Math.sin(i / 3.1) + Math.cos(j / 2.4 + i / 7) > -0.4;
+  function cellLooks(i, j, s) {
+    const cloud = 0.35 + 0.25 * Math.sin(i / 4 + j / 3);
+    const base = { "EMIT": 13 + 6 * Math.cos(j / 3), "Sentinel-2": 22, "EnMAP": 4 + 2 * Math.sin(i / 2), "Tanager": 9 + 4 * Math.sin((i + j) / 4) }[s];
+    const seen = s === "EMIT" ? j < 12 : true;
+    return seen ? Math.max(0, base * (1 - cloud)) : 0;
+  }
+  // EMIT scenes over a place before `from`, every 6 to 12 days, cloudier in winter
+  function earlier(first, cloudy, pdet, seed, from, heldFrom) {
+    const r = rng(seed), out = []; let t = first;
+    while (true) {
+      t -= 6 + 6 * r(); if (t < HMIN - 2) break;
+      const cl = Math.max(0, Math.min(100, Math.round(100 * (cloudy + 0.45 * (r() - 0.5) - 0.25 * (season(t) - 1) / 0.3))));
+      const clear = cl < CLEAR_MAX ? r() < 0.85 : r() < 0.15, det = clear && r() < pdet ? 1 : 0;
+      if (t < from) out.push({ t: Math.floor(t), cloud: cl, held: heldFrom != null && t >= heldFrom, rec: false, clear, det });
+    }
+    return out;
+  }
+  function mkLoc(d) {
+    const r = rng(d.seed);
+    const sc = d.recent.map(([t, k]) => ({ t, cloud: k === "x" ? 45 + Math.round(45 * r()) : Math.round(25 * r()), held: true, rec: true, clear: k !== "x", det: k === "p" ? 1 : 0 }));
+    (d.extra || []).forEach(([t, cl]) => sc.push({ t, cloud: cl, held: false, rec: false, clear: true, det: 0 }));
+    const first = Math.min(...sc.map(x => x.t));
+    return { ...d, mon: new Set(), scenes: earlier(first, d.cloudy, d.pdet, d.seed, HELD_FROM).concat(sc).sort((a, b) => a.t - b.t) };
+  }
+  const LOCS = [
+    mkLoc({ id: "pad7", n: "pad 7", k: "well pad", c: [8, 6], cloudy: 0.3, pdet: 0.5, seed: 1, extra: [[9, 4]], recent: [[-70, "p"], [-63, "c"], [-57, "p"], [-51, "x"], [-45, "x"], [-40, "x"], [-34, "c"], [-29, "p"], [-23, "c"], [-17, "c"], [-14, "x"], [-11, "p"], [-5, "c"], [-2, "p"]] }),
+    mkLoc({ id: "cs12", n: "compressor station 12", k: "compressor", c: [14, 8], end: true, dx: 18, dy: -12, cloudy: 0.5, pdet: 0.2, seed: 2, recent: [[-71, "c"], [-65, "c"], [-54, "p"], [-45, "c"], [-36, "c"], [-28, "x"], [-20, "x"], [-12, "x"], [-3, "x"], [6, "x"]] }),
+    mkLoc({ id: "gp2", n: "gas plant 2", k: "gas plant", c: [12, 8], end: true, cloudy: 0.4, pdet: 0.1, seed: 3, recent: [[-69, "c"], [-57, "c"], [-48, "c"], [-34, "c"], [-23, "c"], [-15, "c"], [-6, "x"], [3, "x"]] }),
+    mkLoc({ id: "pad3", n: "pad 3", k: "well pad", c: [3, 4], cloudy: 0.4, pdet: 0.3, seed: 4, recent: [[-67, "c"], [-49, "p"], [-40, "x"], [-32, "c"], [-25, "x"], [-19, "c"], [-8, "p"], [4, "c"]] }),
+    mkLoc({ id: "tb9", n: "tank battery 9", k: "tank battery", c: [5, 9], cloudy: 0.4, pdet: 0.5, seed: 5, recent: [[-72, "c"], [-59, "p"], [-50, "x"], [-40, "c"], [-29, "p"], [-17, "c"], [-4, "p"], [10, "x"]] }),
+  ];
+  // ---- EMIT overpasses over the region: one swath per date, covering every source inside it ----
+  const PHI = 15 * Math.PI / 180, NX = Math.cos(PHI), NY = Math.sin(PHI), AX = Math.sin(PHI), AY = -Math.cos(PHI);
+  const pxy = loc => [loc.c[0] * 20 + 10, loc.c[1] * 20 + 20];
+  const uOf = loc => { const [x, y] = pxy(loc); return x * NX + y * NY; };
+  const PASSES = [];
+  function buildPasses() {
+    const byT = new Map();
+    LOCS.forEach(loc => loc.scenes.forEach(x => { if (!byT.has(x.t)) byT.set(x.t, []); byT.get(x.t).push([loc, x]); }));
+    [...byT.keys()].sort((a, b) => a - b).forEach(t => {
+      const grp = byT.get(t), r = rng(1000 + t), o = grp[0][1], us = grp.map(([l]) => uOf(l)), lo = Math.min(...us), hi = Math.max(...us);
+      // a scene we do not hold yet inside the window is drawn narrow, so it covers only its own source
+      const narrow = !o.held && t >= HELD_FROM, w = narrow ? 40 : Math.max(60, hi - lo + 24);
+      const u0 = narrow ? lo - 20 : lo - (w - (hi - lo)) * (0.2 + 0.6 * r());
+      const pass = { t, u0, w, cloud: o.cloud, covers: grp.map(([l]) => l.id) };
+      if (!narrow) LOCS.forEach(l => {
+        if (pass.covers.includes(l.id)) return;
+        const u = uOf(l); if (u < u0 || u > u0 + w) return;
+        // inside the window the looks we hold decide: the other sources under this swath were cloudy
+        const clear = t >= HELD_FROM ? false : (o.cloud < CLEAR_MAX ? r() < 0.85 : r() < 0.15);
+        l.scenes.push({ t, cloud: o.cloud, held: o.held, rec: o.held && o.rec, clear, det: 0 }); pass.covers.push(l.id);
+      });
+      PASSES.push(pass);
+    });
+    LOCS.forEach(l => l.scenes.sort((a, b) => a.t - b.t));
+  }
+  buildPasses();
+  function addPasses(loc) {
+    const u = uOf(loc);
+    loc.scenes.forEach(x => { const p = PASSES.find(q => q.t === x.t && u >= q.u0 && u <= q.u0 + q.w); if (p) p.covers.push(loc.id); else PASSES.push({ t: x.t, u0: u - 20, w: 40, cloud: x.cloud, covers: [loc.id] }); });
+    PASSES.sort((a, b) => a.t - b.t);
+  }
+  const sceneOf = (id, t) => LOCS.find(l => l.id === id).scenes.find(x => x.t === t);
+  const passHeld = p => p.covers.some(id => sceneOf(id, p.t).held);
+  function mkCand(d) {
+    const sc = earlier(17, d.cloudy, d.pdet, d.seed, 17, HELD_FROM);
+    if (d.day != null) sc.push({ t: d.day, cloud: 8, held: d.day >= HELD_FROM, rec: false, clear: true, det: 1 });
+    return { ...d, scenes: sc.sort((a, b) => a.t - b.t) };
+  }
+  const CAND = [
+    mkCand({ id: "c1", n: "unexplained plume", k: "ours, validated", pv: "held", why: "EMIT plume, validated; no source within 1 km", day: -28, c: [6, 7], cloudy: 0.35, pdet: 0.35, seed: 11 }),
+    mkCand({ id: "c2", n: "reported plume", k: "a provider's list", pv: "cat", why: "in the provider's plume list; not in our detections", day: -1, c: [18, 9], cloudy: 0.5, pdet: 0.3, seed: 12 }),
+    mkCand({ id: "c3", n: "compressor station 31", k: "infrastructure inventory", pv: "cat", why: "in the inventory; no source at it", day: null, c: [17, 10], cloudy: 0.55, pdet: 0.2, seed: 13 }),
+    mkCand({ id: "c4", n: "flare cluster", k: "Sentinel-2 hotspot", pv: "held", why: "validated large plumes in 3 Sentinel-2 scenes this year", day: null, c: [2, 2], cloudy: 0.3, pdet: 0.3, seed: 14 }),
+  ];
+  const candState = {};
+  const visCand = () => CAND.filter(c => !candState[c.id] && (c.day == null || inW(c.day)));
+  const known = x => x.held && x.rec;
+  const validEst = x => known(x) ? x.clear : x.cloud < CLEAR_MAX;
+
+  // coverage of a location for a set of sensors: EMIT from its scenes, the others from the region's estimate
+  function locCov(loc, sens) {
+    const T = Tlen(), S = loc.scenes.filter(x => inW(x.t)), emit = sens.has("EMIT");
+    const V = emit ? S.filter(validEst) : [];
+    const others = [...sens].filter(s => s !== "EMIT").reduce((a, s) => a + cellLooks(loc.c[0], loc.c[1], s) * SC(), 0);
+    const v = (V.length + others) * (sens.size > 1 ? 0.9 : 1), tau = v > 0.05 ? T / v : Infinity;
+    let gap = Infinity, since = Infinity, last = null, cloudySince = 0;
+    if (emit) {
+      const ts = [W[0], ...V.map(x => x.t), W[1]]; gap = 0;
+      for (let k = 1; k < ts.length; k++) gap = Math.max(gap, ts[k] - ts[k - 1]);
+      if (V.length) { last = V[V.length - 1]; since = W[1] - last.t; cloudySince = S.filter(x => x.t > last.t && !validEst(x)).length; }
+      if (sens.size > 1 && isFinite(tau)) { gap = Math.min(gap, tau * 2.4); const s2 = Math.round(tau * 0.8); if (s2 < since) { since = s2; last = { t: W[1] - s2, other: true }; cloudySince = 0; } }
+    } else if (isFinite(tau)) { gap = Math.min(T, tau * 2.4); since = Math.round(tau * 0.8); last = { t: W[1] - since, other: true }; }
+    return { v, tau, gap, since, last, cloudySince, nKnown: V.filter(known).length, nLikely: V.filter(x => !known(x)).length };
+  }
+  function locPast(loc) {
+    const S = loc.scenes.filter(x => inW(x.t)), held = S.filter(x => x.held), rec = held.filter(x => x.rec), clear = rec.filter(x => x.clear);
+    const notHeld = S.filter(x => !x.held);
+    return { S, held, rec, clear, plumes: clear.filter(x => x.det), unrec: held.filter(x => !x.rec), notHeld, likely: notHeld.filter(x => x.cloud < CLEAR_MAX) };
+  }
+  const locAt = (i, j) => LOCS.find(r => r.c[0] === i && r.c[1] === j);
+  // the region is an area location; a source gets the area's sensors and its own point's
+  const AREA = { n: "Permian Basin", mon: new Set(["EMIT"]) };
+  const effMon = loc => new Set([...AREA.mon, ...loc.mon]);
+  function cellStats(i, j) {
+    const ss = [...gSens], loc = locAt(i, j);
+    const dlim = ss.includes("EMIT") || ss.includes("Tanager") || ss.includes("EnMAP") ? Math.round((ss.includes("Tanager") ? 120 : ss.includes("EMIT") ? 250 : 350) * (1 + 0.3 * Math.sin(i + j))) : Math.round(2500 * (1 + 0.2 * Math.sin(i)));
+    const per = ss.map(s => cellLooks(i, j, s) * SC()), nsens = per.filter(x => x > 0.5).length;
+    if (loc) {
+      const st = locCov(loc, gSens), p = locPast(loc);
+      return { ...st, p7: isFinite(st.tau) ? 1 - Math.exp(-7 / st.tau) : 0, nsens, dlim, held: p.S.length ? p.held.length / p.S.length : 0 };
+    }
+    const T = Tlen(), v = per.reduce((a, b) => a + b, 0) * (ss.length > 1 ? 0.9 : 1), tau = v > 0.05 ? T / v : Infinity;
+    return { v, tau, gap: isFinite(tau) ? Math.min(T, tau * (2.4 + 0.8 * Math.cos(i / 2))) : Infinity, p7: isFinite(tau) ? 1 - Math.exp(-7 / tau) : 0, nsens, dlim, held: Math.max(0, Math.min(1, 0.55 + 0.4 * Math.sin(i / 3 - j / 5))) };
+  }
+
+  // ---- provenance badges ----
+  const TIP = {
+    held: "Held: a fact from our database (scenes ingested, looks recorded for this source, plumes detected and reviewed).",
+    cat: "Catalog: a fact about what exists, from catalog metadata before any ingest (scenes whose footprint covers the source, their times, their cloud cover as a whole).",
+    likely: "Estimate: a scene we do not hold counts as likely clear when its whole-scene cloud cover is under 30 %; known once ingested and run for this source.",
+    last: "Estimate: the last clear look is a scene we do not hold yet, counted as likely clear from its scene cloud cover.",
+    overdue: "Estimate: days since the last clear look over the clear revisit in the window; rests on likely clear scenes wherever we do not hold them.",
+    free: "Estimate: the chance of no clear look in the next 14 days from the sensors monitoring this source (through its areas and points) that we do not task (Poisson on their clear revisit).",
+    pri: "Estimate: tasking priority, overdue times the chance of no free look.",
+    cell: "Estimate: valid looks are the clear looks we hold plus the scenes we do not hold whose scene cloud cover is under 30 %.",
+  };
+  const badge = (kind, tip) => `<span class="pv ${kind}" title="${esc(TIP[tip || kind])}">${kind === "cat" ? "catalog" : kind === "est" ? "estimate" : "held"}</span>`;
+
+  // ---- region tab: H3 resolution 7, locations and discover ----
+  const GW = 20, GH = 14, CW = 20, CH = 20, HORIZON = 14;
+  const STATS = { revisit: "clear revisit (days)", gap: "longest gap (days)", p7: "P(a look within 7 days)", nsens: "sensors that see it", dlim: "detection limit (kg/h)", held: "share we hold" };
+  const VIEWS = { locations: "Sources", discover: "Discover" };
+  let gStat = "revisit", gSel = [8, 6], gLoc = "pad7", view = "locations", tSens = "Tanager", drafted = false, nReq = 0, nBf = 0;
+  const gSens = new Set(["EMIT"]), picked = new Set(["cs12", "gp2"]), requested = new Set(), jlog = [];
+  function rows() {
+    return LOCS.map(loc => {
+      const em = effMon(loc), cov = locCov(loc, new Set(["EMIT", ...em])), past = locPast(loc), free = new Set([...em].filter(s => !TASKABLE.has(s)));
+      const fr = free.size ? locCov(loc, free) : { tau: Infinity };
+      const o = isFinite(cov.since) && isFinite(cov.tau) ? cov.since / cov.tau : Infinity, pNo = isFinite(fr.tau) ? Math.exp(-HORIZON / fr.tau) : 1;
+      return { loc, cov, past, o, pNo, pri: (isFinite(o) ? o : 5) * pNo };
+    }).sort((a, b) => (isFinite(b.o) ? b.o : 1e9) - (isFinite(a.o) ? a.o : 1e9));
+  }
+  function backfill(ids) {
+    let nI = 0, nR = 0, exp = 0, got = 0, pl = 0; nBf += 1;
+    LOCS.filter(l => ids.includes(l.id)).forEach(loc => {
+      const p = locPast(loc);
+      p.unrec.forEach(x => { x.rec = true; nR++; if (x.clear) { got++; pl += x.det; } exp += x.cloud < CLEAR_MAX ? 1 : 0; });
+      p.notHeld.slice().reverse().forEach(x => { x.held = true; x.rec = true; nI++; exp += x.cloud < CLEAR_MAX ? 1 : 0; if (x.clear) { got++; pl += x.det; } });
+      if (loc.id === "pad7" && PAD.scenes.find(x => x.t === 9).held) R[0].g = "have";
+    });
+    const names = LOCS.filter(l => ids.includes(l.id)).map(l => l.n).join(", ");
+    jlog.push(`backfill ${nBf}: ${names}, ${dty(W[0])} – ${dty(W[1])}, EMIT L2B, newest first through staging: ${nI} scenes ingested, ${nR} held scenes run for the source`, `the catalog estimated ~${exp} likely clear; ${got} were clear over the source, ${pl} with a plume (now held)`);
+  }
+  function locationsHtml() {
+    const rs = rows();
+    let h = `<div class="row2"><span class="small"><b>${esc(AREA.n)}</b> is a monitored area:</span>${["EMIT", "Sentinel-2"].map(s => `<button type="button" class="mon${AREA.mon.has(s) ? " on" : ""}" data-amon="${s}" aria-pressed="${AREA.mon.has(s)}">${s}</button>`).join("")}<span class="small">every new scene over the basin is ingested, for every source inside it</span></div><p class="small" style="margin:0">Each source's past, now and next ${HORIZON} days in the window. ${badge("held")} a fact from our database · ${badge("cat")} a fact from catalog metadata · ${badge("est", "likely")} a guess (likely clear, overdue and priority are all estimates); hover a badge or a number for what it rests on.</p>`;
+    h += `<div class="srank-wrap"><table class="srank"><thead><tr><th></th><th class="grp2" colspan="2">Past</th><th class="grp2" colspan="2">Now</th><th class="grp2" colspan="2">Next ${HORIZON} days</th></tr><tr><th>Source</th><th>Held ${badge("held")}</th><th>Not held ${badge("cat")}</th><th>Monitored by</th><th>Last clear look</th><th>Free look ${badge("est", "free")}</th><th>Task</th></tr></thead><tbody>`;
+    h += rs.map(({ loc, cov, past, o, pNo, pri }) => {
+      const lastTxt = cov.last ? `${dt(cov.last.t)}${cov.last.other ? " (Sentinel-2)" : ""} ${known(cov.last) ? badge("held") : badge("est", "last")}` : `none in window`;
+      const od = isFinite(o) ? `${cov.since} d ago · <span class="lv ${o >= 2 ? "warn" : "good"}" title="${esc(TIP.overdue)}">${o.toFixed(1)}× ${o >= 2 ? "overdue" : "on time"}</span>` : `<span class="lv warn">no clear look</span>`;
+      const why = cov.cloudySince ? `<span class="sub2">EMIT covered it ${cov.cloudySince} time${cov.cloudySince > 1 ? "s" : ""} since, ${cov.cloudySince > 1 ? "all" : ""} cloudy</span>` : "";
+      const heldTxt = past.held.length ? `${past.held.length} scene${past.held.length === 1 ? "" : "s"}<span class="sub2">${past.clear.length} clear · ${past.plumes.length} plume${past.plumes.length === 1 ? "" : "s"}${past.unrec.length ? ` · ${past.unrec.length} not yet run here` : ""}</span>` : `none`;
+      const nb = past.notHeld.length + past.unrec.length;
+      const notTxt = `${past.notHeld.length} scene${past.notHeld.length === 1 ? "" : "s"}<span class="sub2" title="${esc(TIP.likely)}">~${past.likely.length} likely clear</span>${nb ? `<button type="button" class="bt sm" data-act="backfill" data-loc="${loc.id}" title="A source backfill: the scenes covering this source in the window, as a crop">Backfill</button>` : ""}`;
+      const mon = ["EMIT", "Sentinel-2"].map(s => { const via = AREA.mon.has(s) && !loc.mon.has(s), on = loc.mon.has(s); return `<button type="button" class="mon${on ? " on" : via ? " via" : ""}" data-mon="${loc.id}|${s}" aria-pressed="${on || via}" title="${s}: ${via ? "through the " + AREA.n + " area" : on ? "on as a point location: new scenes covering this source are ingested as a crop" : "off"}">${s === "Sentinel-2" ? "S2" : s}${via ? " · area" : on ? " · point" : ""}</button>`; }).join("");
+      const freeTxt = `${(pNo * 100).toFixed(0)}% none<span class="sub2" title="${esc(TIP.pri)}">priority ${pri.toFixed(2)}</span>`;
+      return `<tr data-loc="${loc.id}" class="${loc.id === gLoc ? "sel" : ""}"><td>${esc(loc.n)}${loc.isNew ? ` <span class="lv warn">new</span>` : ""}<span class="sub2">${esc(loc.k)}</span>${loc.id === "pad7" ? `<button type="button" class="bt sm" data-act="to-location">Open</button>` : ""}</td><td>${heldTxt}</td><td>${notTxt}</td><td>${mon}</td><td>${lastTxt}<span class="sub2">${od}</span>${why}</td><td>${freeTxt}</td><td><input type="checkbox" data-pick="${loc.id}" ${picked.has(loc.id) ? "checked" : ""} aria-label="Task ${esc(loc.n)}">${requested.has(loc.id) ? ` <span class="lv warn">requested</span>` : ""}</td></tr>`;
+    }).join("");
+    h += `</tbody></table></div>`;
+    const bfAll = rs.filter(x => x.past.notHeld.length + x.past.unrec.length).length;
+    h += `<div class="row2"><button type="button" class="bt" data-act="backfill-all" ${bfAll ? "" : "disabled"} title="An area backfill: every scene over the basin in the window, so every source inside it">Backfill the area (the window)</button><span class="small">Task with</span><span class="chips">${["Tanager", "EnMAP"].map(s => `<button type="button" class="chip-t${s === tSens ? " on" : ""}" data-tsens="${s}">${s}</button>`).join("")}</span><button type="button" class="bt pri" data-act="draft" ${picked.size ? "" : "disabled"}>Draft a tasking request (${picked.size})</button></div>`;
+    if (drafted) {
+      const tg = rs.filter(x => picked.has(x.loc.id)).sort((a, b) => b.pri - a.pri);
+      h += `<div class="req"><b>Request draft · ${esc(tSens)} · ${dt(TODAY + 1)} – ${dt(TODAY + HORIZON)}</b><span class="small">${tg.map((x, k) => `${k + 1}. ${esc(x.loc.n)} (priority ${x.pri.toFixed(2)} ${badge("est", "pri")})`).join(" · ")}</span><div class="row2"><button type="button" class="bt pri" data-act="record">Record the request</button><button type="button" class="bt" data-act="export">Export as GeoJSON</button></div></div>`;
+    }
+    return h;
+  }
+  function discoverHtml() {
+    const cs = visCand();
+    let h = `<p class="small" style="margin:0">What we do not watch yet, with the evidence for each in the window (held or catalog, never an estimate). Inside the ${esc(AREA.n)} area a candidate becomes a source; outside every area, a point location.</p>`;
+    h += cs.length ? `<div class="srank-wrap"><table class="srank"><thead><tr><th>Candidate</th><th>Evidence</th><th>Scenes covering</th><th></th></tr></thead><tbody>${cs.map(c => { const S = c.scenes.filter(x => inW(x.t)); return `<tr><td>${esc(c.n)}<span class="sub2">${esc(c.k)}</span></td><td>${esc(c.why)}${c.day != null ? " · " + dt(c.day) : ""} ${badge(c.pv)}</td><td class="n">${S.length} ${badge("cat")}<span class="sub2">${S.filter(x => x.held).length} held</span></td><td><button type="button" class="bt pri sm" data-act="add" data-c="${c.id}">Add as a source</button> <button type="button" class="bt sm" data-act="attr" data-c="${c.id}">Attribution</button> <button type="button" class="bt sm" data-act="dismiss" data-c="${c.id}">Dismiss</button></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="small">No candidates in this window.</p>`;
+    return h;
+  }
+  let gMode = "stats", gPass = null;
+  const MODES = { stats: "Statistics", scenes: "Scenes" };
+  function bandPath(p) {
+    const L = 700, a = [p.u0 * NX, p.u0 * NY], b = [(p.u0 + p.w) * NX, (p.u0 + p.w) * NY], pt = (q, k) => `${(q[0] + k * L * AX).toFixed(1)},${(q[1] + k * L * AY).toFixed(1)}`;
+    return `M${pt(a, -1)} L${pt(a, 1)} L${pt(b, 1)} L${pt(b, -1)} Z`;
+  }
+  function lookTxt(x) {
+    if (!x) return "not covered";
+    if (known(x)) return x.clear ? (x.det ? "clear, plume" : "clear, no plume") : "cloudy over it";
+    return x.cloud < CLEAR_MAX ? "likely clear" : "likely cloudy";
+  }
+  function drawScenes() {
+    const inPass = PASSES.filter(p => inW(p.t));
+    if (gPass != null && !inPass.some(p => p.t === gPass)) gPass = inPass.length ? inPass[inPass.length - 1].t : null;
+    const cur = gPass == null ? null : inPass.find(p => p.t === gPass);
+    let s = `<rect width="400" height="300" fill="var(--panel)"/><defs>${cur ? `<clipPath id="bandclip"><path d="${bandPath(cur)}"/></clipPath>` : ""}</defs>`;
+    for (let i = 0; i < GW; i++) for (let j = 0; j < GH; j++) if (land(i, j)) s += `<rect x="${i * CW}" y="${j * CH + 10}" width="${CW - 1}" height="${CH - 1}" fill="var(--rule)" opacity=".45"/>`;
+    if (!cur) inPass.forEach(p => { s += `<path d="${bandPath(p)}" fill="var(--sea)" opacity=".06" data-pass="${p.t}"/>`; });
+    else {
+      const held = passHeld(cur), r = rng(2000 + cur.t);
+      s += `<path d="${bandPath(cur)}" fill="${held ? "var(--sea-soft)" : "none"}" stroke="var(--sea)" stroke-width="1.5" stroke-dasharray="${held ? "0" : "6 4"}"/>`;
+      let blobs = ""; for (let k = 0; k < Math.round(cur.cloud / 6); k++) { const f = cur.u0 + cur.w * r(), yy = 10 + 280 * r(), sa = (yy - f * NY) / AY; blobs += `<circle cx="${(f * NX + sa * AX).toFixed(1)}" cy="${yy.toFixed(1)}" r="${(10 + 16 * r()).toFixed(1)}" fill="var(--muted)" opacity=".3"/>`; }
+      s += `<g clip-path="url(#bandclip)">${blobs}</g>`;
+    }
+    LOCS.forEach(l => {
+      const [x, y] = pxy(l), sc = cur ? sceneOf(l.id, cur.t) : null, kind = cur ? (cur.covers.includes(l.id) ? sc : null) : "all";
+      let mk;
+      if (kind === "all" || (cur && !kind)) mk = `<circle cx="${x}" cy="${y}" r="3" fill="var(--ink)" opacity="${kind === "all" ? 1 : 0.35}"/>`;
+      else if (known(kind)) mk = kind.clear ? `<circle cx="${x}" cy="${y}" r="5.5" fill="${kind.det ? "var(--oracle)" : "var(--muted)"}" stroke="var(--paper)" stroke-width="1.5"/>` : `<circle cx="${x}" cy="${y}" r="5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+      else mk = `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${kind.cloud < CLEAR_MAX ? "var(--sea)" : "var(--muted)"}" stroke-width="1.8"/>`;
+      s += mk + `<text x="${l.c[0] * CW + (l.dx || (l.end ? 4 : 16))}" y="${l.c[1] * CH + 24 + (l.dy || 0)}" font-size="10" text-anchor="${l.end ? "end" : "start"}" fill="var(--ink)">${esc(l.n)}</text>`;
+    });
+    s += `<text x="6" y="292" font-size="9" fill="var(--muted)">${cur ? "swath: solid held, dashed not held · grey: cloud · ● plume ● clear ◌ cloudy ○ not held" : "every EMIT swath in the window; darker where they overlap"}</text>`;
+    document.getElementById("g-map").innerHTML = s;
+    document.getElementById("g-passes").innerHTML = inPass.slice().reverse().map(p => { const h = passHeld(p); return `<div class="res${cur && p.t === cur.t ? " sel" : ""}" data-pass="${p.t}" role="button" tabindex="0"><span class="m">${dt(p.t)} · EMIT · ${p.cloud} % cloud ${badge("cat")} · ${h ? "held" : "not held"} · ${p.covers.length} source${p.covers.length === 1 ? "" : "s"}</span></div>`; }).join("") || `<p class="small">No overpasses in the window.</p>`;
+    document.getElementById("g-pass").innerHTML = cur ? `<b>${dty(cur.t)}</b> · EMIT · ${cur.cloud} % scene cloud ${badge("cat")} · ${passHeld(cur) ? "held" : "not held"}<br>${cur.covers.map(id => { const l = LOCS.find(q => q.id === id), x = sceneOf(id, cur.t); return `${esc(l.n)}: ${lookTxt(x)} ${known(x) ? badge("held") : badge("est", "likely")}`; }).join("<br>")}` : `${inPass.length} EMIT overpasses in the window, drawn together; pick one to see its cloud and what it showed at each source.`;
+  }
+  function gdraw() {
+    document.getElementById("g-stat").innerHTML = chipRow(STATS, gStat, "gstat");
+    document.getElementById("g-sens").innerHTML = sensRow(SENS, gSens, "gsens");
+    document.getElementById("g-mode").innerHTML = Object.entries(MODES).map(([k, v]) => `<button type="button" class="${k === gMode ? "on" : ""}" data-gmode="${k}" aria-pressed="${k === gMode}">${v}</button>`).join("");
+    document.getElementById("g-side-stats").hidden = gMode !== "stats";
+    document.getElementById("g-side-scenes").hidden = gMode !== "scenes";
+    if (gMode === "scenes") drawScenes(); else {
+    let s = `<rect width="400" height="300" fill="var(--panel)"/>`;
+    for (let i = 0; i < GW; i++) for (let j = 0; j < GH; j++) {
+      if (!land(i, j)) continue;
+      const st = cellStats(i, j), on = gSel[0] === i && gSel[1] === j;
+      s += `<rect x="${i * CW}" y="${j * CH + 10}" width="${CW - 1}" height="${CH - 1}" fill="${colour(gStat, st[gStat === "revisit" ? "tau" : gStat])}" stroke="${on ? "var(--oracle)" : "none"}" stroke-width="2" data-cell="${i},${j}"/>`;
+    }
+    LOCS.forEach(r => { const [i, j] = r.c, on = r.id === gLoc; s += `<circle cx="${i * CW + 10}" cy="${j * CH + 20}" r="${on ? 4.5 : 3}" fill="var(--ink)" stroke="${on ? "var(--oracle)" : "none"}" stroke-width="2"/><text x="${i * CW + (r.dx || (r.end ? 4 : 16))}" y="${j * CH + 24 + (r.dy || 0)}" font-size="10" text-anchor="${r.end ? "end" : "start"}" fill="var(--ink)">${esc(r.n)}</text>`; });
+    if (view === "discover") visCand().forEach(c => { const [i, j] = c.c, x = i * CW + 10, y = j * CH + 20; s += `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})" fill="var(--panel)" stroke="var(--oracle)" stroke-width="1.8"/><text x="${i > 14 ? x - 9 : x + 9}" y="${y + 4}" font-size="9" text-anchor="${i > 14 ? "end" : "start"}" fill="var(--oracle)">${esc(c.n)}</text>`; });
+    s += `<line x1="0" x2="400" y1="${12 * CH + 10}" y2="${12 * CH + 10}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="4" y="${13 * CH + 10}" font-size="9" fill="var(--muted)">below the dashed line: outside EMIT's swaths (illustrative)</text>`;
+    document.getElementById("g-map").innerHTML = s;
+    legend("g-legend", gStat);
+    const st = cellStats(gSel[0], gSel[1]), here = locAt(gSel[0], gSel[1]);
+    const vTxt = here && gSens.has("EMIT") ? `${st.v.toFixed(0)} (${st.nKnown} held clear + ${st.nLikely} likely clear)` : st.v.toFixed(0);
+    document.getElementById("g-cell").innerHTML = `<b>Cell ${gSel[0]},${gSel[1]}</b>${here ? " (" + esc(here.n) + ")" : ""} ${badge("est", "cell")}<br>valid looks ${vTxt} in ${Tlen()} days · clear revisit ${fmtStat("revisit", st.tau)} · longest gap ${fmtStat("gap", st.gap)} · P(look within 7 days) ${fmtStat("p7", st.p7)} · sensors ${st.nsens} · detection limit ${fmtStat("dlim", st.dlim)} · we hold ${fmtStat("held", st.held)} of covering scenes`;
+    }
+    document.getElementById("g-jobs").innerHTML = `<div class="row2"><b>${esc(VIEWS[view])}</b><span class="chips">${chipRow(VIEWS, view, "view")}</span></div>` + (view === "locations" ? locationsHtml() : discoverHtml()) + `<div class="joblog">${jlog.slice(-3).map(esc).join("<br>")}</div>`;
+  }
+  document.getElementById("zoom-region").addEventListener("click", e => {
+    const st = e.target.closest("[data-gstat]"); if (st) { gStat = st.dataset.gstat; gdraw(); return; }
+    const sn = e.target.closest("[data-gsens]"); if (sn) { const v = sn.dataset.gsens; if (gSens.has(v) && gSens.size > 1) gSens.delete(v); else gSens.add(v); gdraw(); return; }
+    const vw = e.target.closest("[data-view]"); if (vw) { view = vw.dataset.view; gdraw(); return; }
+    const gm = e.target.closest("[data-gmode]"); if (gm) { gMode = gm.dataset.gmode; if (gMode === "scenes" && gPass == null) { const ps = PASSES.filter(p => inW(p.t)); gPass = ps.length ? ps[ps.length - 1].t : null; } gdraw(); return; }
+    const ps = e.target.closest("[data-pass]"); if (ps) { gPass = ps.dataset.pass === "all" ? null : +ps.dataset.pass; gdraw(); return; }
+    const stp = e.target.closest("[data-step]"); if (stp) { const ts = PASSES.filter(p => inW(p.t)).map(p => p.t); if (ts.length) { const k = gPass == null ? ts.length - 1 : ts.indexOf(gPass); gPass = ts[Math.max(0, Math.min(ts.length - 1, k + (+stp.dataset.step)))]; } gdraw(); return; }
+    const pk = e.target.closest("[data-pick]"); if (pk) { const id = pk.dataset.pick; picked.has(id) ? picked.delete(id) : picked.add(id); drafted = false; gdraw(); return; }
+    const ts = e.target.closest("[data-tsens]"); if (ts) { tSens = ts.dataset.tsens; gdraw(); return; }
+    const am = e.target.closest("[data-amon]"); if (am) { const s = am.dataset.amon; if (AREA.mon.has(s)) { AREA.mon.delete(s); jlog.push(`${s} switched off for the ${AREA.n} area: sources inside keep only what their own points monitor`); } else { AREA.mon.add(s); jlog.push(`${s} switched on for the ${AREA.n} area: every new ${s} scene over the basin will be ingested; an area backfill of the window too?`); } gdraw(); return; }
+    const mn = e.target.closest("[data-mon]"); if (mn) { const [id, s] = mn.dataset.mon.split("|"), loc = LOCS.find(l => l.id === id); if (AREA.mon.has(s) && !loc.mon.has(s)) { jlog.push(`${s} reaches ${loc.n} through the ${AREA.n} area; switch it there`); } else if (loc.mon.has(s)) { loc.mon.delete(s); jlog.push(`${s} switched off for the point at ${loc.n}`); } else { loc.mon.add(s); jlog.push(`${s} switched on for ${loc.n} as a point location: new ${s} scenes covering it are ingested as a crop, not over the whole basin; a source backfill too?`); } gdraw(); return; }
+    const b = e.target.closest("[data-act]");
+    if (b && !b.disabled) {
+      const act = b.dataset.act, c = CAND.find(x => x.id === b.dataset.c);
+      if (act === "to-location") { showTab("location"); return; }
+      if (act === "backfill") backfill([b.dataset.loc]);
+      else if (act === "backfill-all") backfill(LOCS.map(l => l.id));
+      else if (act === "draft") drafted = true;
+      else if (act === "record") { nReq += 1; picked.forEach(id => requested.add(id)); jlog.push(`tasking request ${nReq} recorded: ${picked.size} sources, ${tSens}, ${dt(TODAY + 1)} – ${dt(TODAY + HORIZON)}; status requested, fulfilled when an ingested scene covers each source`); drafted = false; }
+      else if (act === "export") jlog.push(`exported the request draft as GeoJSON: ${picked.size} points with their windows`);
+      else if (act === "add") { candState[c.id] = "added"; LOCS.push({ id: c.id, n: c.n, k: c.k, c: c.c, mon: new Set(), scenes: c.scenes, isNew: true }); addPasses(LOCS[LOCS.length - 1]); jlog.push(`${c.n} is now a source inside the ${AREA.n} area: the area already ingests EMIT over it, so its history only needs recording from scenes we hold (Backfill it in Sources)`); view = "locations"; }
+      else if (act === "attr") jlog.push(`opened ${c.n} in Attribution to link it to an asset and an operator`);
+      else if (act === "dismiss") { candState[c.id] = "dismissed"; jlog.push(`${c.n} dismissed; the dismissal is kept with its reason`); }
+      gdraw(); wdraw(); draw(); return;
+    }
+    const tr = e.target.closest("tr[data-loc]"); if (tr) { gLoc = tr.dataset.loc; gSel = LOCS.find(r => r.id === gLoc).c.slice(); gdraw(); return; }
+    const cl = e.target.closest("[data-cell]"); if (cl) { gSel = cl.dataset.cell.split(",").map(Number); const here = locAt(gSel[0], gSel[1]); if (here) gLoc = here.id; gdraw(); return; }
+  });
+
+  // ---- location tab: pad 7 ----
+  const PAD = LOCS[0], PAD_XY = { x: 200, y: 150 };
+  const R = [
+    { id: "emit-l2b-1209", g: "avail", t: "EMIT L2B CH₄ enhancement", when: "9 Dec 18:42", day: 9, lvl: "L2", q: "CH₄ enhancement", sh: "scene", sensor: "EMIT", src: "NASA CMR · LP DAAC", fmt: "COG", lic: "open; reference", cloud: 4, look: true, same: null, fp: [120, 70, 170, 120, -18], reader: true },
+    { id: "emit-l1b-1209", g: "avail", t: "EMIT L1B radiance", when: "9 Dec 18:42", day: 9, lvl: "L1", q: "spectral radiance", sh: "scene", sensor: "EMIT", src: "NASA CMR · LP DAAC", fmt: "netCDF swath", lic: "open; reference", cloud: 4, look: false, same: "emit-l2b-1209", fp: [118, 66, 174, 126, -18], reader: true },
+    { id: "enmap-1209", g: "avail", t: "EnMAP L1B", when: "9 Dec 19:23", day: 9.03, lvl: "L1", q: "spectral radiance", sh: "scene", sensor: "EnMAP", src: "DLR", fmt: "swath", lic: "account needed; reference", cloud: 6, look: false, match: "emit-l2b-1209", fp: [150, 95, 120, 110, 10], reader: false },
+    { id: "s2-1211", g: "avail", t: "Sentinel-2 L1C", when: "11 Dec 17:31", day: 11, lvl: "L1", q: "TOA reflectance", sh: "scene", sensor: "Sentinel-2", src: "a STAC API", fmt: "COG", lic: "open; reference", cloud: 62, look: true, fp: [60, 40, 280, 220, 0], reader: true },
+    { id: "plist-1128", g: "avail", t: "Provider plume list", when: "28 Nov", day: -2, lvl: "L4", q: "plumes", sh: "collection", sensor: "provider", src: "the provider's API", fmt: "GeoJSON", lic: "terms of use; reference", cloud: null, look: false, fp: null, reader: true },
+    { id: "era5-dec", g: "have", t: "ERA5 single levels", when: "1–15 Dec", day: null, span: [1, 15], lvl: "L4", stage: "reanalysis", q: "10 m wind", sh: "field", sensor: "ERA5", src: "Copernicus CDS", fmt: "netCDF", lic: "open; mirror", cloud: null, look: false, fp: null, reader: true },
+  ];
+  let archG = "avail";
+  function archive() {
+    const xs = PAD.scenes.filter(x => inW(x.t) && !x.held && x.t !== 9);
+    if (!xs.length) return null;
+    const lk = xs.filter(x => x.cloud < CLEAR_MAX).length;
+    return { id: "emit-archive", g: archG, t: "EMIT L2B archive over pad 7", when: `${xs.length} scene${xs.length > 1 ? "s" : ""}, ${dty(xs[0].t)} – ${dty(xs[xs.length - 1].t)}`, day: null, lvl: "L2", q: "CH₄ enhancement", sh: "scene", sensor: "EMIT", src: "NASA CMR · LP DAAC", fmt: "COG", lic: "open; reference", cloud: null, look: true, likely: lk, fp: null, reader: true, xs };
+  }
+  const visR = r => r.day == null ? (r.span ? W[1] >= r.span[0] && W[0] <= r.span[1] : true) : inW(r.day);
+  let sel = "emit-l2b-1209";
+  const fLevel = new Set(["L1", "L2", "L3", "L4"]), fSensor = new Set(["EMIT", "EnMAP", "Sentinel-2", "provider", "ERA5"]);
+  const log = [];
+  const allR = () => { const a = archive(); return (a ? [a] : []).concat(R).filter(visR); };
+  const padCounts = () => { const p = locPast(PAD); return { nh: p.clear.length, nd: p.plumes.length, ns: p.held.length }; };
+  function chips(id, set, all) {
+    document.getElementById(id).innerHTML = all.map(v => `<button type="button" class="chip-t${set.has(v) ? " on" : ""}" data-v="${esc(v)}" aria-pressed="${set.has(v)}">${esc(v)}</button>`).join("");
+  }
+  function pills(r) {
+    let p = `<span class="lv">${r.lvl}${r.stage ? " · " + r.stage : ""} · ${esc(r.q)} · ${r.sh}</span>`;
+    if (r.g === "have") p += `<span class="lv good">held</span>`;
+    if (r.g === "staging") p += `<span class="lv warn">in staging</span>`;
+    if (r.xs && r.g === "avail") p += `<span class="lv">~${r.likely} likely clear</span>${badge("est", "likely")}`;
+    else if (r.look && r.g === "avail" && r.cloud != null) p += r.cloud < CLEAR_MAX ? `<span class="lv good">likely a clear look (${r.cloud}% cloud)</span>${badge("est", "likely")}` : `<span class="lv warn">likely cloudy (${r.cloud}%)</span>${badge("est", "likely")}`;
+    if (r.same) p += `<span class="lv">same overpass as the L2B</span>`;
+    if (r.match) p += `<span class="lv">coincident with EMIT</span>`;
+    if (!r.reader) p += `<span class="lv warn">no reader yet</span>`;
+    return p;
+  }
+  function list() {
+    const vis = allR().filter(r => fLevel.has(r.lvl) && fSensor.has(r.sensor));
+    const grp = (g, label) => { const xs = vis.filter(r => r.g === g); return xs.length ? `<div class="grp">${label}</div>` + xs.map(r => `<div class="res${r.id === sel ? " sel" : ""}" data-id="${r.id}" role="button" tabindex="0"><span class="t">${esc(r.t)}</span><span class="m">${esc(r.when)} · ${esc(r.src)}</span><span class="pills">${pills(r)}</span></div>`).join("") : ""; };
+    document.getElementById("results").innerHTML = grp("staging", "In staging") + grp("avail", "Available, not held") + grp("have", "Held here") || `<p class="small">Nothing in this window matches the filters.</p>`;
+  }
+  function map() {
+    let s = `<rect width="400" height="300" fill="var(--panel)"/>`;
+    for (let i = 0; i < 9; i++) s += `<path d="M${-20 + i * 55} 300 C ${40 + i * 50} 200, ${10 + i * 52} 120, ${60 + i * 48} 0" fill="none" stroke="var(--rule)" stroke-width="1"/>`;
+    R.forEach(r => { if (!r.fp || !visR(r) || !fLevel.has(r.lvl) || !fSensor.has(r.sensor)) return; const [x, y, w, h, rot] = r.fp; const on = r.id === sel; s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" transform="rotate(${rot} ${x + w / 2} ${y + h / 2})" fill="${on ? "var(--oracle-soft)" : "none"}" stroke="${on ? "var(--oracle)" : r.g === "avail" ? "var(--sea)" : "var(--muted)"}" stroke-dasharray="${r.g === "avail" ? "5 3" : "0"}" stroke-width="${on ? 2 : 1.2}"/>`; });
+    const cur = R.find(r => r.id === sel);
+    if (cur && cur.lvl === "L2" && cur.g !== "avail") s += `<path d="M196 152 C 230 140, 270 132, 320 112 L 324 124 C 270 146, 232 158, 198 162 Z" fill="#ff7a4d" opacity=".75"/>`;
+    s += `<circle cx="${PAD_XY.x}" cy="${PAD_XY.y}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${PAD_XY.x}" cy="${PAD_XY.y}" r="2.5" fill="var(--ink)"/><text x="${PAD_XY.x + 12}" y="${PAD_XY.y + 4}" font-size="11" fill="var(--ink)">pad 7</text>`;
+    s += `<text x="8" y="16" font-size="10" fill="var(--muted)">dashed: available · solid: held · orange: selected</text>`;
+    document.getElementById("map").innerHTML = s;
+  }
+  function tbar() {
+    const X = d => 30 + (d - W[0]) / (W[1] - W[0]) * 590;
+    let s = `<line x1="30" x2="620" y1="34" y2="34" stroke="var(--rule)"/>`;
+    for (let k = 0; k <= 4; k++) { const d = Math.round(W[0] + k * (W[1] - W[0]) / 4); s += `<text x="${X(d)}" y="62" font-size="10" text-anchor="middle" fill="var(--muted)">${dt(d)}</text>`; }
+    PAD.scenes.forEach(x => { if (!inW(x.t)) return; const cx = X(x.t);
+      if (known(x)) s += x.clear ? `<circle cx="${cx}" cy="34" r="5" fill="${x.det ? "var(--oracle)" : "var(--muted)"}"/>` : `<circle cx="${cx}" cy="34" r="2.5" fill="var(--muted)" opacity=".45"/>`;
+      else s += `<circle cx="${cx}" cy="34" r="${x.cloud < CLEAR_MAX ? 4 : 2.5}" fill="none" stroke="${x.cloud < CLEAR_MAX ? "var(--sea)" : "var(--muted)"}" stroke-width="1.2"/>`; });
+    R.forEach(r => { if (r.day == null || !visR(r) || !fLevel.has(r.lvl) || !fSensor.has(r.sensor)) return; const x = X(r.day), held = r.g !== "avail"; s += `<rect x="${x - 4.5}" y="${held ? 9 : 13}" width="9" height="9" transform="rotate(45 ${x} ${held ? 13.5 : 17.5})" fill="${held ? "var(--sea)" : "none"}" stroke="${r.id === sel ? "var(--oracle)" : "var(--sea)"}" stroke-width="${r.id === sel ? 2 : 1.2}"/>`; });
+    s += `<text x="30" y="8" font-size="10" fill="var(--muted)">held: ● plume ● clear · cloudy · not held: ○ likely clear (estimate) ∘ likely cloudy · ◇ other products</text>`;
+    document.getElementById("tbar").innerHTML = s;
+  }
+  function detail() {
+    const r = allR().find(x => x.id === sel), el = document.getElementById("detail");
+    if (!r) { el.innerHTML = `<p class="small">Click a result.</p>`; return; }
+    const adds = r.g === "have" ? "already held" : r.xs ? `${r.xs.length} scenes, ~${r.likely} likely clear looks at pad 7 (scene cloud under 30 %); known once ingested and run` : r.same ? "no new look: the same overpass as the L2B, counted once" : r.match ? "no new look at pad 7 (same day as EMIT); value for a sensor comparison" : r.look && r.cloud != null ? (r.cloud < CLEAR_MAX ? `likely a new clear look at pad 7 (scene cloud ${r.cloud} %); known once ingested and run` : `likely no clear look (scene cloud ${r.cloud} %); known once ingested and run`) : "no looks to add";
+    el.innerHTML = `<div class="row2"><b>${esc(r.t)}</b><span class="lv">${r.lvl}${r.stage ? " · " + r.stage : ""} · ${esc(r.q)} · ${r.sh}</span></div>
+      <dl class="kv"><dt>When</dt><dd>${esc(r.when)} ${badge("cat")}</dd><dt>Catalog</dt><dd>${esc(r.src)} · ${esc(r.fmt)}</dd><dt>Licence, kept as</dt><dd>${esc(r.lic)}</dd><dt>Scene cloud</dt><dd>${r.cloud == null ? "—" : r.cloud + " % of the whole scene " + badge("cat")}</dd><dt>Adds</dt><dd>${esc(adds)} ${r.g === "have" ? "" : badge("est", "likely")}</dd><dt>Reader</dt><dd>${r.reader ? "declares " + r.lvl + " · " + esc(r.q) : "none yet (geotoolz #880)"}</dd></dl>
+      <div class="row2">
+        <button type="button" class="bt" data-act="preview">${r.fmt === "COG" ? "Preview (titiler)" : "Preview (preview worker)"}</button>
+        <button type="button" class="bt" data-act="inspect" ${r.sh === "scene" && !r.xs ? "" : "disabled"}>Inspect in the Lab's inspector</button>
+        ${r.g === "avail" ? `<button type="button" class="bt pri" data-act="ingest" ${r.reader ? "" : "disabled"}>Ingest to staging</button>` : ""}
+        ${r.g === "staging" ? `<button type="button" class="bt pri" data-act="promote">Promote</button><button type="button" class="bt" data-act="expire">Let it expire</button>` : ""}
+        <button type="button" class="bt" data-act="lab" ${r.reader ? "" : "disabled"}>Open in Lab (lane at ${r.lvl})</button>
+      </div>
+      <div class="joblog">${log.slice(-3).map(esc).join("<br>")}</div>`;
+  }
+  function draw() { const { nh, nd, ns } = padCounts(); document.getElementById("looks-pill").textContent = `${ns} scenes held · ${nh} clear looks · ${nd} with a plume`; chips("flt-level", fLevel, ["L1", "L2", "L3", "L4"]); chips("flt-sensor", fSensor, ["EMIT", "EnMAP", "Sentinel-2", "provider", "ERA5"]); list(); map(); tbar(); detail(); }
+  document.getElementById("zoom-location").addEventListener("click", e => {
+    const c = e.target.closest(".chip-t");
+    if (c) { const set = c.parentElement.id === "flt-level" ? fLevel : fSensor; const v = c.dataset.v; set.has(v) ? set.delete(v) : set.add(v); draw(); return; }
+    const res = e.target.closest(".res"); if (res) { sel = res.dataset.id; draw(); return; }
+    const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
+    const r = allR().find(x => x.id === sel), act = b.dataset.act; if (!r) return;
+    const setG = g => { if (r.xs) archG = g; else r.g = g; };
+    if (act === "ingest") { setG("staging"); log.push(`job ingest_emit_l2b queued → staging/emit-ch4 (reference, per licence)`, `job done: ${r.xs ? r.xs.length : 1} item${r.xs && r.xs.length > 1 ? "s" : ""} in staging, expire in 14 days`); }
+    else if (act === "promote") {
+      if (r.xs) { let got = 0, pl = 0; r.xs.forEach(x => { x.held = true; x.rec = true; if (x.clear) { got++; pl += x.det; } }); archG = "avail"; log.push(`promoted the archive and ran it for pad 7: ~${r.likely} were likely clear, ${got} were clear over the pad, ${pl} with a plume`); }
+      else { r.g = "have"; if (r.look && r.sensor === "EMIT") { const x = PAD.scenes.find(y => y.t === r.day); if (x) { x.held = true; x.rec = true; } } log.push(`promoted ${r.id} and ran it for pad 7: it was clear over the pad, no plume`); }
+      gdraw();
+    }
+    else if (act === "expire") { setG("avail"); log.push(`${r.id} left to expire`); }
+    else if (act === "preview") log.push(r.fmt === "COG" ? `titiler tiles ${r.id} in place, stretch from the contract` : `preview worker reads ${r.id} with its reader, window around pad 7`);
+    else if (act === "inspect") log.push(`opened ${r.id} in the Lab's inspector: contract card, map, histogram, spectrum`);
+    else if (act === "lab") log.push(`new Lab pipeline: lane from ${r.id} entering at the ${r.lvl} barrier`);
+    draw();
+  });
+  document.getElementById("zoom-location").addEventListener("keydown", e => { const res = e.target.closest(".res"); if (res && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); sel = res.dataset.id; draw(); } });
+
+  function showTab(t) {
+    document.querySelectorAll(".tab-x").forEach(b => { const on = b.dataset.tab === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    ["globe", "region", "location"].forEach(k => { document.getElementById("zoom-" + k).hidden = t !== k; });
+  }
+  document.querySelector(".ex-tabs").addEventListener("click", e => { const b = e.target.closest(".tab-x"); if (b) showTab(b.dataset.tab); });
+  document.querySelectorAll(".crumb").forEach(b => b.addEventListener("click", () => showTab(b.dataset.go)));
+  redraw();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+</body>
+</html>
