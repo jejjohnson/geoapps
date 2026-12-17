@@ -9,6 +9,7 @@ Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked 
 - **Discover, then each source in time.** Discover proposes sources inside the areas we monitor and places outside them. Each source has a past (scenes held, scenes in the catalogs we do not hold, which a backfill takes), a present (what monitors it, its last clear look, how overdue that is) and its next two weeks (a free overpass, or a tasking request).
 - **Every number says where it comes from.** *Held* is a fact from our database, *catalog* a fact about what exists, *estimate* a guess about what pixels show or what will happen, and an ingest replaces an estimate with the fact.
 - **Three zooms in one app, over one time window.** The globe (coverage per mission across the world), a region (a basin on fine cells, its monitoring, its sources and candidates, as statistics or as the scenes themselves) and a source (its scenes, ours and theirs, by contract). H3 cells at resolution 3 and 7 carry the statistics.
+- **Our plumes as a layer at every zoom** (added 17 Dec 2026, from the Labeller's review). Coverage says where we could see and the plumes say what we saw: a count per cell on the globe, each plume by its lifecycle state in a region, each look by its state on a source's time bar, counted from labelled by default. The list of the same plumes is the Labeller's; the maps are here.
 
 **The mockup.** [The interactive review page](https://jejjohnson.github.io/geoapps/mockups/08-explorer-review.html) is the page these decisions were taken on, with its reasoning and open questions as they stood. [The mockup](https://jejjohnson.github.io/geoapps/mockups/08-explorer-app.html) is the app alone, and it is embedded under "The mockup" below. Both are kept in `docs/design/mockups/` (`08-explorer-review.html` and `08-explorer-app.html`) and open in a browser with no build. Where either differs from this document, this document wins.
 
@@ -26,6 +27,7 @@ Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked 
 - **Region, statistics view.** Statistic and sensor chips, the fine cells, the sources on the map. Below it: the area's monitoring switches; the sources table, one row per source, grouped as past (held, and not held with a Backfill button), now (what monitors it, through the area or its own point; its last clear look, badged held or estimate; how overdue), and the next 14 days (the chance of no free look, the priority, a box to tick for tasking); "Backfill the area"; and a tasking request drafted from the ticked rows. Every number carries a held, catalog or estimate badge that says what it rests on on hover.
 - **Region, scenes view.** The overpasses in the window, newest first, stepped one by one or drawn all at once; each footprint solid if held and dashed if not, its cloud, and at each source under it what the look showed.
 - **Region, Discover.** The candidates with their evidence (held or catalog), and "Add as a source", "Attribution" and "Dismiss".
+- **Plumes layer,** on every tab: shown or hidden, the state it counts from (candidate, labelled or confirmed), a smallest flux; orange dots sized by count on the globe, each plume around its source with the Labeller's state markers in a region, each look by its state on the source's time bar; and a button that opens the same plumes in the Labeller's Plumes tab.
 - **Source.** The results grouped as in staging, available and held, each with its contract and whether it is likely a new clear look; the footprints on the map; the time bar of looks (filled if held, hollow if not); and a detail with Preview, Inspect, Ingest to staging, Promote and Open in Lab.
 
 ## Why
@@ -103,6 +105,16 @@ The globe shows clear revisit by default, with the longest gap, the share nobody
 
 The cells are H3 at resolution 3 on the globe (about 12,400 km², the coarsest at which an EMIT swath still shows as a stripe) and 7 in a region (about 5 km²). The statistics are an L5 product (built across scenes to answer a question): a pipeline stores, per day, fine cell and sensor, the covering scenes, the likely clear looks and the detection limit, non-zero only, so a window is a sum over its days and dragging it is cheap; a globe cell takes the median revisit, the worst gap and the share nobody sees of its children. A source's looks never come from the grid: they come from intersecting its geometry with each scene's footprint, so the grid only draws maps and can be refined later by rerunning the pipeline.
 
+## Plumes as a layer
+
+*Added on 17 December 2026, from the Labeller's review (#119).*
+
+Coverage says where we could see; our plumes say what we saw, and the two belong on the same map. So each zoom shows our plumes in the time window as a layer, drawn to stay readable at its scale. On the **globe** a cell carries a dot sized by how many plumes it holds, because single plumes are a field of dots at that scale. In a **region** each plume is drawn around its source (or on its own, if it has none) with the Labeller's marker for where it stands: a hollow violet ring for a candidate, a dashed amber ring for a draft, a teal dot once labelled, a ring around it once confirmed, dark once public. At a **source** the time bar already has every look, and each look that saw a plume is marked the same way.
+
+The layer has a short set of filters, taken from the Labeller's plume catalogue: the state it counts from (candidate, labelled or confirmed; labelled by default, so a map never rests on a model's guess), a smallest flux, the mission chips the map already has, and the time window over all of it. The same plumes as a list are the Labeller's Plumes tab, one click away with the filters carried over. The Labeller has no map of its own, because the scales live here.
+
+Until the Labeller's lifecycle lands, the layer reads today's statuses: `predicted` as a candidate, `validated` as labelled, and `rejected` left out.
+
 ## Discover
 
 Discover proposes what we do not watch yet. The first inputs are our own validated plumes that no source explains (the candidate locations `attach_sources` founds today; a predicted plume is the Labeller's to decide first), our Sentinel-2 hotspots, Carbon Mapper's and MARS's public plumes (the latter through the existing `import_eye_on_methane` step, both as references with their licences), and the OGIM inventory, loaded into `ref.facility`. An inventory row is a place rather than evidence of emissions, so it ranks below plume evidence. Discovery inputs are an extension point, registered like steps, so a plug-in adds its own (the MARS team's internal lists come through geoapps-mars, not core).
@@ -159,6 +171,7 @@ Actions split by what they cost. Anyone signed in does what is free or bounded: 
 | Provenance | none | held, catalog or estimate on every number, with what it rests on | #98 |
 | The app's frame | one panel | three tabs, the window in the address, the breadcrumb | #99 |
 | Globe | none | the coverage map per mission | #100 |
+| Plumes layer | the detections table | our plumes in the window at every zoom, by lifecycle state, with the Labeller's filters and a link to its Plumes tab | #119 |
 | Region | none | statistics, staleness, the summary line, the sources table, monitoring switches | #101 |
 | Overdue and targets | `revisit_days` | $o_k$, targets, the Watchlist's alert | #102 |
 | Scenes view | footprints of one search | the region's overpasses, held or not, with the look at each source | #103 |
@@ -177,7 +190,7 @@ Actions split by what they cost. Anyone signed in does what is free or bounded: 
 ## Phasing
 
 1. **Locations and monitoring.** Per-source looks, points, reference areas; monitoring from `location.sensors`.
-2. **Coverage over a window.** The per-day, per-cell pipeline for EMIT and Sentinel-2, the frame of the app, the globe and the region's statistics, provenance badges from the start.
+2. **Coverage over a window.** The per-day, per-cell pipeline for EMIT and Sentinel-2, the frame of the app, the globe and the region's statistics, provenance badges from the start, and our plumes as a layer over them.
 3. **Now.** Overdue and targets, the Watchlist's alert, the sources table.
 4. **Search, holdings and the source tab.** geocatalog's sources, contracts, the scenes view.
 5. **Ingest and backfill.** Staging with checks, the licence policy, recording looks and ingesting the archive.
@@ -206,12 +219,14 @@ Actions split by what they cost. Anyone signed in does what is free or bounded: 
 | A licence record per catalog set by admins: reference by default, crops for points, mirrors by explicit setting, checksums on read | the analyst choosing at ingest |
 | Catalogs in this order: NASA CMR (EMIT), a STAC API (Sentinel-2), Copernicus CDS (ERA5), Carbon Mapper's and MARS's public plumes, OGIM | |
 | Three tiers by cost, groups defaulting to everyone | anyone doing everything; a group per action |
+| Our plumes as a layer at every zoom, counted from labelled by default, linked to the Labeller's Plumes tab (added 17 Dec 2026) | a map of plumes in the Labeller; plumes only as a statistic |
 
 ## Still open
 
 1. Which sensors the team can task today, and through what; the design does not depend on the answer.
 2. The numbers to measure rather than choose: the backfill budget, the likely-clear threshold per sensor and region, the tasking budgets.
 3. Whether quantification needs its own minimum-wind filter, apart from coverage's.
+4. The plume layer on the globe: a count per cell (as drawn), a total flux per cell, or the share of a cell's looks with a plume; and whether other providers' plumes (Carbon Mapper's, MARS's public list) are a second layer beside ours.
 
 ## Where this leaves the other documents
 
