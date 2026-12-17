@@ -719,7 +719,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
 </main>
 <script>
 {
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const $ = s => document.querySelector(s);
   const NOW = 75;                       // 29 Nov 2026; day 0 is 15 Sep, when the Permian Basin was first monitored
   const D0 = Date.UTC(2026, 8, 15);
@@ -1029,7 +1029,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     if (!ls.some(a => a.id === aSel) && ls.length && !sticky) aSel = ls[0].id;
     $("#a-list").innerHTML = ls.length ? ls.map(a => {
       const s = S[a.src], rs = [...new Set(a.m.map(m => m.r))], rd = ready(a);
-      return `<button type="button" class="arow ${a.id === aSel ? "sel" : ""} ${a.st === "raised" ? "unseen" : ""}" data-aid="${a.id}"><span class="t">${esc(s.n)}<span class="when">${day(a.d)} ${a.t}</span></span><span>${rs.map(rb).join(" ")}${a.hold && a.st !== "resolved" ? ` <span class="st-chip hot">holding</span>` : ""}${rd && rd.ok ? ` <span class="st-chip new">ready to notify</span>` : ""}</span><span class="m">${esc(a.m[0].txt.split(". ")[0])}${a.m.length > 1 ? ` · and ${a.m.length - 1} more` : ""}</span>${a.muted ? `<span class="m">muted for you until ${a.muted}</span>` : ""}</button>`;
+      return `<button type="button" class="arow ${a.id === aSel ? "sel" : ""} ${a.st === "raised" ? "unseen" : ""}" data-aid="${a.id}"><span class="t">${esc(s.n)}<span class="when">${day(a.d)} ${a.t}</span></span><span>${rs.map(rb).join(" ")}${a.hold && a.st !== "resolved" ? ` <span class="st-chip hot">holding</span>` : ""}${rd && rd.ok ? ` <span class="st-chip new">ready to notify</span>` : ""}</span><span class="m">${esc(a.m[0].txt.split(". ")[0])}${a.m.length > 1 ? ` · and ${a.m.length - 1} more` : ""}</span>${a.muted ? `<span class="m">muted for you until ${esc(a.muted)}</span>` : ""}</button>`;
     }).join("") : `<p class="small">Nothing here.</p>`;
     const a = ALERTS.find(x => x.id === aSel);
     if (!a || (!ls.includes(a) && !sticky)) { $("#a-detail").innerHTML = `<p class="small">Pick an alert.</p>`; return; }
@@ -1050,7 +1050,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     const s = S[a.src], P = a.plume ? plumeOf(a) : null, rd = ready(a);
     const stTxt = a.st === "resolved" ? "resolved" : a.fresh ? "new, now seen" : a.hold ? "holding" : "seen";
     let h = `<div class="row2"><h3><button type="button" class="lnk2" style="font:inherit" data-go="source" data-src="${s.id}">${esc(s.n)}</button></h3><span class="st-chip ${a.st !== "resolved" && (a.fresh || a.hold) ? "hot" : "done"}">${stTxt}</span><span class="small">${AREA[s.a]} · raised ${day(a.d)} ${a.t} after ${esc(a.cause)}</span></div>`;
-    h += `<div><div class="grp">Why it fired</div><ul class="why">${a.m.map(m => { const w = W.find(x => x.id === m.w); return `<li><span>${rb(m.r)} <span class="wn"><button type="button" class="lnk2" data-wopen="${w.id}">${esc(w.n)}</button>${w.team ? ` · team watch (${esc(w.team)})` : " · your watch"}</span></span><span>${esc(m.txt)}</span></li>`; }).join("")}</ul></div>`;
+    h += `<div><div class="grp">Why it fired</div><ul class="why">${a.m.map(m => { const w = W.find(x => x.id === m.w); return `<li><span>${rb(m.r)} <span class="wn"><button type="button" class="lnk2" data-wopen="${esc(w.id)}">${esc(w.n)}</button>${w.team ? ` · team watch (${esc(w.team)})` : " · your watch"}</span></span><span>${esc(m.txt)}</span></li>`; }).join("")}</ul></div>`;
     // the evidence
     let ev = `<div class="evc"><span class="h">Last looks</span>${stripDated(s)}</div>`;
     if (P) { const [, l] = P; ev += `<div class="evc"><span class="h">The plume</span><span><button type="button" class="lnk2" data-plume="${l.id}"><b>Plume ${l.id}</b></button> · ${l.q} ± ${l.s} kg/h</span><span>${esc(l.sensor || "EMIT")} · ${day(l.d)} · <svg class="ico" width="14" height="14" aria-hidden="true">${stMark(7, 7, l.st, 4)}</svg> ${l.st}${l.by ? ` by ${l.by}` : ""}</span></div>`; }
@@ -1062,7 +1062,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     if (rd) h += `<div class="evc ready"><span class="h">Ready to notify?</span>${rd.ck.map(([ok, t, x]) => `<span><b class="${ok ? "yes" : "no"}">${ok ? "✓" : "✗"}</b> ${esc(t)} <span class="small">· ${esc(x)}</span></span>`).join("")}${a.outreach ? `<span class="small">${esc(a.outreach)}</span>` : `<span><button type="button" class="plug" data-act="plug" ${rd.ok ? "" : "disabled"}>Start outreach <small>· geoapps-mars</small></button> <span class="small">${rd.ok ? "a plug-in's action" : "opens when every check holds"}</span></span>`}</div>`;
     // what a person can do here: mute it for themselves, ask the app that owns a decision, tune the watch
     if (a.st !== "resolved") h += `<div class="acts"><select data-act="mute" aria-label="Mute"><option value="">Mute ${esc(s.n)} for me…</option><option>for 7 days</option><option>for 30 days</option><option>until 1 Jan</option></select>${P ? `<select data-act="ask" aria-label="Something looks wrong"><option value="">Something looks wrong…</option><option value="label">Not a plume: ask the Labeller for a second opinion</option><option value="attr">Not this source: ask Attribution to review</option></select>` : ""}${a.m.some(m => m.r === "plume") && P ? `<button type="button" class="bt sm" data-act="tune">Fewer like this</button>` : ""}</div>`;
-    if (a.note) h += `<div class="note">${esc(a.note)}${a.offer ? ` <button type="button" class="bt sm" data-act="offer">Open the watch at ${a.offer.q0} kg/h</button>` : ""}</div>`;
+    if (a.note) h += `<div class="note">${esc(a.note)}${a.offer ? ` <button type="button" class="bt sm" data-act="offer">Open the watch at ${esc(a.offer.q0)} kg/h</button>` : ""}</div>`;
     if (a.resolvedBy) h += `<div class="note">${esc(a.resolvedBy)}</div>`;
     h += `<div class="links"><span class="small">Open</span><button type="button" class="lnk2" data-go="source" data-src="${s.id}">its page here</button><button type="button" class="lnk2" data-ext="Labeller">in the Labeller</button><button type="button" class="lnk2" data-ext="Attribution">in Attribution</button><button type="button" class="lnk2" data-ext="Explorer">in the Explorer</button></div>`;
     h += `<div class="toast" id="a-toast"></div><div><div class="grp">History</div><ul class="hist">${a.hist.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
@@ -1151,12 +1151,12 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
   });
 
   // ---- Watches ----
-  const ruleText = r => RORDER.filter(k => r[k]).map(k => k === "plume" ? `new plume ≥ ${r.plume.q0} kg/h` : k === "persist" ? `persistent (Pr(P > ${r.persist.p0}) ≥ 0.9)` : k === "ended" ? `ended (α = ${r.ended.alpha})` : k === "overdue" ? `overdue (o ≥ ${r.overdue.o0})` : RULE[k].n.toLowerCase()).join(", ");
+  const ruleText = r => esc(RORDER.filter(k => r[k]).map(k => k === "plume" ? `new plume ≥ ${r.plume.q0} kg/h` : k === "persist" ? `persistent (Pr(P > ${r.persist.p0}) ≥ 0.9)` : k === "ended" ? `ended (α = ${r.ended.alpha})` : k === "overdue" ? `overdue (o ≥ ${r.overdue.o0})` : RULE[k].n.toLowerCase()).join(", "));
   let wToast = "";
   function wdraw() {
     $("#w-body").innerHTML = `<div class="wcards">${W.map(w => {
       const rp = replay(w), last = ALERTS.filter(a => a.m.some(m => m.w === w.id)).sort((x, y) => y.d - x.d || y.t.localeCompare(x.t))[0];
-      return `<div class="wcard ${w.paused ? "paused" : ""}"><span class="t">${esc(w.n)}${w.team ? `<span class="pill">team · ${esc(w.team)} · ${w.subs.length} people</span>` : `<span class="pill">yours</span>`}${w.paused ? `<span class="st-chip done">paused</span>` : ""}</span><span>${rp.ev.length ? "" : ""}${ruleText(w.r)} · in ${esc(tgText(w.tg))}</span><span class="m">counts from ${w.from === 2 ? "labelled" : "confirmed"} · ${DEL[w.del]} · ${nAlerts(rp.ev)} alert${nAlerts(rp.ev) === 1 ? "" : "s"} in the replay since 15 Sep${last ? ` · last fired ${day(last.d)} ${last.t}` : ""}</span><span class="row2"><button type="button" class="bt sm" data-wedit="${w.id}">Edit</button><button type="button" class="bt sm" data-wpause="${w.id}">${w.paused ? "Resume" : "Pause"}</button></span></div>`;
+      return `<div class="wcard ${w.paused ? "paused" : ""}"><span class="t">${esc(w.n)}${w.team ? `<span class="pill">team · ${esc(w.team)} · ${esc(w.subs.length)} people</span>` : `<span class="pill">yours</span>`}${w.paused ? `<span class="st-chip done">paused</span>` : ""}</span><span>${rp.ev.length ? "" : ""}${ruleText(w.r)} · in ${esc(tgText(w.tg))}</span><span class="m">counts from ${w.from === 2 ? "labelled" : "confirmed"} · ${esc(DEL[w.del] || "")} · ${nAlerts(rp.ev)} alert${nAlerts(rp.ev) === 1 ? "" : "s"} in the replay since 15 Sep${last ? ` · last fired ${day(last.d)} ${last.t}` : ""}</span><span class="row2"><button type="button" class="bt sm" data-wedit="${esc(w.id)}">Edit</button><button type="button" class="bt sm" data-wpause="${esc(w.id)}">${w.paused ? "Resume" : "Pause"}</button></span></div>`;
     }).join("")}${wToast ? `<p class="small">${esc(wToast)}</p>` : ""}</div>`;
     wToast = "";
   }
@@ -1220,11 +1220,11 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
   }
   function edraw() {
     $("#e-crumbs").innerHTML = `<button type="button" class="crumb" data-eback>Watches</button> › ${esc(DR.id ? DR.n : "new watch")}`;
-    const seg = (key, opts, cur) => `<span class="seg">${opts.map(([v, t, dis]) => `<button type="button" data-${key}="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled title='after Attribution’s redesign'" : ""}>${t}</button>`).join("")}</span>`;
+    const seg = (key, opts, cur) => `<span class="seg">${opts.map(([v, t, dis]) => `<button type="button" data-${key}="${esc(v)}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled title='after Attribution’s redesign'" : ""}>${t}</button>`).join("")}</span>`;
     let L1 = `<div class="fld"><label for="e-name">Name</label><input type="text" id="e-name" value="${esc(DR.n)}"></div>`;
     L1 += `<div class="fld"><span class="lb">Target</span>${seg("etg", Object.entries(TGT).map(([k, t]) => [k, t, k === "op"]), DR.tg.t)}${tgControl()}</div>`;
     if (!monitored(DR.tg)) L1 += `<div class="note warn">No monitoring location covers this area, so we record no looks there: only imported plumes would reach this watch, and persistent, ended, back on and overdue can never fire. <button type="button" class="lnk2" data-eext>Add a monitoring location in the Explorer</button></div>`;
-    L1 += `<div class="fld"><span class="lb">Rules</span>${RORDER.map(r => { const on = !!DR.r[r], v = DR.r[r] || RDEF[r]; const inp = r === "plume" ? `Q₀ <input type="number" min="0" step="50" value="${v.q0}" data-ei="q0" ${on ? "" : "disabled"}> kg/h` : r === "persist" ? `p₀ <input type="number" min="0.05" max="0.95" step="0.05" value="${v.p0}" data-ei="p0" ${on ? "" : "disabled"}>` : r === "ended" ? `α <input type="number" min="0.01" max="0.2" step="0.01" value="${v.alpha}" data-ei="alpha" ${on ? "" : "disabled"}>` : r === "overdue" ? `o ≥ <input type="number" min="1" max="6" step="0.5" value="${v.o0}" data-ei="o0" ${on ? "" : "disabled"}>` : "";
+    L1 += `<div class="fld"><span class="lb">Rules</span>${RORDER.map(r => { const on = !!DR.r[r], v = DR.r[r] || RDEF[r]; const inp = r === "plume" ? `Q₀ <input type="number" min="0" step="50" value="${esc(v.q0)}" data-ei="q0" ${on ? "" : "disabled"}> kg/h` : r === "persist" ? `p₀ <input type="number" min="0.05" max="0.95" step="0.05" value="${esc(v.p0)}" data-ei="p0" ${on ? "" : "disabled"}>` : r === "ended" ? `α <input type="number" min="0.01" max="0.2" step="0.01" value="${esc(v.alpha)}" data-ei="alpha" ${on ? "" : "disabled"}>` : r === "overdue" ? `o ≥ <input type="number" min="1" max="6" step="0.5" value="${esc(v.o0)}" data-ei="o0" ${on ? "" : "disabled"}>` : "";
       return `<div class="rrow ${on ? "" : "off"}"><input type="checkbox" data-er="${r}" ${on ? "checked" : ""} aria-label="${RULE[r].n}"><span>${rb(r)}</span><span>${inp}</span><small>${RHELP[r]}</small></div>`; }).join("")}</div>`;
     L1 += `<div class="fld"><span class="lb">Counts from</span>${seg("efrom", [[2, "labelled"], [3, "confirmed"]], DR.from)}</div>`;
     L1 += `<div class="fld"><span class="lb">Delivery</span>${seg("edel", [["app", "in the app"], ["now", "+ email at once"], ["digest", "+ 08:00 digest"]], DR.del)}</div>`;
@@ -1241,7 +1241,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     const d = e.target.closest("[data-edel]"); if (d) { DR.del = d.dataset.edel; edraw(); return; }
     const p = e.target.closest("[data-esub]"); if (p && !p.disabled) { const i = DR.subs.indexOf(p.dataset.esub); if (i >= 0) DR.subs.splice(i, 1); else DR.subs.push(p.dataset.esub); if (DR.subs.length > 1 && !DR.team) DR.team = "shared"; if (DR.subs.length === 1) delete DR.team; edraw(); return; }
     if (e.target.closest("[data-esave]")) {
-      DR.n = $("#e-name").value || "Unnamed watch";
+      DR.n = DR.n.trim() || "Unnamed watch";
       if (DR.id) { const i = W.findIndex(w => w.id === DR.id); W[i] = DR; wToast = `Saved “${DR.n}”.`; } else { DR.id = Math.max(...W.map(w => w.id)) + 1; W.push(DR); wToast = `Created “${DR.n}”. It starts with what is validated from now on; the replay is only a preview.`; }
       showTab("watches");
     }
@@ -1251,6 +1251,7 @@ svg.ico { width: 14px !important; height: 14px !important; display: inline-block
     const v = e.target.closest("[data-e=tgv]"); if (v) { DR.tg.v = v.value; edraw(); }
   });
   $("#wz-edit").addEventListener("input", e => {
+    if (e.target.id === "e-name") { DR.n = e.target.value; return; }
     const i = e.target.closest("[data-ei]"); if (!i) return;
     const k = i.dataset.ei, x = parseFloat(i.value); if (!isFinite(x)) return;
     const r = k === "q0" ? "plume" : k === "p0" ? "persist" : k === "alpha" ? "ended" : "overdue";
