@@ -41,6 +41,7 @@ project:
         - file: docs/design/08-explorer.md
         - file: docs/design/09-labeller.md
         - file: docs/design/10-watchlist.md
+        - file: docs/design/11-attribution.md
         - title: Walkthroughs
           file: docs/design/walkthroughs/README.md
           children:
