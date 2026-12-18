@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team table design</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']], tags: 'none' },
+  svg: { fontCache: 'global' },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --paper: #F1F5F6; --panel: #E4ECEF; --ink: #0E1E28; --muted: #4E616C; --rule: #C6D3D9;
+  --sea: #0A6B68; --sea-soft: #D3E7E5; --oracle: #985710; --oracle-soft: #F3E4CF;
+  --code-bg: #E9EFF1; --unit: #5B4A9A; --unit-soft: #E6E2F3; --ex: #2F5E8C; --ex-soft: #DCE7F2;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --step: clamp(15.5px, 1.05vw + 12px, 17.5px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+    --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+    --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0A141A; --panel: #12212A; --ink: #DAE5EA; --muted: #8DA1AB; --rule: #23353F;
+  --sea: #52B9B1; --sea-soft: #12302F; --oracle: #E2A65C; --oracle-soft: #33240F; --code-bg: #0F1C23;
+  --unit: #B3A6EC; --unit-soft: #221D3A; --ex: #86B4E2; --ex-soft: #132536; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step); line-height: 1.62; overflow-x: clip;
+  padding-left: max(16px, 5vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 5vw, env(safe-area-inset-right, 0px)); }
+main { max-width: 46rem; margin: 0 auto; padding-block: 2.5rem 5rem; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2rem, 4vw + 1rem, 2.9rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.5rem; font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+h3 { font-size: 1.08rem; font-weight: 600; margin-top: 2rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--sea); text-underline-offset: 2px; }
+.series { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-family: var(--display); font-size: 0.82rem; color: var(--muted); margin-bottom: 1.4rem; }
+.series a { text-decoration: none; }
+.series b { color: var(--ink); font-weight: 600; }
+.eyebrow { font-family: var(--display); font-size: 0.82rem; font-weight: 600; color: var(--sea); margin-bottom: 0.4rem; }
+.lede { font-size: 1.12rem; color: var(--muted); margin-top: 0.9rem; }
+.tag { font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+code { font-family: var(--mono); font-size: 0.86em; overflow-wrap: anywhere; }
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; margin: 0.8rem 0 !important; }
+.tldr { border-top: 2px solid var(--ink); padding-top: 1rem; margin-top: 2rem; }
+.tldr ul { margin: 0.6rem 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.chart { display: grid; }
+.box { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 0.9rem; border: 1px solid var(--rule); background: var(--paper); border-radius: 6px; padding: 0.85rem 1rem; }
+.box .num { font-family: var(--display); font-weight: 700; font-size: 1.05rem; color: var(--sea); line-height: 1.3; }
+.box .name { font-family: var(--display); font-weight: 600; font-size: 1rem; }
+.box .sub { color: var(--muted); font-size: 0.95rem; }
+.box.focus { background: var(--oracle-soft); border-color: var(--oracle); }
+.box.focus .num { color: var(--oracle); }
+.box .sig { grid-column: 1 / -1; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); column-gap: 0.6rem; row-gap: 0.25rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--rule); font-size: 0.88rem; }
+.box .sig .d { font-family: var(--display); font-weight: 600; font-size: 0.78rem; color: var(--muted); padding-top: 0.1rem; }
+.box .sig .d.gate { color: var(--oracle); }
+.box .sig .d.app { color: var(--ex); }
+.link { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0 0.9rem; padding: 0.15rem 1rem; }
+.link span:first-child { justify-self: center; width: 1px; background: var(--rule); min-height: 1.6rem; }
+.link span:last-child { font-family: var(--display); font-size: 0.8rem; color: var(--muted); align-self: center; }
+.chip { display: inline-block; font-family: var(--mono); font-size: 0.76rem; line-height: 1.5; padding: 0 0.4rem; border-radius: 4px; background: var(--unit-soft); color: var(--unit); white-space: nowrap; }
+.tbl { overflow-x: auto; margin: 1rem 0 1.4rem; border-top: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.55rem 0.7rem 0.55rem 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--display); font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+td.k { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.ex { border: 1px solid var(--ex); border-radius: 6px; overflow: hidden; margin: 1rem 0 1.4rem; }
+.ex-h { background: var(--ex-soft); padding: 0.6rem 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: baseline; border-bottom: 1px solid var(--ex); }
+.ex-h .tag { color: var(--ex); }
+.ex-h strong { font-family: var(--display); font-weight: 600; }
+.ex-b { padding: 0.7rem 1rem 0.3rem; font-size: 0.95rem; }
+.ex-b .tbl { margin: 0.4rem 0 0.6rem; border-top: 0; }
+.ex.mini { border-left: 3px solid var(--ex); border-top: 0; border-right: 0; border-bottom: 0; border-radius: 0 6px 6px 0; background: var(--ex-soft); padding: 0.7rem 1rem; font-size: 0.96rem; }
+.ex.mini .tag { color: var(--ex); display: block; margin-bottom: 0.25rem; }
+.ex.mini p:last-child { margin-bottom: 0; }
+.def { background: var(--panel); border-radius: 6px; padding: 0.9rem 1rem; margin: 1rem 0 1.4rem; font-size: 0.97rem; }
+.def .tag { color: var(--sea); display: block; margin-bottom: 0.3rem; }
+.def h3 { margin: 0 0 0.6rem; }
+.def p:last-child { margin-bottom: 0; }
+.where { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.8rem; align-items: baseline; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); font-size: 0.92rem; }
+.where .wl { grid-column: 1 / -1; font-family: var(--display); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.layers { display: grid; gap: 0; margin: 1rem 0 1.4rem; }
+.layer { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--rule); border-radius: 6px; padding: 0.7rem 1rem; background: var(--paper); }
+.layer .ln { font-family: var(--display); font-weight: 600; }
+.layer .lw { font-size: 0.9rem; color: var(--muted); }
+.layer .lr { font-size: 0.86rem; margin-top: 0.3rem; }
+.layer.db { border-color: var(--oracle); background: var(--oracle-soft); }
+.layer.side { border-style: dashed; }
+.down { font-family: var(--display); font-size: 0.78rem; color: var(--muted); padding: 0.25rem 1rem; display: flex; gap: 0.5rem; align-items: center; }
+.down::before { content: "↓"; color: var(--sea); font-weight: 700; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.rules > div { border: 1px solid var(--rule); border-top: 3px solid var(--sea); border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.94rem; }
+.rules b { font-family: var(--display); display: block; margin-bottom: 0.2rem; }
+.note { border-left: 3px solid var(--oracle); background: var(--oracle-soft); padding: 0.85rem 1rem; border-radius: 0 6px 6px 0; margin: 1.2rem 0 1.4rem; font-size: 0.97rem; }
+.note .tag { color: var(--oracle); display: block; margin-bottom: 0.3rem; }
+.note p:last-child { margin-bottom: 0; }
+pre { font-family: var(--mono); font-size: 0.8rem; line-height: 1.55; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1rem; overflow-x: auto; margin: 1rem 0 1.4rem; }
+pre .c { color: var(--sea); }
+.uc { border: 1px solid var(--unit); border-radius: 6px; margin: 1rem 0 1.4rem; overflow: hidden; }
+.uc-h { background: var(--unit-soft); padding: 0.55rem 1rem; border-bottom: 1px solid var(--unit); font-family: var(--display); font-weight: 600; font-size: 0.95rem; }
+.uc-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.2rem 1rem; align-items: center; padding: 0.4rem 1rem; border-bottom: 1px dashed var(--rule); font-size: 0.93rem; }
+.uc-row:last-child { border-bottom: 0; }
+.uc-row > div { overflow-x: auto; }
+.uc-row .r { color: var(--muted); }
+.uc-row.ok .r { color: var(--sea); font-weight: 600; font-family: var(--display); }
+@media (max-width: 560px) { .uc-row { grid-template-columns: minmax(0, 1fr); } .box .sig { grid-template-columns: minmax(0, 1fr); } .box .sig .d { padding-top: 0.4rem; } }
+footer { margin-top: 3rem; font-size: 0.88rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; }
+.small { font-size: 0.86rem; color: var(--muted); }
+.phases { padding-left: 1.3rem; display: grid; gap: 0.45rem; }
+.phases b { font-family: var(--display); }
+.mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.mock-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.mock-bar span { color: var(--muted); }
+.pill { background: var(--unit-soft); color: var(--unit) !important; border-radius: 999px; padding: 0 0.55rem; font-size: 0.75rem; }
+.btn { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.btn.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+#btn-prev { margin-left: auto; }
+.mock-body { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); }
+.bank { padding: 0.6rem; background: var(--paper); }
+.bank { border-right: 1px solid var(--rule); }
+.pv-meta { color: var(--muted); font-size: 0.75rem; margin-top: 0.4rem; }
+.bank-h { font-weight: 700; margin-bottom: 0.4rem; }
+.bank-g { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; margin: 0.6rem 0 0.25rem; }
+.chipb { border: 1px solid var(--rule); border-radius: 4px; padding: 0.15rem 0.4rem; margin-bottom: 0.25rem; background: var(--panel); font-size: 0.78rem; }
+.canvas { padding: 0.8rem; display: grid; grid-template-columns: minmax(0, 1fr) 12.5rem; column-gap: 0.9rem; align-content: start;
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 14px 14px; }
+.cap { font-size: 0.72rem; color: var(--muted); text-align: center; border: 1px dashed var(--oracle); background: var(--oracle-soft); border-radius: 4px; padding: 0.2rem 0.4rem; }
+.cap.in { margin-bottom: 0.3rem; } .cap.out { margin-top: 0.3rem; }
+.nd { display: grid; }
+.blk { font: inherit; text-align: left; border: 1px solid var(--sea); background: var(--paper); color: var(--ink); border-radius: 5px; padding: 0.35rem 0.6rem; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 0.5rem; align-items: baseline; font-weight: 600; }
+.blk small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.blk.has { background: var(--sea-soft); }
+.blk:not(.has) { font-weight: 500; border-color: var(--rule); }
+.blk span { flex: 0 0 auto; }
+.blk.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.blk.pv { border-color: var(--oracle); }
+.blk:focus-visible { outline: 2px solid var(--oracle); outline-offset: 2px; }
+.kids { margin: 0.3rem 0 0.1rem 0.8rem; padding-left: 0.6rem; border-left: 2px solid var(--sea); display: grid; }
+.arr { text-align: center; color: var(--sea); line-height: 1.1; font-size: 0.8rem; }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.8rem; align-items: start; }
+.cmp .tbl { margin: 0; font-family: var(--body); }
+.swipe { position: relative; }
+.swipe svg { width: 100%; height: auto; display: block; border-radius: 4px; }
+.sw-b { position: absolute; inset: 0 0 auto 0; }
+.sw-b svg { border-left: 2px solid var(--oracle); }
+.swipe input { width: 100%; margin-top: 0.4rem; accent-color: var(--oracle); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cell { grid-column: 1; display: grid; align-self: start; }
+.cell.b { grid-column: 1 / -1; }
+.cell.q { align-self: stretch; grid-template-rows: 1fr auto; }
+.cell.q::before { content: ""; width: 1px; justify-self: center; background: var(--sea); opacity: .5; min-height: 0.6rem; }
+.cell.side { grid-column: 2; grid-row: 8 !important; align-self: start; }
+.lvl { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0; }
+.lvl .ln { flex: 1; border-top: 1.5px dashed var(--unit); }
+.lvl .lv { font-size: 0.72rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.55rem; white-space: nowrap; }
+.rr { font-style: normal; font-size: 0.68rem; color: var(--paper); background: var(--oracle); border-radius: 999px; padding: 0 0.4rem; }
+.prm { margin: 0.15rem 0 0.1rem 0.6rem; font-size: 0.76rem; }
+.prm summary { cursor: pointer; color: var(--muted); padding: 0.1rem 0; }
+.prm[open] summary { color: var(--ink); }
+.prm-rows { display: grid; gap: 0.25rem; padding: 0.35rem 0.5rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--paper); margin-top: 0.15rem; }
+.pr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+.pr code { font-size: 0.74rem; min-width: 5.5rem; }
+.pc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; flex: 1; }
+.pc select, .pc input { font: inherit; font-size: 0.76rem; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 0.05rem 0.3rem; max-width: 11rem; }
+.pc input[type=number] { width: 5.2rem; }
+.fx { color: var(--muted); }
+.pb { font-size: 0.66rem; border-radius: 999px; padding: 0 0.4rem; background: var(--panel); color: var(--muted); border: 1px solid var(--rule); }
+.pb.b-set { background: var(--oracle); color: var(--paper); border-color: var(--oracle); }
+.pb.b-exposed { color: var(--sea); border-color: var(--sea); }
+.pb.b-from-input { color: var(--ex); border-color: var(--ex); }
+.pb.b-fitted { color: var(--unit); border-color: var(--unit); }
+.br { font-style: normal; font-size: 0.68rem; color: var(--ex); border: 1px dashed var(--ex); border-radius: 999px; padding: 0 0.4rem; }
+.xl { font-style: normal; font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lane { display: grid; border: 1px dashed var(--ex); border-radius: 6px; padding: 0.4rem; background: color-mix(in srgb, var(--ex-soft) 60%, transparent); }
+.lane .cap { border-color: var(--ex); background: var(--ex-soft); }
+.join { font-size: 0.72rem; color: var(--oracle); text-align: center; padding: 0.15rem 0; }
+.side-arr { font-size: 0.75rem; color: var(--ex); text-align: left; padding-top: 0.25rem; }
+.side-arr::before { content: "← "; font-weight: 700; }
+@media (max-width: 720px) {
+  .canvas { display: flex; flex-direction: column; }
+  .cell, .cell.side { align-self: stretch; }
+  .side-arr::before { content: "↓ "; }
+  .mock-body { grid-template-columns: minmax(0, 1fr); }
+  .bank { border-right: 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+  .bank .bank-h, .bank .bank-g { width: 100%; margin: 0.2rem 0 0; }
+  .bank .chipb { margin: 0; }
+  .cmp { grid-template-columns: minmax(0, 1fr); }
+}
+
+.insp { border-top: 1px solid var(--rule); background: var(--paper); }
+.insp-h { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; padding: 0.55rem 0.8rem; border-bottom: 1px dashed var(--rule); }
+.edges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.btn.on, .tab.on { background: var(--oracle-soft); border-color: var(--oracle); color: var(--ink); }
+.insp-b { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 0.8rem; padding: 0.8rem; align-items: start; }
+.viewer { display: grid; gap: 0.4rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tab { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0.1rem 0.6rem; cursor: pointer; }
+.view svg { width: 100%; height: auto; display: block; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font-family: var(--display); }
+.view .tbl { margin: 0; font-family: var(--body); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 1.4rem; }
+.cc { border: 1px solid var(--rule); border-top: 3px solid var(--oracle); border-radius: 6px; padding: 0.6rem 0.8rem; background: var(--paper); font-family: var(--display); font-size: 0.85rem; }
+.cc-h { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; margin-bottom: 0.4rem; }
+.cc-rows { display: grid; gap: 0.35rem; }
+.cc-rows .fr { display: flex; flex-wrap: wrap; gap: 0.1rem 0.5rem; align-items: baseline; }
+.cc-rows .fr small { flex-basis: 100%; }
+.cc-rows > div { line-height: 1.35; }
+.cc-rows small { display: block; color: var(--muted); font-family: var(--mono); font-size: 0.72rem; }
+.cc-rows .chip { white-space: normal; }
+td.i1 { padding-left: 1.1rem; font-weight: 500; }
+td.i2 { padding-left: 2.2rem; font-weight: 400; }
+@media (max-width: 720px) { .insp-b { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+.ex-mock { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; margin: 1rem 0 1.6rem; background: var(--panel); font-family: var(--display); font-size: 0.85rem; }
+.ex-body { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+.ex-side { background: var(--paper); border-right: 1px solid var(--rule); padding: 0.7rem; display: grid; gap: 0.6rem; align-content: start; }
+.ex-map { position: relative; min-height: 22rem; }
+.ex-map svg { width: 100%; height: 100%; display: block; }
+.ex-search { display: grid; gap: 0.35rem; }
+.ex-search .inp { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.25rem 0.45rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.chip-t { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.55rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.chip-t.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.grp { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.2rem; }
+.res { border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--panel); cursor: pointer; display: grid; gap: 0.15rem; }
+.res.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.res .t { font-weight: 600; }
+.res .m { color: var(--muted); font-size: 0.74rem; }
+.res .pills { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+.lv { font-size: 0.68rem; color: var(--unit); background: var(--unit-soft); border-radius: 999px; padding: 0 0.4rem; }
+.lv.warn { color: var(--oracle); background: var(--oracle-soft); }
+.lv.good { color: var(--sea); background: var(--sea-soft); }
+.detail { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.7rem 0.8rem; display: grid; gap: 0.45rem; }
+.detail .row2 { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.kv { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0.15rem 0.6rem; font-size: 0.8rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.bt { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.bt.pri { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt[disabled] { opacity: 0.5; cursor: not-allowed; }
+.tbar { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.5rem 0.8rem; }
+.tbar svg { width: 100%; height: auto; display: block; }
+.ex-tabs { display: flex; gap: 0.3rem; margin-top: 0.6rem; }
+.tab-x { font: inherit; font-family: var(--display); font-size: 0.82rem; border: 1px solid var(--rule); border-bottom: 0; border-radius: 6px 6px 0 0; padding: 0.25rem 0.9rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.tab-x.on { background: var(--paper); color: var(--ink); font-weight: 600; }
+.ex-tabs + .ex-mock { margin-top: 0; border-top-left-radius: 0; }
+.joblog { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.crumbs { color: var(--ink); }
+.crumb { font: inherit; border: 0; background: none; padding: 0; color: var(--sea); text-decoration: underline; cursor: pointer; }
+.srank { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.srank th, .srank td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--rule); }
+.srank td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.srank tr[data-src] { cursor: pointer; }
+.srank tr.sel td { background: var(--oracle-soft); }
+.srank-wrap { overflow-x: auto; }
+#w-map circle, #w-map text, #w-map line, #g-map circle, #g-map text, #g-map line { pointer-events: none; }
+@media (max-width: 720px) {
+  .ex-body { grid-template-columns: minmax(0, 1fr); }
+  .ex-side { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .ex-map { min-height: 15rem; }
+  .kv { grid-template-columns: 7rem minmax(0, 1fr); }
+}
+.ex-map { position: relative; }
+.map-mode { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; flex-wrap: wrap; gap: 2px; z-index: 1; }
+.map-mode button { font: inherit; font-size: 0.72rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.5rem; background: var(--paper); color: var(--muted); cursor: pointer; }
+.map-mode button.on { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.passlist .res { padding: 0.3rem 0.45rem; }
+.pv { display: inline-block; font-size: 0.64rem; line-height: 1.4; border-radius: 3px; padding: 0 0.3rem; margin-left: 0.25rem; vertical-align: 1px; cursor: help; font-weight: 600; letter-spacing: 0.02em; }
+.pv.held { color: var(--paper); background: var(--sea); }
+.pv.est { color: var(--oracle); border: 1px dashed var(--oracle); }
+.bt.sm { font-size: 0.72rem; padding: 0.05rem 0.45rem; }
+.bt.ok { background: var(--sea); border-color: var(--sea); color: var(--paper); }
+.bt.no { background: var(--oracle); border-color: var(--oracle); color: var(--paper); }
+.bars { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3rem; gap: 0.15rem 0.5rem; align-items: center; font-size: 0.76rem; }
+.bars .bar { height: 0.5rem; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.bars .bar span { display: block; height: 100%; background: var(--sea); }
+.checks { display: grid; gap: 0.2rem; font-size: 0.78rem; }
+.checks .ck { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: 0.3rem; }
+.ck .ic { font-weight: 700; }
+.ck .ic.ok { color: var(--sea); } .ck .ic.warn { color: var(--oracle); }
+.qrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.4rem; }
+.qrow .pi { font-family: var(--mono); font-size: 0.74rem; }
+.kbd { font-family: var(--mono); font-size: 0.66rem; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 3px; padding: 0 0.25rem; margin-left: 0.3rem; color: var(--muted); }
+.bt.ok .kbd, .bt.no .kbd { color: var(--paper); border-color: var(--paper); opacity: 0.85; }
+.slider { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3rem; gap: 0.5rem; align-items: center; font-size: 0.78rem; }
+.slider input { width: 100%; accent-color: var(--oracle); }
+.ex-map svg [data-rc] { cursor: pointer; }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; }
+@media (max-width: 720px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.lz-body { grid-template-columns: 12.5rem minmax(0, 1fr); }
+.inbox { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--oracle-soft); border-bottom: 1px solid var(--rule); }
+.inbox .grp { margin: 0 0.2rem 0 0; }
+.inb { font: inherit; font-size: 0.78rem; border: 1px solid var(--oracle); border-radius: 999px; background: var(--paper); color: var(--ink); padding: 0.1rem 0.6rem; cursor: pointer; }
+.inb .ic { color: var(--oracle); font-weight: 700; margin-right: 0.3rem; }
+.qlist { display: grid; gap: 0.25rem; }
+.qi { font: inherit; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.4rem; align-items: baseline; border: 1px solid var(--rule); border-radius: 6px; padding: 0.3rem 0.45rem; background: var(--panel); color: var(--ink); cursor: pointer; }
+.qi .t { font-weight: 600; font-size: 0.8rem; }
+.qi .pi { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+.qi .m { grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; }
+.qi .lv { grid-column: 1 / -1; justify-self: start; }
+.qi.sel { outline: 2px solid var(--oracle); outline-offset: 1px; }
+.qi.done { opacity: 0.65; }
+.map-tools { position: absolute; top: 6px; left: 6px; display: flex; gap: 0.35rem; align-items: center; z-index: 2; }
+.map-tools .bt { background: var(--paper); }
+.mt-base { font-size: 0.7rem; color: var(--ink); background: var(--paper); border-radius: 4px; padding: 0 0.35rem; opacity: 0.9; }
+.lpop { position: absolute; top: 34px; left: 6px; z-index: 3; width: min(17rem, calc(100% - 12px)); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 0.5rem 0.6rem; display: grid; gap: 0.3rem; }
+.opts { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.opt { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 5px; padding: 0.08rem 0.45rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.opt.on { background: var(--sea-soft); border-color: var(--sea); color: var(--ink); }
+.opt.chk::before { content: "☐ "; } .opt.chk.on::before { content: "☑ "; }
+.opr { display: grid; gap: 0.15rem; font-size: 0.74rem; color: var(--muted); }
+.opr input { width: 100%; accent-color: var(--sea); }
+.ex-map-full { min-height: 0; }
+.facts { font-size: 0.8rem; }
+.facts .sep { color: var(--muted); margin: 0 0.4rem; }
+.verdicts .bt { padding: 0.3rem 0.8rem; font-size: 0.82rem; }
+.fold { border-top: 1px dashed var(--rule); padding-top: 0.3rem; }
+.fold summary { cursor: pointer; font-size: 0.78rem; color: var(--muted); }
+.fold[open] summary { margin-bottom: 0.3rem; }
+.ex-map svg .hit { cursor: pointer; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; margin-left: auto; }
+.seg button { font: inherit; font-size: 0.76rem; border: 0; background: var(--panel); color: var(--muted); padding: 0.1rem 0.6rem; cursor: pointer; }
+.seg button.on { background: var(--sea); color: var(--paper); }
+.stats { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+.pc { font: inherit; text-align: left; display: grid; gap: 0.2rem; border: 0; background: none; padding: 0; color: var(--ink); }
+.pc[data-goq] { cursor: pointer; }
+.thumb { width: 100%; height: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; }
+.ts { width: 100%; height: auto; display: block; }
+.ts .hit { cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.legend i { display: inline-block; vertical-align: -1px; margin-right: 0.3rem; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--sea); }
+.dot.sea { background: var(--sea); } .dot.hollow { border-color: var(--oracle); background: var(--paper); }
+.tri { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--muted); }
+.band { width: 7px; height: 11px; background: var(--rule); }
+@media (max-width: 720px) { .lz-body { grid-template-columns: minmax(0, 1fr); } .qlist { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); } }
+.sfind { position: relative; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.sfind input { width: 100%; box-sizing: border-box; font: inherit; font-family: var(--mono); font-size: 0.76rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.3rem 0.5rem; background: var(--panel); color: var(--ink); }
+.sdrop { position: absolute; left: 0.7rem; right: 0.7rem; top: calc(100% - 0.2rem); z-index: 4; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); padding: 0.4rem; display: grid; gap: 0.2rem; }
+.sdrop[hidden] { display: none; }
+.sopt { font: inherit; text-align: left; display: grid; border: 0; border-radius: 5px; background: none; color: var(--ink); padding: 0.25rem 0.4rem; cursor: pointer; }
+.sopt:hover, .sopt:focus { background: var(--sea-soft); }
+.sopt .nm { font-family: var(--mono); font-size: 0.74rem; overflow-wrap: anywhere; }
+.sopt .m { font-size: 0.72rem; color: var(--muted); }
+.ex-map.drawing svg { cursor: crosshair; touch-action: none; }
+.kept { background: var(--sea-soft); border-radius: 6px; padding: 0.3rem 0.5rem; }
+.vseg { display: flex; flex-wrap: wrap; gap: 2px; padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.vseg button { font: inherit; font-size: 0.74rem; border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.6rem; background: var(--panel); color: var(--muted); cursor: pointer; }
+.vseg button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mapbox { position: relative; }
+.ex-map .mapbox svg { height: auto; }
+.vbox { padding: 0.4rem; display: grid; gap: 0.3rem; }
+.vbox svg.alt { width: 100%; height: auto; display: block; }
+.vet { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.vet th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 0.4rem 0.3rem 0.15rem; font-weight: 400; }
+.vet td { padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--rule); }
+.vet td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vet .ic { font-weight: 700; } .vet .ic.ok { color: var(--sea); } .vet .ic.warn { color: var(--oracle); }
+#lz-queue.redrawing .lz-body, .redraw-body { grid-template-columns: minmax(0, 1fr) 15rem; }
+#lz-queue.redrawing .ex-side { display: none; }
+.live { background: var(--paper); border-left: 1px solid var(--rule); padding: 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
+.live[hidden] { display: none; }
+.lv-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.5rem; margin: 0; font-size: 0.78rem; }
+.lv-kv dt { color: var(--muted); } .lv-kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.lv-kv small { display: block; color: var(--muted); font-size: 0.68rem; }
+.okv { color: var(--sea); font-weight: 600; } .warnv { color: var(--oracle); font-weight: 600; }
+svg.mini { width: 100%; height: auto; display: block; background: var(--panel); border-radius: 4px; }
+@media (max-width: 720px) { #lz-queue.redrawing .lz-body, .redraw-body { grid-template-columns: minmax(0, 1fr); } .live { border-left: 0; border-top: 1px solid var(--rule); } }
+.ladder { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; font-size: 0.72rem; padding: 0.2rem 0; }
+#c-body > .ladder { padding: 0.45rem 0.7rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.ladder .st { border: 1px solid var(--rule); border-radius: 999px; padding: 0 0.5rem; color: var(--muted); background: var(--panel); }
+.ladder .st.done { color: var(--sea); border-color: var(--sea); }
+.ladder .st.now { color: var(--paper); background: var(--sea); border-color: var(--sea); font-weight: 600; }
+.ladder .st.rej { color: var(--paper); background: var(--oracle); border-color: var(--oracle); font-weight: 600; }
+.ladder .st.off { opacity: 0.4; }
+.ladder .ar { color: var(--muted); }
+.cmptbl { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.cmptbl th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0.2rem; }
+.cmptbl td { padding: 0.08rem 0.2rem; border-bottom: 1px solid var(--rule); }
+.cmptbl td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmptbl th { white-space: nowrap; }
+.cmptbl td.dl { color: var(--muted); }
+.redraw-body { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+@media (max-width: 720px) { .redraw-body { grid-template-columns: minmax(0, 1fr); } }
+.key { display: flex; flex-wrap: wrap; gap: 0.1rem 0.8rem; font-size: 0.72rem; color: var(--ink); padding: 0.1rem 0.1rem 0.2rem; }
+.key i, .cmptbl th i { display: inline-block; vertical-align: middle; margin-right: 0.3rem; }
+.k-line { width: 16px; height: 0; border-top: 2.5px solid var(--c); }
+.k-dash { width: 16px; height: 0; border-top: 2.5px dashed var(--c); }
+.k-dot { width: 16px; height: 0; border-top: 2.5px dotted var(--c); }
+.k-bar { width: 10px; height: 10px; background: var(--c); opacity: 0.8; }
+.k-pt { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.pf { display: inline-block; width: 0.8rem; text-align: center; font-weight: 700; color: var(--muted); }
+.pf.no { color: var(--oracle); }
+.sti { flex: none; vertical-align: -3px; margin-right: 0.2rem; }
+.ladder .st { display: inline-flex; align-items: center; }
+.ladder .st.now .sti circle[fill="var(--paper)"] { fill: var(--paper); }
+.st-key { padding-top: 0.3rem; }
+.st-key .st { color: var(--ink); background: var(--paper); border-color: var(--rule); }
+.stp { display: inline-block; justify-self: start; font-size: 0.7rem; line-height: 1.5; border: 1px solid var(--rule); border-radius: 0.7rem; padding: 0.05rem 0.45rem 0.05rem 0.25rem; background: var(--paper); color: var(--ink); }
+.stp .x, .legend .x { color: var(--oracle); margin: 0 0.25rem 0 0.15rem; }
+.pc.nc { opacity: 0.55; }
+.pc .lnk { color: var(--sea); text-decoration: underline; }
+.lim { width: 14px; height: 9px; background: var(--unit); opacity: 0.25; border-top: 1px solid var(--unit); }
+.legend .sti { margin-right: 0.3rem; }
+.cat-body { grid-template-columns: 15rem minmax(0, 1fr); }
+.cat-main { padding: 0.6rem; display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.cf { display: grid; gap: 0.3rem; }
+.cf summary { font-weight: 600; cursor: pointer; margin-bottom: 0.3rem; }
+.cf[open] { display: grid; gap: 0.3rem; }
+.cfl { display: grid; gap: 0.15rem; font-size: 0.76rem; color: var(--muted); }
+.cfl.ck2 { display: flex; gap: 0.35rem; align-items: center; }
+.cfl input[type=range] { width: 100%; accent-color: var(--sea); }
+.cf .inp, .cres-h .inp { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.4rem; }
+.inp.num { width: 5rem; }
+.cres-h { gap: 0.5rem; }
+.chips.act { align-items: center; }
+.ctab { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+.ctab th, .ctab td { padding: 0.25rem 0.28rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ctab td:nth-child(-n+3), .ctab th, .ctab td:nth-child(7) { white-space: nowrap; }
+.ctab th { font-weight: 600; color: var(--muted); }
+.ctab td.n, .ctab th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.ctab tbody tr { cursor: pointer; }
+.ctab .sub { display: block; font-size: 0.68rem; color: var(--muted); }
+.ctab tbody tr:hover td { background: var(--sea-soft); }
+.ctab tr.sel td { background: var(--oracle-soft); }
+.ctab tr.blw td.n:first-of-type { color: var(--muted); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; padding-top: 0.3rem; }
+.pg { font: inherit; font-size: 0.76rem; min-width: 1.7rem; border: 1px solid var(--rule); border-radius: 5px; background: var(--panel); color: var(--ink); padding: 0.1rem 0.3rem; cursor: pointer; }
+.pg.on { background: var(--sea); border-color: var(--sea); color: var(--paper); font-weight: 600; }
+.pc.psel { outline: 2px solid var(--oracle); outline-offset: 2px; border-radius: 4px; }
+svg.cmap .hit { cursor: pointer; }
+@media (max-width: 720px) { .cat-body { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style>
+svg.ico { width: 14px !important; height: 14px !important; display: inline-block !important; vertical-align: -2px; }
+.nbadge { display: inline-block; min-width: 1.2rem; border-radius: 999px; background: var(--oracle); color: var(--paper); font-size: 0.68rem; padding: 0 0.35rem; margin-left: 0.25rem; text-align: center; }
+.nbadge:empty { display: none; }
+.coming { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.coming .grp { margin: 0 0.2rem 0 0; }
+.cu { font: inherit; font-size: 0.76rem; border: 1px dashed var(--muted); border-radius: 999px; background: var(--panel); color: var(--ink); padding: 0.1rem 0.6rem; cursor: pointer; text-align: left; }
+.cu b { font-weight: 600; }
+.wl-body { display: grid; grid-template-columns: 20rem minmax(0, 1fr); }
+.alist { display: grid; gap: 0.3rem; }
+.arow { font: inherit; text-align: left; border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.5rem; background: var(--panel); color: var(--ink); cursor: pointer; display: grid; gap: 0.15rem; }
+.arow.sel { outline: 2px solid var(--sea); outline-offset: 1px; }
+.arow.unseen { border-left: 4px solid var(--oracle); }
+.arow .t { font-weight: 600; display: flex; gap: 0.4rem; align-items: baseline; flex-wrap: wrap; }
+.arow .m { color: var(--muted); font-size: 0.74rem; }
+.arow .when { margin-left: auto; font-family: var(--mono); font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+.rb { display: inline-block; font-size: 0.68rem; border-radius: 4px; padding: 0 0.35rem; color: #fff; line-height: 1.5; white-space: nowrap; }
+.st-chip { display: inline-block; font-size: 0.7rem; border-radius: 999px; padding: 0 0.5rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); white-space: nowrap; }
+.st-chip.hot { border-color: var(--oracle); background: var(--oracle-soft); }
+.st-chip.new { border-color: var(--ex); background: var(--ex-soft); }
+.st-chip.soon { border-style: dashed; border-color: var(--muted); }
+.st-chip.done { color: var(--muted); }
+.adetail { padding: 0.8rem 0.9rem; display: grid; gap: 0.65rem; align-content: start; background: var(--paper); }
+.adetail h3 { font-size: 1.05rem; }
+.why { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.why li { border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.55rem; background: var(--panel); font-size: 0.8rem; display: grid; gap: 0.15rem; }
+.why .wn { color: var(--muted); font-size: 0.74rem; }
+.ev { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; }
+.evc { border: 1px solid var(--rule); border-radius: 6px; padding: 0.45rem 0.55rem; background: var(--panel); font-size: 0.78rem; display: grid; gap: 0.25rem; align-content: start; }
+.evc .h { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.evc svg { width: 100%; height: auto; display: block; }
+.acts { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.acts select { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.15rem 0.3rem; }
+.crow { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; flex-basis: 100%; }
+.cu.up { border-color: var(--ex); border-style: solid; background: var(--ex-soft); }
+.ready b.yes { color: var(--sea); } .ready b.no { color: var(--oracle); }
+.plug[disabled] { opacity: 0.55; cursor: not-allowed; }
+.plug { font: inherit; font-size: 0.78rem; border: 1px dashed var(--unit); color: var(--unit); background: var(--unit-soft); border-radius: 5px; padding: 0.2rem 0.6rem; cursor: pointer; }
+.note { border-left: 3px solid var(--sea); background: var(--sea-soft); padding: 0.35rem 0.55rem; border-radius: 4px; font-size: 0.8rem; }
+.note.warn { border-left-color: var(--oracle); background: var(--oracle-soft); }
+.hist { font-size: 0.75rem; color: var(--muted); display: grid; gap: 0.1rem; margin: 0; padding-left: 1rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.lnk2 { font: inherit; font-size: 0.76rem; border: 0; background: none; color: var(--sea); text-decoration: underline; cursor: pointer; padding: 0; }
+.toast { font-size: 0.78rem; color: var(--muted); min-height: 1.1rem; }
+.sites { display: grid; }
+.srow { display: grid; grid-template-columns: minmax(7rem, 1.2fr) 7.6rem minmax(5.5rem, 1fr) 5.6rem minmax(6.5rem, 1fr) 6rem; gap: 0.5rem; align-items: center; padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--rule); background: var(--paper); font-size: 0.8rem; }
+.srow.h { background: var(--panel); color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.srow.cl { cursor: pointer; }
+.srow.cl:hover { background: var(--panel); }
+.srow svg { width: 100%; height: auto; display: block; }
+.srow .nm { font-weight: 600; }
+.srow .sub2 { color: var(--muted); font-size: 0.72rem; }
+.srow .lab { display: none; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.sgrp { padding: 0.35rem 0.8rem; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--panel); border-bottom: 1px solid var(--rule); }
+.plot svg { width: 100%; height: auto; display: block; }
+.cols2w { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.7rem; }
+.ctr { display: flex; gap: 0.25rem; align-items: center; }
+.ctr i { width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 1.5px solid var(--unit); display: inline-block; }
+.ctr i.f { background: var(--unit); }
+.wcards { display: grid; gap: 0.5rem; padding: 0.7rem 0.8rem; background: var(--paper); }
+.wcard { border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); padding: 0.5rem 0.65rem; display: grid; gap: 0.25rem; font-size: 0.8rem; }
+.wcard.paused { opacity: 0.6; }
+.wcard .t { font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: baseline; }
+.wcard .m { color: var(--muted); }
+.ed { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); background: var(--paper); }
+.ed > div { padding: 0.7rem 0.8rem; display: grid; gap: 0.6rem; align-content: start; }
+.ed > div + div { border-left: 1px solid var(--rule); background: var(--panel); }
+.fld { display: grid; gap: 0.25rem; }
+.fld > label, .fld > .lb { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.fld input[type=text], .fld select { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.2rem 0.4rem; }
+.fld .seg { margin-left: 0; flex-wrap: wrap; }
+.rrow { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) auto; gap: 0.1rem 0.4rem; align-items: center; font-size: 0.8rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--rule); }
+.rrow small { grid-column: 2 / 4; color: var(--muted); font-size: 0.72rem; }
+.rrow input[type=number] { font: inherit; font-size: 0.78rem; width: 5rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.1rem 0.3rem; }
+.rrow.off { color: var(--muted); }
+.rp-list { margin: 0; padding-left: 1rem; font-size: 0.76rem; display: grid; gap: 0.1rem; }
+@media (max-width: 720px) {
+  .wl-body, .ed, .cols2w { grid-template-columns: minmax(0, 1fr); }
+  .ed > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  .srow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .srow.h { display: none; }
+  .srow .lab { display: block; }
+  .srow .st-chip { white-space: normal; }
+  .alist { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+<style>
+/* figures in the prose */
+.flow { display: grid; gap: 0.25rem; margin: 1rem 0 0.4rem; font-family: var(--display); font-size: 0.86rem; }
+.fb { border: 1px solid var(--rule); border-left: 4px solid var(--sea); border-radius: 6px; background: var(--panel); padding: 0.45rem 0.7rem; display: grid; gap: 0.1rem; }
+.fb span { color: var(--muted); font-size: 0.8rem; }
+.fb.ok { border-left-color: var(--sea); } .fb.no { border-left-color: #b3403a; } .fb.sug { border-left-color: #c08a1e; }
+.fa { color: var(--muted); padding-left: 1rem; font-size: 0.82rem; }
+.fa span { margin-left: 0.4rem; }
+.fsplit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+@media (max-width: 600px) { .fsplit { grid-template-columns: minmax(0, 1fr); } }
+.figcap { font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem; }
+table.messy mark { background: #f6d9a8; color: #3a2a10; padding: 0 0.15rem; border-radius: 2px; }
+.erd { margin: 1rem 0; overflow-x: auto; }
+.erd svg { width: 100%; min-width: 520px; height: auto; display: block; font-family: var(--display); }
+.erd .ent rect { fill: var(--panel); stroke: var(--rule); stroke-width: 1.3; }
+.erd .ent.own rect { fill: var(--sea-soft); stroke: var(--sea); }
+.erd text { font-size: 11px; fill: var(--ink); }
+.erd text.t { font-weight: 700; font-size: 12.5px; }
+.erd text.lg { fill: var(--muted); font-size: 10.5px; }
+/* the mockup */
+.tbar2 { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.tsel, .tinp { font: inherit; font-size: 0.8rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.15rem 0.35rem; }
+.tinp { min-width: 10rem; }
+.sugpill { background: #f6e3b4; color: #6b4a07 !important; }
+.tt-body { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; background: var(--paper); }
+.gridwrap { overflow: auto; max-height: 26rem; outline: none; }
+.gridwrap:focus-visible { box-shadow: inset 0 0 0 2px var(--sea); }
+table.grid { border-collapse: separate; border-spacing: 0; font-size: 0.78rem; min-width: 100%; }
+table.grid th, table.grid td { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 0.28rem 0.45rem; white-space: nowrap; text-align: left; }
+table.grid thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; font-weight: 600; }
+table.grid thead th small { display: block; font-weight: 400; color: var(--muted); font-size: 0.66rem; }
+table.grid th.kc { position: sticky; left: 0; background: var(--panel); z-index: 1; font-family: var(--mono); font-size: 0.72rem; }
+table.grid thead th.kc { z-index: 3; }
+table.grid td { cursor: cell; background: var(--paper); }
+table.grid td.k-readonly, table.grid td.k-computed { color: var(--muted); background: var(--panel); }
+table.grid td.k-computed { font-style: italic; }
+table.grid td.k-readonly::before { content: "🔒 "; font-size: 0.62rem; opacity: 0.6; }
+table.grid td.sel { outline: 2px solid var(--sea); outline-offset: -2px; }
+table.grid td.m-saved { box-shadow: inset 3px 0 0 var(--sea); }
+table.grid td.m-refused { box-shadow: inset 3px 0 0 #b3403a; background: #f9e1df; color: #5a1814; }
+table.grid td.m-suggested { background: #f8ebc8; color: #4a3507; }
+table.grid td .ced { font: inherit; font-size: 0.78rem; width: 100%; min-width: 9rem; border: 1px solid var(--sea); border-radius: 3px; padding: 0.05rem 0.2rem; background: var(--paper); color: var(--ink); }
+.wchip { border-radius: 999px; padding: 0 0.45rem; background: var(--panel); border: 1px solid var(--rule); }
+.w-drafted, .w-unknown { border-style: dashed; } .w-sent, .w-active, .w-responded, .w-closed { border-color: var(--sea); } .w-expired, .w-withdrawn, .w-left { color: var(--muted); }
+.cellpanel { border-left: 1px solid var(--rule); padding: 0.6rem 0.7rem; display: grid; gap: 0.45rem; align-content: start; font-size: 0.8rem; background: var(--panel); }
+.cval { font-weight: 600; font-size: 0.95rem; }
+.kbadge { font-size: 0.68rem; border-radius: 4px; padding: 0 0.35rem; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.sugnote { border-left-color: #c08a1e; background: #f8ebc8; color: #3a2a06; }
+.pasteprev, .imp { border-top: 1px solid var(--rule); background: var(--paper); padding: 0.6rem 0.8rem; display: grid; gap: 0.45rem; font-size: 0.82rem; }
+.pasteprev table, .imp table { font-family: var(--display); font-size: 0.78rem; }
+tr.pr-saved td:last-child { color: var(--sea); } tr.pr-refused td:last-child { color: #b3403a; } tr.pr-suggested td:last-child { color: #8a6210; }
+.pasteprev td:first-child, .imp td:first-child { white-space: nowrap; }
+.isteps { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; padding: 0; margin: 0; }
+.isteps li { border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.6rem; font-size: 0.74rem; color: var(--muted); }
+.isteps li.on { border-color: var(--sea); background: var(--sea-soft); color: var(--ink); } .isteps li.done { color: var(--sea); }
+.imp select { font: inherit; font-size: 0.78rem; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 5px; padding: 0.1rem 0.3rem; }
+#tt-toast { padding: 0.3rem 0.8rem 0.5rem; background: var(--paper); }
+@media (max-width: 720px) { .tt-body { grid-template-columns: minmax(0, 1fr); } .cellpanel { border-left: 0; border-top: 1px solid var(--rule); } .gridwrap { max-height: 20rem; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) table.grid td.m-refused { background: #3a1714; color: #f3c9c4; } :root:not([data-theme="light"]) table.grid td.m-suggested, :root:not([data-theme="light"]) .sugnote { background: #3a2c0c; color: #f3dfae; } :root:not([data-theme="light"]) table.messy mark { background: #5a4214; color: #fbe6bd; } }
+:root[data-theme="dark"] table.grid td.m-refused { background: #3a1714; color: #f3c9c4; } :root[data-theme="dark"] table.grid td.m-suggested, :root[data-theme="dark"] .sugnote { background: #3a2c0c; color: #f3dfae; }
+</style>
+</head>
+<body>
+<main>
+<div style="border:1px solid var(--rule);border-left:4px solid var(--sea);border-radius:6px;padding:0.6rem 0.8rem;margin:0 0 1.2rem;background:var(--panel);font-size:0.9rem">This is the review page of the team table design, a draft with its questions still open, kept with its working mockup. The design so far is recorded in <a href="https://jejjohnson.github.io/geoapps/team-table">the design document</a>; where the two differ, the document wins.</div>
+<div class="eyebrow">geoapps · design 12 · the team table · draft for comments</div>
+<h1>The team table: a spreadsheet whose rules live in the backend</h1>
+<p class="lede">18 Dec 2026 · J. Emmanuel Johnson · draft. A grid that looks and feels like a spreadsheet, over the same database as the apps, where nobody can type a value the backend would not accept: for a team that keeps its records (focal points, notifications sent, the replies to them) in many spreadsheets with no shared standard.</p>
+
+<section class="tldr" aria-label="In short">
+  <span class="tag">In short</span>
+  <ul>
+    <li><strong>Spreadsheets drift, and these ones matter.</strong> The government relations team keeps who to contact, what was sent and what came back in a dozen files, one per person or region, each with its own spelling of the same country, its own list of statuses and no history. None of it joins to the plumes, sources and operators the apps hold.</li>
+    <li><strong>A grid with no rules of its own.</strong> The backend declares each <em>sheet</em>: its columns, their types, and a rule per column (read-only, pick from a list, validated, a workflow, computed). The grid draws what the backend says and sends every edit back; the backend answers cell by cell: saved, refused with a reason, or held as a suggestion for whoever owns the row.</li>
+    <li><strong>History is rows, as everywhere in geoapps.</strong> Every change is a new row with who, when and why, so a cell has a history and "what did we tell them on 28 October?" has an answer. Writes go through <code>geoapps_db.repo</code>, like every other app.</li>
+    <li><strong>Import is the product.</strong> The first screen the team needs is "bring your spreadsheet": map its columns, normalise its values ("USA", "United States", "U.S." become one country), match organisations to Attribution's, preview what will be accepted, and keep what could not be placed in a small queue. That is where the standards get set.</li>
+    <li><strong>Core holds the grid, the plug-in holds the sheets.</strong> geoapps gives the grid and the sheet API; the MARS team's sheets (focal points, notifications, replies) live in geoapps-mars and its own schema, registered through a new plug-in contribution.</li>
+    <li><strong>It is not DBeaver.</strong> Nobody edits a table: people edit a sheet, which is a view the backend owns, and the rules are the same in the grid, in an import and in a notebook.</li>
+  </ul>
+</section>
+
+<h2>Motivation: the spreadsheets we have</h2>
+<p>MARS notifies governments and operators about large emissions, and a handful of people do that work across many countries. Each of them keeps their records the way that works for them, which is a spreadsheet: who the focal point is in each ministry, which notifications went out and when, what came back. Three of them, side by side, look something like this (the rows are made up, the problems are not).</p>
+<div class="tbl"><table class="messy">
+  <thead><tr><th>File</th><th>Country</th><th>Ministry</th><th>Contact</th><th>Status</th><th>Sent</th></tr></thead>
+  <tbody>
+    <tr><td class="k">US outreach v3 FINAL.xlsx</td><td><mark>USA</mark></td><td><mark>EPA?</mark></td><td>d.ortiz@example.org</td><td><mark>sent (email)</mark></td><td><mark>28/10</mark></td></tr>
+    <tr><td class="k">US outreach v3 FINAL.xlsx</td><td><mark>U.S.</mark></td><td>federal environment agency</td><td><mark>Dana O. (new email?)</mark></td><td><mark>waiting</mark></td><td><mark>Nov 29</mark></td></tr>
+    <tr><td class="k">Africa contacts.xlsx</td><td>Algeria</td><td><mark>MinEnergy</mark></td><td>k.haddad@example.org</td><td><mark>replied!!</mark></td><td><mark>2026-11-03</mark></td></tr>
+    <tr><td class="k">CA notifications 2026.xlsx</td><td><mark>Turkmenistan / TM</mark></td><td>Ministry of Energy</td><td><mark>see other sheet</mark></td><td><mark>resend?</mark></td><td><mark>3/11</mark></td></tr>
+  </tbody>
+</table></div>
+<p>Every highlighted cell is a small problem, and together they are a big one.</p>
+<ul>
+  <li><strong>One country, many spellings,</strong> so "how many notifications went to the United States this year?" means reading every file by hand.</li>
+  <li><strong>Statuses are free text</strong> ("sent (email)", "waiting", "replied!!", "resend?"), so nobody can tell at a glance what is overdue, and no two people mean the same thing by "waiting".</li>
+  <li><strong>Dates in four formats,</strong> one of them ambiguous (is 3/11 the third of November or the eleventh of March?).</li>
+  <li><strong>The same person in several files,</strong> with different emails, and no way to know which is current.</li>
+  <li><strong>No history.</strong> When a deadline or a contact changes, the old value is gone, and so is who changed it.</li>
+  <li><strong>No link to the evidence.</strong> A row says "pad 7, notified" but not which plume, which operator on the day, or whether the repair the operator claimed was ever verified; all of that lives in the apps.</li>
+  <li><strong>Personal data travels as attachments.</strong> Officials' names, emails and phone numbers are copied into files that are emailed around and never deleted.</li>
+</ul>
+<p>We could ask for discipline, or write a template with data validation, but both fail the same way: the rules live in the file, and every copy of the file is a new version of the rules. The rules have to live somewhere the copies cannot reach, which is the backend.</p>
+
+<h3>Why not an existing tool</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Option</th><th>What it gets right</th><th>Why not, here</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Excel or Google Sheets with validation</td><td>everyone knows it</td><td>the rules live in the file and are copied with it; no history per cell; no link to the apps' rows</td></tr>
+    <tr><td class="k">DBeaver, pgAdmin</td><td>the real tables, live</td><td>edits tables directly, past every rule and past <code>geoapps_db.repo</code>, the only writer; built for engineers</td></tr>
+    <tr><td class="k">NocoDB, Baserow, Directus</td><td>a friendly grid over Postgres</td><td>they write to the tables themselves; their rules are kept in the tool, not in our backend, so the apps and the grid would enforce different things</td></tr>
+    <tr><td class="k">Grist</td><td>a spreadsheet with relations and access rules</td><td>the closest in spirit, and the one to learn from; but its data and its rules live in its own document, not in our database</td></tr>
+  </tbody>
+</table></div>
+<p>So the grid is ours and thin, built on an open grid library (Glide Data Grid or AG Grid Community, both MIT; not Handsontable, whose licence does not fit), and everything that matters is in the backend.</p>
+
+<h2>The idea</h2>
+<p>A <strong>sheet</strong> is a typed view the backend declares, not a table: it names its rows (where they come from), its columns, and for every column a rule saying who may change it and how. The grid asks for the sheet's schema, draws it (locking what is read-only, giving a picker where the value comes from a list), and sends every edit back as a patch. The backend checks each cell against its rule and the user's rights, writes what passes through the repository, and answers cell by cell.</p>
+<div class="flow" role="img" aria-label="the path of one edit">
+  <div class="fb"><b>The backend declares a sheet</b><span>columns, types, a rule per column, who owns each row</span></div>
+  <div class="fa">↓ <span>schema</span></div>
+  <div class="fb"><b>The grid draws it</b><span>locks, pickers, the user's rights; keyboard, paste, fill down, filters, saved views</span></div>
+  <div class="fa">↓ <span>PATCH: the cells that changed</span></div>
+  <div class="fb"><b>The rules check each cell</b><span>type and range, the allowed list, the workflow's next steps, required-when, the user's rights on this row and column</span></div>
+  <div class="fsplit">
+    <div class="fb ok"><b>saved</b><span>written through <code>geoapps_db.repo</code> as a new row, with who, when and why</span></div>
+    <div class="fb no"><b>refused</b><span>with the reason, shown on the cell</span></div>
+    <div class="fb sug"><b>suggested</b><span>allowed for someone else: waits for the row's owner</span></div>
+  </div>
+</div>
+<p class="figcap">The path of one edit. A paste of a hundred cells takes the same path, and gets a hundred answers back.</p>
+
+<h2>Five kinds of column</h2>
+<p>Every column has exactly one kind, and the kind is what the grid draws and what the backend enforces.</p>
+<div class="tbl"><table>
+  <thead><tr><th>Kind</th><th>What it means</th><th>In the grid</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Read-only</td><td>owned by another app or the system; shown for context</td><td>locked, greyed</td><td>a notification's operator, from Attribution, as of the plume's date</td></tr>
+    <tr><td class="k">Pick from</td><td>must be one of a list the backend holds (a reference table, another sheet)</td><td>a searchable picker; pasted text is matched</td><td>country (ISO code), ministry (an organisation in Attribution)</td></tr>
+    <tr><td class="k">Validated</td><td>free input checked on the server: type, range, format, required-when</td><td>a plain editor; a red mark with the reason when refused</td><td>an email, a phone number, a date the reply came</td></tr>
+    <tr><td class="k">Workflow</td><td>a status that moves only along listed steps, some with a check</td><td>a menu with only the allowed next steps</td><td>a notification: drafted, reviewed, sent, acknowledged, responded, closed</td></tr>
+    <tr><td class="k">Computed</td><td>worked out by the server from other rows; never typed</td><td>locked, italic</td><td>days since a focal point was last confirmed; a repair's verification, from the Watchlist</td></tr>
+  </tbody>
+</table></div>
+<p>There are no user formulas. Formulas are how spreadsheets drift apart, so a calculation the team needs becomes a computed column, the same for everyone. Filters, sorting and saved views cover most of what a formula is used for in practice.</p>
+
+<h2>Who may edit what</h2>
+<p>Rights come in two parts: a <strong>role</strong> per column (only a regional lead may change a ministry; anyone in government relations may correct an email) and a <strong>scope</strong> per row (JM looks after the Americas, so JM's rights apply to rows whose country is in the Americas). When an edit falls outside them, the backend does not refuse it outright: it keeps it as a <strong>suggestion</strong>, shown in yellow on the cell, and the row's owner approves or rejects it. A refusal is only for an edit nobody could make (a date in the future for a reply received, a status step the workflow does not have), and it always says why. This is the difference between a system people put up with and one they work around: the first permission error should not send anyone back to their old file.</p>
+
+<h2>History and provenance</h2>
+<p>A change never overwrites. Each one is a new row with the old value, the new one, who made it, when, and a reason when the rule asks for one, and the rows behind a sheet carry a <code>valid</code> range like every other fact in geoapps that changes over time. So a cell has a history you can open, a row can be read "as of" a date, and the answer to "who did we have as Algeria's focal point when we notified them on 3 November?" is a query rather than a memory. An import records the file it came from, so a value that arrived from "Africa contacts.xlsx" says so.</p>
+
+<h2>Bringing the old spreadsheets in</h2>
+<p>Nobody will retype their records, and nobody should. The import takes a spreadsheet as it is and turns it into rows the rules accept, in five steps, each shown to the person importing before anything is written.</p>
+<div class="flow" role="img" aria-label="the import">
+  <div class="fb"><b>1 · Upload</b><span>an .xlsx or .csv; the file is kept as the provenance of what it brings</span></div>
+  <div class="fa">↓</div>
+  <div class="fb"><b>2 · Map the columns</b><span>"Contact" → email, "Sent" → sent on; guessed from the headers, confirmed by the person; unmapped columns are kept as a note, not dropped</span></div>
+  <div class="fa">↓</div>
+  <div class="fb"><b>3 · Normalise the values</b><span>"USA", "U.S." → United States; "28/10" → 28 Oct 2026, with the day-first or month-first choice made once per file; "replied!!" → responded</span></div>
+  <div class="fa">↓</div>
+  <div class="fb"><b>4 · Match references</b><span>"MinEnergy" → an organisation in Attribution, with a score; a name nothing matches is proposed as a new organisation, not invented</span></div>
+  <div class="fa">↓</div>
+  <div class="fb"><b>5 · Preview, then commit</b><span>accepted, refused (with reasons), needing a match; commit writes the accepted rows, and the rest wait in a queue for the person who imported them</span></div>
+</div>
+<p class="figcap">Every mapping made once is remembered, so the second file from the same person needs almost no answers.</p>
+<p>The import uses the same rules as the grid, so there is no second door: a value the grid would refuse is refused here too, with the same reason. And it runs as a job (a registered step), so a large file does not block the API.</p>
+
+<h2>The running example: the MARS team's sheets</h2>
+<p>Three sheets cover what the spreadsheets above hold, and each one points at rows the apps already keep. A <strong>focal point</strong> is a person at an organisation (a ministry, a regulator) for a country, with a status and the date they were last confirmed. A <strong>notification</strong> is one message about one Watchlist alert, to one focal point, with the source and the operator on the day read from Attribution. A <strong>reply</strong> belongs to a notification and has a type from the design plan's list (repaired on a date, not our asset, no leak found, planned venting); a repair opens the Watchlist's end counter, and its verification shows back here as a computed column.</p>
+<div class="erd" role="img" aria-label="the three sheets and what they point at">
+  <svg viewBox="0 0 640 300">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+    <g class="ent own"><rect x="20" y="20" width="180" height="78" rx="8"/><text x="32" y="42" class="t">focal point</text><text x="32" y="60">country · organisation</text><text x="32" y="76">name · email · status</text><text x="32" y="92">last confirmed (computed)</text></g>
+    <g class="ent own"><rect x="230" y="20" width="180" height="94" rx="8"/><text x="242" y="42" class="t">notification</text><text x="242" y="60">alert · focal point</text><text x="242" y="76">source, operator (read-only)</text><text x="242" y="92">status (workflow)</text><text x="242" y="108">sent on · deadline</text></g>
+    <g class="ent own"><rect x="440" y="20" width="180" height="78" rx="8"/><text x="452" y="42" class="t">reply</text><text x="452" y="60">notification · received on</text><text x="452" y="76">type · repair date</text><text x="452" y="92">verified (computed)</text></g>
+    <g class="ent ref"><rect x="20" y="190" width="180" height="60" rx="8"/><text x="32" y="212" class="t">attribution.org</text><text x="32" y="230">ministries, regulators,</text><text x="32" y="244">operators</text></g>
+    <g class="ent ref"><rect x="230" y="190" width="180" height="60" rx="8"/><text x="242" y="212" class="t">notify.alert</text><text x="242" y="230">the Watchlist's alert,</text><text x="242" y="244">ready to notify or not</text></g>
+    <g class="ent ref"><rect x="440" y="190" width="180" height="60" rx="8"/><text x="452" y="212" class="t">ref.source → operator</text><text x="452" y="230">Attribution's chain,</text><text x="452" y="244">as of the plume's date</text></g>
+    <line x1="230" y1="60" x2="202" y2="60" stroke="var(--muted)" marker-end="url(#ar)"/><line x1="440" y1="60" x2="412" y2="60" stroke="var(--muted)" marker-end="url(#ar)"/>
+    <line x1="110" y1="98" x2="110" y2="188" stroke="var(--muted)" marker-end="url(#ar)"/><line x1="320" y1="114" x2="320" y2="188" stroke="var(--muted)" marker-end="url(#ar)"/><line x1="380" y1="114" x2="500" y2="188" stroke="var(--muted)" marker-end="url(#ar)"/>
+    <text x="20" y="282" class="lg">filled: the plug-in's own schema (mars) · outlined: core rows it only reads</text>
+  </svg>
+</div>
+<p>A notification's status is a workflow, the one the design plan drew for its outbound phase (G1), and one step of it has a check the backend owns: a notification can only be marked <em>sent</em> when its alert is ready to notify (every plume confirmed, persistence on confirmed plumes, the source attributed, from the Watchlist's draft).</p>
+<div class="flow" role="img" aria-label="a notification's status">
+  <div class="fb"><b>drafted</b></div>
+  <div class="fa">↓ <span>a second person reviews</span></div>
+  <div class="fb"><b>reviewed</b><span>→ withdrawn, if the attribution is reversed</span></div>
+  <div class="fa">↓ <span>only if the alert is ready to notify</span></div>
+  <div class="fb"><b>sent</b><span>sent on, and a deadline 45 days later (computed)</span></div>
+  <div class="fa">↓</div>
+  <div class="fb"><b>acknowledged</b><span>→ expired, if nothing comes back by the deadline</span></div>
+  <div class="fa">↓ <span>a reply is recorded</span></div>
+  <div class="fb"><b>responded</b></div>
+  <div class="fa">↓ <span>verified by the looks after it, in the Watchlist</span></div>
+  <div class="fb"><b>closed</b><span>mitigated · not ours · no action</span></div>
+</div>
+<p>In the running example, notification N-0007 told the United States' focal point about gas plant 6 on 28 October; the reply on 7 November said "repaired on 6 November", and its verified column reads 3 of 5 clear looks, from the Watchlist. N-0012, about pad 7's plume 4102, is drafted, and moving it to reviewed and then sent is refused with the reason the Watchlist gives: plume 4102 is labelled, not confirmed, and pad 7's persistence on confirmed plumes is 0.59. Its operator column reads Operator B, because Attribution says the pad changed hands on 1 November.</p>
+
+<h2>Where it sits</h2>
+<div class="flow" role="img" aria-label="core and plug-in">
+  <div class="fb"><b>geoapps (core)</b><span>the grid, in the shell · the sheet API in <code>geoapps-api</code> · the rule engine in <code>geoapps-core</code>, with no I/O · writes through <code>geoapps_db.repo</code> · a few core sheets, mostly read-only (sources, plumes, organisations)</span></div>
+  <div class="fa">↑ <span>registers its sheets through the <code>geoapps.sheets</code> entry point</span></div>
+  <div class="fb"><b>geoapps-mars (the plug-in)</b><span>its own schema (<code>mars</code>): focal points, notifications, replies · its sheet declarations and repository functions · its roles and regions</span></div>
+</div>
+<p>The rules are core code and the sheets are the plug-in's, which keeps each team's records out of geoapps while every team gets the same grid. It is the team table the repository layout already names (<code>05-repository-layout.md</code>, "comes later as a seventh route on the same API"), and a new kind of plug-in contribution, beside the alert actions the Watchlist's draft proposes.</p>
+
+<h2 id="api">API proposal</h2>
+<p>Three layers, each in the package that already owns that kind of code: the declarations and the rule checks in <code>geoapps-core</code> (no I/O, so they can be tested without Postgres), the writes in <code>geoapps-db</code>'s repository, and the routes in <code>geoapps-api</code>. Every name below is proposed; nothing exists yet.</p>
+
+<h3>Declaring a sheet</h3>
+<p>A sheet is a class of rows. Its fields are the columns, each with a kind, and the decorator names where the rows come from, which repository function writes them, and who owns a row.</p>
+<pre><span class="c"># proposed (geoapps_core.sheets)</span>
+class SheetRow(BaseModel):
+    """One row of a sheet: a Pydantic model whose fields are its columns."""
+
+def sheet(*, name: str, title: str, rows: RowSource, write: RowWriter,
+          scope: Scope | None = None, key: str = "id") -> Callable[[type[SheetRow]], type[SheetRow]]:
+    """Register a sheet: where its rows come from, who writes them, who owns a row."""
+
+<span class="c"># the five kinds of column</span>
+def ReadOnly(*, label: str, source: str | None = None) -> Any: ...
+def Pick(*, label: str, choices: ChoiceSource, editable_by: Role, match: Matcher | None = None) -> Any: ...
+def Field(*, label: str, editable_by: Role, required_when: Predicate | None = None,
+          check: Check | None = None, reason: bool = False) -> Any: ...
+def Workflow(*, label: str, steps: dict[str, list[str]], editable_by: Role,
+             guards: dict[str, Guard] | None = None) -> Any: ...
+def Computed(*, label: str, compute: Compute) -> Any: ...
+
+<span class="c"># the answer for one cell, the same from the grid, an import or a notebook</span>
+class CellResult(BaseModel):
+    row: str
+    column: str
+    status: Literal["saved", "refused", "suggested", "conflict"]
+    value: Any
+    reason: str | None = None
+    version: int | None = None</pre>
+<p>A <code>Guard</code> is a function of the row (and the session, through a repository read) that returns a reason or nothing, so a step like <em>sent</em> can ask the Watchlist whether the alert is ready. A <code>Role</code> is a name the instance config maps to people, and a <code>Scope</code> says which rows a person's role applies to (by region, by country).</p>
+
+<h3>Routes</h3>
+<div class="tbl"><table>
+  <thead><tr><th>Route</th><th>Does</th></tr></thead>
+  <tbody>
+    <tr><td class="k"><code>GET /api/sheets</code></td><td>the sheets this person can see</td></tr>
+    <tr><td class="k"><code>GET /api/sheets/{name}/schema</code></td><td>the columns with their kinds, labels, choices and steps, resolved for this person (what they may edit, what would be a suggestion)</td></tr>
+    <tr><td class="k"><code>GET /api/sheets/{name}/rows</code></td><td>a page of rows, filtered and sorted on the server, each with its version; <code>?as_of=</code> reads them as they were on a date</td></tr>
+    <tr><td class="k"><code>GET /api/sheets/{name}/choices/{column}?q=</code></td><td>the values a pick-from column accepts, searched</td></tr>
+    <tr><td class="k"><code>PATCH /api/sheets/{name}/cells</code></td><td>any number of cell changes, each with the row version it was made on; answers one <code>CellResult</code> per cell</td></tr>
+    <tr><td class="k"><code>GET /api/sheets/{name}/rows/{key}/history</code></td><td>every change to a row (or one column of it), with who, when, why and where it came from</td></tr>
+    <tr><td class="k"><code>POST /api/sheets/{name}/suggestions/{id}/approve</code>, <code>…/reject</code></td><td>the row owner's answer to a suggestion</td></tr>
+    <tr><td class="k"><code>POST /api/sheets/{name}/imports</code></td><td>upload a file; answers the detected columns and a guessed mapping</td></tr>
+    <tr><td class="k"><code>PUT /api/sheets/{name}/imports/{id}/mapping</code></td><td>the confirmed mapping and the normalisations</td></tr>
+    <tr><td class="k"><code>GET /api/sheets/{name}/imports/{id}/preview</code></td><td>what would be accepted, refused and needs a match, row by row</td></tr>
+    <tr><td class="k"><code>POST /api/sheets/{name}/imports/{id}/commit</code></td><td>writes the accepted rows as a job; the rest stay queued</td></tr>
+    <tr><td class="k"><code>GET /api/sheets/{name}/export.xlsx</code></td><td>the sheet as it is filtered, with a second tab saying when and by whom it was exported</td></tr>
+  </tbody>
+</table></div>
+<p>The plug-in registers its module of sheets as it registers its steps and routes:</p>
+<pre>[project.entry-points."geoapps.sheets"]
+mars = "geoapps_mars.sheets"</pre>
+
+<h2 id="examples">API usage examples</h2>
+
+<h3>1 · Declaring the focal points sheet</h3>
+<p>In geoapps-mars. The country comes from the reference table and is matched from whatever a person types or pastes; the organisation must exist in Attribution; an email is checked; a person who left needs a date; and whether the contact is stale is worked out, never typed.</p>
+<pre><span class="c"># geoapps_mars/sheets.py</span>
+from geoapps_core.sheets import Computed, Field, Pick, ReadOnly, SheetRow, Workflow, sheet
+from geoapps_mars.db import repo
+
+
+@sheet(name="focal_points", title="Focal points",
+       rows=repo.focal_points, write=repo.set_focal_point, scope=repo.region_of_country)
+class FocalPoint(SheetRow):
+    <span class="c"># pick from: an ISO country, matched from "USA", "U.S.", "United States"</span>
+    country: CountryCode = Pick(label="Country", choices="ref.country",
+                                editable_by="lead", match="country_names")
+    <span class="c"># pick from: an organisation Attribution already holds</span>
+    organisation: OrgId = Pick(label="Organisation", choices="attribution.org",
+                               editable_by="lead", match="org_names")
+    name: str = Field(label="Name", editable_by="gov_relations")
+    email: EmailStr = Field(label="Email", editable_by="gov_relations")
+    status: str = Workflow(label="Status", editable_by="gov_relations",
+                           steps={"active": ["left", "unknown"], "unknown": ["active", "left"], "left": []})
+    <span class="c"># required when the person has left, and never in the future</span>
+    left_on: date | None = Field(label="Left on", editable_by="gov_relations",
+                                 required_when=lambda r: r.status == "left",
+                                 check=lambda r: "in the future" if r.left_on and r.left_on > today() else None)
+    <span class="c"># computed: days since someone last confirmed the contact</span>
+    stale_days: int = Computed(label="Last confirmed", compute=repo.days_since_confirmed)</pre>
+
+<h3>2 · Declaring notifications, with a workflow the Watchlist guards</h3>
+<p>The source and the operator are read-only, read from Attribution as of the plume's date; the status moves only along the listed steps; and the step to <em>sent</em> asks the Watchlist whether the alert is ready to notify, with its reason when it is not.</p>
+<pre>@sheet(name="notifications", title="Notifications",
+       rows=repo.notifications, write=repo.set_notification, scope=repo.region_of_country)
+class Notification(SheetRow):
+    alert: AlertId = ReadOnly(label="Alert", source="notify.alert")
+    source: str = ReadOnly(label="Source", source="ref.source")
+    <span class="c"># the operator on the day of the plume, from Attribution's chain</span>
+    operator: str = ReadOnly(label="Operator on the day", source="attribution.as_of")
+    to: FocalPointId = Pick(label="Sent to", choices="sheet:focal_points",
+                            editable_by="gov_relations")
+    status: str = Workflow(
+        label="Status", editable_by="gov_relations",
+        steps={"drafted": ["reviewed", "withdrawn"], "reviewed": ["sent", "withdrawn"],
+               "sent": ["acknowledged", "expired"], "acknowledged": ["responded", "expired"],
+               "responded": ["closed"], "expired": [], "withdrawn": [], "closed": []},
+        <span class="c"># a second person reviews; only a ready alert can be sent</span>
+        guards={"reviewed": guards.not_the_drafter, "sent": guards.alert_ready_to_notify},
+    )
+    sent_on: date | None = Field(label="Sent on", editable_by="gov_relations",
+                                 required_when=lambda r: r.status in {"sent", "acknowledged", "responded", "closed"})
+    deadline: date | None = Computed(label="Deadline", compute=lambda r: r.sent_on and r.sent_on + timedelta(days=45))</pre>
+
+<h3>3 · The grid reads the schema and a page of rows</h3>
+<pre>GET /api/sheets/notifications/schema
+<span class="c">→ 200</span>
+{"name": "notifications", "title": "Notifications",
+ "columns": [
+   {"key": "operator", "label": "Operator on the day", "kind": "readonly"},
+   {"key": "to", "label": "Sent to", "kind": "pick", "choices": "/api/sheets/notifications/choices/to",
+    "you": "edit"},
+   {"key": "status", "label": "Status", "kind": "workflow",
+    "steps": {"drafted": ["reviewed", "withdrawn"], "...": "..."}, "you": "edit"},
+   {"key": "deadline", "label": "Deadline", "kind": "computed"}]}
+
+GET /api/sheets/notifications/rows?filter=country:US&amp;sort=-sent_on&amp;page=1
+<span class="c">→ 200</span>
+{"rows": [{"key": "N-0012", "version": 3, "cells": {"source": "pad 7", "operator": "Operator B",
+            "status": "drafted", "sent_on": null}, "you": {"status": "edit"}}],
+ "total": 2}</pre>
+
+<h3>4 · A paste: three cells, three answers</h3>
+<p>JM pastes three cells into focal points. The email is fine; the status "left" needs a date the paste did not bring; and Algeria's organisation is outside JM's region, so it becomes a suggestion for its owner. Moving N-0012 to <em>sent</em> in the notifications sheet would be refused the same way, with the Watchlist's reason.</p>
+<pre>PATCH /api/sheets/focal_points/cells
+{"changes": [
+  {"row": "FP-US-1", "column": "email", "value": "dana.ortiz@example.org", "base_version": 4},
+  {"row": "FP-US-2", "column": "status", "value": "left", "base_version": 2},
+  {"row": "FP-DZ-1", "column": "organisation", "value": "MinEnergy", "base_version": 2}]}
+<span class="c">→ 207</span>
+[{"row": "FP-US-1", "column": "email", "status": "saved", "value": "dana.ortiz@example.org", "version": 5},
+ {"row": "FP-US-2", "column": "status", "status": "refused", "value": "active",
+  "reason": "a focal point who left needs “Left on”: paste it with the status, or fill it first"},
+ {"row": "FP-DZ-1", "column": "organisation", "status": "suggested", "value": "org:412",
+  "reason": "matched “MinEnergy” to Ministry of Energy and Mines (DZ); Algeria is LS's region, so LS approves"}]</pre>
+<p>A change made on an old version of a row gets <code>conflict</code>, with the current value, so two people editing the same cell never overwrite each other silently. The answer is 207 (several results), never a single error for the whole paste: a paste of a hundred cells where three are wrong saves ninety-seven.</p>
+
+<h3>5 · Approving a suggestion</h3>
+<pre>POST /api/sheets/focal_points/suggestions/88/approve
+{"reason": "confirmed by phone"}
+<span class="c">→ 200 {"row": "FP-DZ-1", "column": "organisation", "status": "saved", "version": 3}</span></pre>
+
+<h3>6 · A cell's history</h3>
+<pre>GET /api/sheets/focal_points/rows/FP-US-1/history?column=email
+<span class="c">→ 200</span>
+[{"value": "d.ortiz@example.org", "by": "import", "at": "2026-12-01",
+  "from": "US outreach v3 FINAL.xlsx, row 4"},
+ {"value": "dana.ortiz@example.org", "by": "JM", "at": "2026-12-18T09:20",
+  "reason": "new address in her signature"}]</pre>
+
+<h3>7 · Importing JM's spreadsheet</h3>
+<pre>POST /api/sheets/notifications/imports   (multipart: US outreach v3 FINAL.xlsx)
+<span class="c">→ 201 {"id": 31, "columns": ["Country", "Ministry", "Contact", "Status", "Sent"],
+       "guess": {"Country": "country", "Contact": "to", "Status": "status", "Sent": "sent_on"}}</span>
+
+PUT /api/sheets/notifications/imports/31/mapping
+{"columns": {"Country": "country", "Contact": "to", "Status": "status", "Sent": "sent_on", "Ministry": null},
+ "dates": "day_first",
+ "values": {"status": {"sent (email)": "sent", "waiting": "acknowledged", "replied!!": "responded"}}}
+
+GET /api/sheets/notifications/imports/31/preview
+<span class="c">→ 200 {"accepted": 41, "refused": 3, "needs_a_match": 5, "rows": [...]}</span>
+
+POST /api/sheets/notifications/imports/31/commit
+<span class="c">→ 202 {"job": 7712}   the 41 rows are written; 8 wait in JM's import queue</span></pre>
+
+<h3>8 · From a notebook</h3>
+<p>The same rules hold outside the grid. A researcher reads a sheet as a table through the client, and a write from a script gets the same answers a paste would.</p>
+<pre>from geoapps_client import Client
+
+gc = Client("https://geoapps.example.org")
+<span class="c"># read: as it was on a date, as a DataFrame</span>
+df = gc.sheet("notifications").rows(as_of="2026-11-30", filter={"country": "US"})
+<span class="c"># write: one CellResult per cell, exactly as from the grid</span>
+res = gc.sheet("focal_points").patch([("FP-KZ-1", "email", "not-an-email")])
+<span class="c"># → [CellResult(status="refused", reason="not an email address")]</span></pre>
+
+<h2 id="mockup">Mockup</h2>
+<p class="small">Illustrative screens, not built; the people, organisations, sites and operators are made up, and the emails use example.org. It is 18 December 2026. Pick who you are first (JM looks after the Americas, LS Africa, TK Central Asia; the lead can do everything), then work the grid as you would a spreadsheet: click or use the arrow keys to move, Enter or typing to edit, Esc to cancel, Tab to move on. Try to change a locked column, put a bad email or an ambiguous date ("3/11"), move a status to a step it does not have, mark someone as left without a date, or edit a country outside your region (it becomes a suggestion; switch to its owner to approve it). Paste works from your own spreadsheet, or use <b>Paste an example</b>. In Notifications, try to send N-0012 (pad 7). Then <b>Import</b> JM's old file and watch it get mapped, normalised and checked.</p>
+<div class="ex-tabs" role="tablist" id="tt-tabs"><button type="button" class="tab-x on" data-sheet="fp" role="tab" aria-selected="true">Focal points</button><button type="button" class="tab-x" data-sheet="nt" role="tab" aria-selected="false">Notifications</button><button type="button" class="tab-x" data-sheet="rp" role="tab" aria-selected="false">Replies</button><button type="button" class="tab-x" data-sheet="imp" role="tab" aria-selected="false">Import</button></div>
+<div class="ex-mock" id="tt">
+  <div class="mock-bar"><b>Team table · <span id="tt-title">Focal points</span></b><label class="small" for="tt-user">You are</label><select id="tt-user" class="tsel"></select><span class="pill">now: 18 Dec 2026</span></div>
+  <div class="tbar2" id="tt-toolbar"></div>
+  <div class="tt-body" id="tt-body">
+    <div class="gridwrap" id="tt-gridwrap" tabindex="0" aria-label="the sheet's grid; arrow keys to move, Enter to edit"><div id="tt-grid"></div></div>
+    <aside class="cellpanel" id="tt-panel"></aside>
+  </div>
+  <div id="tt-paste"></div>
+  <div class="toast" id="tt-toast" role="status"></div>
+</div>
+
+<h2>What exists and what is needed</h2>
+<div class="tbl"><table>
+  <thead><tr><th>Piece</th><th>Today</th><th>Needed</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td class="k">Sheets and columns</td><td>none; the plan names a "team table" route for later</td><td><code>sheet</code>, <code>SheetRow</code> and the five column kinds, with their rule checks, and no I/O</td><td>geoapps (core)</td></tr>
+    <tr><td class="k">The sheet API</td><td>none</td><td>schema, rows (filtered, sorted, as of a date), choices, a patch answered cell by cell, history, suggestions, import, export</td><td>geoapps (api)</td></tr>
+    <tr><td class="k">Writes and history</td><td><code>geoapps_db.repo</code> writes every core table; history as rows</td><td>a sheet's writer is a repository function; every change a new row with who, when, why and where from; suggestions as rows</td><td>geoapps (db), the plug-in's repo</td></tr>
+    <tr><td class="k">Rights</td><td>a user on each request, no roles</td><td>roles per column and scopes per row (region, country), from the instance config</td><td>geoapps (core, api)</td></tr>
+    <tr><td class="k">The grid</td><td>none in the shell</td><td>an open grid library (Glide Data Grid or AG Grid Community) driven by the schema: locks, pickers, keyboard, paste with a preview, fill down, filters, saved views</td><td>geoapps (web)</td></tr>
+    <tr><td class="k">Import</td><td>none</td><td>upload, column mapping, value normalisation, reference matching, preview, commit as a job, a queue for what was not placed, mappings remembered</td><td>geoapps (core, steps, api, web)</td></tr>
+    <tr><td class="k">The plug-in contribution</td><td>six contributions (kinds, steps, extensions, routers, schemas, web apps)</td><td>a seventh (or eighth), <code>geoapps.sheets</code></td><td>geoapps (core), <code>06-plug-ins.md</code></td></tr>
+    <tr><td class="k">The MARS sheets</td><td>a dozen spreadsheets</td><td>focal points, notifications and replies in the <code>mars</code> schema, with their sheets and guards</td><td>geoapps-mars</td></tr>
+    <tr><td class="k">Personal data</td><td>in emailed spreadsheets</td><td>access by role and region, an audit of reads of personal columns, a retention period for people who left</td><td>geoapps (api), geoapps-mars</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Phasing</h2>
+<ol class="phases">
+  <li><b>Read-only sheets.</b> The sheet API's schema and rows, the grid with filters and saved views, export; core sheets of sources and plumes, so the grid is useful before anyone edits.</li>
+  <li><b>Editing with rules.</b> The five kinds, the patch answered cell by cell, history per cell, rights by role and region.</li>
+  <li><b>Suggestions.</b> Edits outside one's rights held for the row's owner.</li>
+  <li><b>Import.</b> The five steps, the queue, remembered mappings.</li>
+  <li><b>The MARS sheets.</b> Focal points, notifications (with the Watchlist's guard) and replies (opening the end counter), in geoapps-mars.</li>
+</ol>
+
+<h2>Open questions</h2>
+<ol>
+  <li><strong>The name.</strong> "Team table" (as the layout calls it), "sheets", or something the government relations team would say?</li>
+  <li><strong>The grid library.</strong> Glide Data Grid (canvas, very fast, fewer built-ins) or AG Grid Community (DOM, more built-ins, heavier)? Both are MIT.</li>
+  <li><strong>Suggestions.</strong> An edit outside one's rights becomes a suggestion for the row's owner (as drawn), or is refused, with a "request a change" button?</li>
+  <li><strong>Who owns a row.</strong> By the row's region (as drawn), by who created it, or named on the row?</li>
+  <li><strong>Formulas.</strong> None (as drawn), or a small, safe set in saved views (sums and counts per group) once the sheets are in use?</li>
+  <li><strong>Import.</strong> Should imported history count as history (with the file as its source, as drawn), or should an import start each row fresh? How long are the uploaded files kept?</li>
+  <li><strong>Imported statuses.</strong> A notification imported as "sent" never passed the ready-to-notify guard: keep it as recorded and flagged (as drawn), or import it as drafted?</li>
+  <li><strong>Live editing.</strong> Two people in one sheet: a version check and a conflict per cell (as drawn), or live cursors and updates (server-sent events) from the start?</li>
+  <li><strong>Offline and Excel round trips.</strong> Is export to .xlsx enough, or does the team need to edit an exported file and bring it back (an import that matches rows by key)?</li>
+  <li><strong>Core sheets.</strong> Which read-only sheets should core offer from the start (sources, plumes, organisations, alerts), and may any of them become editable here rather than in their app?</li>
+  <li><strong>Personal data.</strong> Which columns are personal, who may read them, is reading them logged, and when are a person's details deleted after they leave?</li>
+  <li><strong>Notifications' workflow.</strong> The design plan's states (as drawn): is a second person's review required before sending, and is 45 days the deadline?</li>
+</ol>
+
+<footer><p>Built on: the repository layout's "team table" (<code>05-repository-layout.md</code>), the plug-ins design (<code>06-plug-ins.md</code>), the design plan's outbound phase (stage 4's states and workstream G1), and the Watchlist and Attribution drafts (ready to notify, the operator on the day, the end counter). The rows in the motivation, the mockup and the examples are made up.</p></footer>
+</main>
+<script>
+{
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const $ = s => document.querySelector(s);
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const TODAY = "2026-12-18";
+  const dms = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
+  const fmtD = iso => iso ? `${+iso.slice(8, 10)} ${MON[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}` : "";
+  const addDays = (iso, n) => new Date(dms(iso) + n * 864e5).toISOString().slice(0, 10);
+  const daysBetween = (a, b) => Math.round((dms(b) - dms(a)) / 864e5);
+  const valid = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+
+  // ---- who you are: a role and the regions it applies to ----
+  const USERS = {
+    JM: { n: "JM · gov relations, Americas", roles: ["gov_relations"], regions: ["Americas"] },
+    LS: { n: "LS · gov relations, Africa", roles: ["gov_relations"], regions: ["Africa"] },
+    TK: { n: "TK · gov relations, Central Asia", roles: ["gov_relations"], regions: ["Central Asia"] },
+    you: { n: "you · lead, every region", roles: ["gov_relations", "lead"], regions: ["Americas", "Africa", "Central Asia", "Middle East"] },
+  };
+  const OWNER = { Americas: "JM", Africa: "LS", "Central Asia": "TK", "Middle East": "you" };
+  const COUNTRY = { US: ["United States", "Americas", ["usa", "u.s.", "us", "united states", "united states of america", "u.s.a."]], MX: ["Mexico", "Americas", ["mexico", "méxico", "mx"]],
+    DZ: ["Algeria", "Africa", ["algeria", "dz", "algérie"]], NG: ["Nigeria", "Africa", ["nigeria", "ng"]], TM: ["Turkmenistan", "Central Asia", ["turkmenistan", "tm", "turkmenistan / tm"]],
+    KZ: ["Kazakhstan", "Central Asia", ["kazakhstan", "kz"]], IQ: ["Iraq", "Middle East", ["iraq", "iq"]] };
+  const ORGS = [["org:101", "Federal environment agency (US)", ["federal environment agency", "epa", "epa?"]], ["org:102", "State oil and gas regulator (Texas)", ["state regulator", "texas regulator"]],
+    ["org:201", "Energy regulator (MX)", ["energy regulator"]], ["org:412", "Ministry of Energy and Mines (DZ)", ["minenergy", "ministry of energy and mines", "ministry of energy (dz)"]],
+    ["org:430", "Petroleum regulator (NG)", ["petroleum regulator"]], ["org:510", "Ministry of Energy (TM)", ["ministry of energy"]], ["org:520", "Ministry of Ecology (KZ)", ["ministry of ecology"]], ["org:610", "Ministry of Oil (IQ)", ["ministry of oil"]]];
+  const orgName = id => (ORGS.find(o => o[0] === id) || [0, id])[1];
+  const regionOf = cc => COUNTRY[cc] ? COUNTRY[cc][1] : null;
+
+  // ---- the rows (made up) ----
+  const FP = [
+    { key: "FP-US-1", country: "US", organisation: "org:101", name: "Dana Ortiz", email: "d.ortiz@example.org", status: "active", left_on: null, confirmed: "2026-12-06" },
+    { key: "FP-US-2", country: "US", organisation: "org:102", name: "Ray Cole", email: "r.cole@example.org", status: "active", left_on: null, confirmed: "2026-09-24" },
+    { key: "FP-MX-1", country: "MX", organisation: "org:201", name: "Luis Navarro", email: "l.navarro@example.org", status: "active", left_on: null, confirmed: "2026-11-18" },
+    { key: "FP-DZ-1", country: "DZ", organisation: "org:412", name: "Karim Haddad", email: "k.haddad@example.org", status: "active", left_on: null, confirmed: "2026-12-03" },
+    { key: "FP-NG-1", country: "NG", organisation: "org:430", name: "Amina Bello", email: "a.bello@example.org", status: "unknown", left_on: null, confirmed: "2026-08-20" },
+    { key: "FP-TM-1", country: "TM", organisation: "org:510", name: "Serdar A.", email: "s.a@example.org", status: "active", left_on: null, confirmed: "2026-11-08" },
+    { key: "FP-KZ-1", country: "KZ", organisation: "org:520", name: "Aigerim S.", email: "a.s@example.org", status: "left", left_on: "2026-10-15", confirmed: "2026-06-01" },
+    { key: "FP-IQ-1", country: "IQ", organisation: "org:610", name: "Omar K.", email: "o.k@example.org", status: "active", left_on: null, confirmed: "2026-11-26" },
+  ];
+  const ALERTS = { "A-98": [true, ""], "A-117": [false, "plume 4102 is labelled, not confirmed, and pad 7's persistence on confirmed plumes is 0.59"], "A-140": [true, ""], "A-121": [true, ""], "A-133": [true, ""], "A-129": [true, ""] };
+  const NT = [
+    { key: "N-0007", alert: "A-98", source: "gas plant 6", operator: "Operator A", country: "US", to: "FP-US-1", status: "responded", sent_on: "2026-10-28", drafter: "JM" },
+    { key: "N-0009", alert: "A-121", source: "site DZ-14", operator: "Operator E", country: "DZ", to: "FP-DZ-1", status: "responded", sent_on: "2026-11-03", drafter: "LS" },
+    { key: "N-0010", alert: "A-129", source: "site TM-3", operator: "Operator F", country: "TM", to: "FP-TM-1", status: "expired", sent_on: "2026-09-20", drafter: "TK" },
+    { key: "N-0011", alert: "A-133", source: "site NG-7", operator: "Operator G", country: "NG", to: "FP-NG-1", status: "sent", sent_on: "2026-10-20", drafter: "LS" },
+    { key: "N-0012", alert: "A-117", source: "pad 7", operator: "Operator B", country: "US", to: "FP-US-2", status: "drafted", sent_on: null, drafter: "JM" },
+    { key: "N-0013", alert: "A-140", source: "site IQ-2", operator: "Operator H", country: "IQ", to: "FP-IQ-1", status: "reviewed", sent_on: null, drafter: "you" },
+  ];
+  const RP = [
+    { key: "R-0003", notification: "N-0007", country: "US", received_on: "2026-11-07", type: "repaired", repair_on: "2026-11-06" },
+    { key: "R-0004", notification: "N-0009", country: "DZ", received_on: "2026-11-10", type: "no leak found", repair_on: null },
+  ];
+  const VERIFIED = { "R-0003": "3 of 5 clear looks (Watchlist)" };
+
+  // ---- the sheets, as the backend would declare them ----
+  const WF_NT = { drafted: ["reviewed", "withdrawn"], reviewed: ["sent", "withdrawn"], sent: ["acknowledged", "expired"], acknowledged: ["responded", "expired"], responded: ["closed"], expired: [], withdrawn: [], closed: [] };
+  const WF_FP = { active: ["left", "unknown"], unknown: ["active", "left"], left: [] };
+  const SHEETS = {
+    fp: { title: "Focal points", rows: FP, cols: [
+      { k: "country", label: "Country", kind: "pick", role: "lead", choices: "country", rule: "one of the countries in the reference table; “USA”, “U.S.” and “United States” all match" },
+      { k: "organisation", label: "Organisation", kind: "pick", role: "lead", choices: "org", rule: "an organisation Attribution already holds" },
+      { k: "name", label: "Name", kind: "field", type: "text", role: "gov_relations", rule: "any text; personal data" },
+      { k: "email", label: "Email", kind: "field", type: "email", role: "gov_relations", rule: "an email address; personal data" },
+      { k: "status", label: "Status", kind: "workflow", role: "gov_relations", steps: WF_FP, rule: "active → left or unknown; unknown → active or left; a person who left needs “Left on”" },
+      { k: "left_on", label: "Left on", kind: "field", type: "date", role: "gov_relations", rule: "a date, not in the future; required when the status is left" },
+      { k: "stale", label: "Last confirmed", kind: "computed", rule: "days since someone last confirmed the contact; computed by the server" },
+    ], views: [["all", "All"], ["mine", "My region"], ["stale", "Not confirmed in 60 days"]] },
+    nt: { title: "Notifications", rows: NT, cols: [
+      { k: "alert", label: "Alert", kind: "readonly", from: "the Watchlist", rule: "the Watchlist's alert this notification is about" },
+      { k: "source", label: "Source", kind: "readonly", from: "Attribution", rule: "the source, from Attribution" },
+      { k: "operator", label: "Operator on the day", kind: "readonly", from: "Attribution", rule: "the operator on the plume's day, from Attribution's chain" },
+      { k: "country", label: "Country", kind: "readonly", from: "the focal point", rule: "the country of the focal point it goes to" },
+      { k: "to", label: "Sent to", kind: "pick", role: "gov_relations", choices: "fp", rule: "a focal point of the same country, from the focal points sheet" },
+      { k: "status", label: "Status", kind: "workflow", role: "gov_relations", steps: WF_NT, rule: "drafted → reviewed (by someone other than the drafter) → sent (only if the alert is ready to notify) → acknowledged → responded → closed; or withdrawn, or expired" },
+      { k: "sent_on", label: "Sent on", kind: "field", type: "date", role: "gov_relations", rule: "a date, not in the future; required once sent" },
+      { k: "deadline", label: "Deadline", kind: "computed", rule: "45 days after it was sent; computed by the server" },
+    ], views: [["all", "All"], ["mine", "My region"], ["overdue", "Past the deadline, no reply"]] },
+    rp: { title: "Replies", rows: RP, cols: [
+      { k: "notification", label: "Notification", kind: "readonly", from: "the notifications sheet", rule: "the notification this reply answers" },
+      { k: "received_on", label: "Received on", kind: "field", type: "date", role: "gov_relations", rule: "a date, not in the future" },
+      { k: "type", label: "Type", kind: "pick", role: "gov_relations", choices: "rtype", rule: "repaired, not our asset, no leak found, or planned venting (the design plan's list)" },
+      { k: "repair_on", label: "Repair date", kind: "field", type: "date", role: "gov_relations", rule: "required when the type is repaired; it opens the Watchlist's end counter" },
+      { k: "verified", label: "Verified", kind: "computed", rule: "the repair's verification, from the Watchlist's end counter" },
+    ], views: [["all", "All"], ["mine", "My region"]] },
+  };
+  const RTYPES = ["repaired", "not our asset", "no leak found", "planned venting"];
+
+  // ---- the rule engine: what the backend would answer for one cell ----
+  function choices(c, row) {
+    if (c.choices === "country") return Object.entries(COUNTRY).map(([k, v]) => [k, `${v[0]} (${k})`]);
+    if (c.choices === "org") return ORGS.map(o => [o[0], o[1]]);
+    if (c.choices === "fp") return FP.filter(f => !row || f.country === row.country).map(f => [f.key, `${f.name}, ${orgName(f.organisation)}`]);
+    if (c.choices === "rtype") return RTYPES.map(t => [t, t]);
+    return [];
+  }
+  function matchPick(c, raw, row) {
+    const t = String(raw).trim().toLowerCase();
+    if (!t) return null;
+    const ch = choices(c, row);
+    const exact = ch.find(([k, l]) => k.toLowerCase() === t || l.toLowerCase() === t); if (exact) return exact[0];
+    if (c.choices === "country") { const e = Object.entries(COUNTRY).find(([k, v]) => v[2].includes(t)); return e ? e[0] : null; }
+    if (c.choices === "org") { const o = ORGS.find(o => o[2].includes(t)); return o ? o[0] : null; }
+    // a focal point by its email (now or earlier, from its history) or its name
+    if (c.choices === "fp") { const f = FP.find(f => f.email === t || f.name.toLowerCase() === t || (HIST[hk("fp", f.key, "email")] || []).some(h => h.v === t)); return f && (!row || f.country === row.country) ? f.key : null; }
+    return null;
+  }
+  // a date: ISO, or "3 Nov 2026"; day/month with slashes is ambiguous and refused
+  function parseDate(raw) {
+    const t = String(raw).trim(); if (!t) return [null, null];
+    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return valid(+m[1], +m[2], +m[3]) ? [t, null] : [null, `${t} is not a date`];
+    m = t.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})$/);
+    if (m) { const mo = MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase()) + 1; if (mo && valid(+m[3], mo, +m[1])) return [`${m[3]}-${String(mo).padStart(2, "0")}-${m[1].padStart(2, "0")}`, null]; return [null, `${t} is not a date`]; }
+    if (/^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/.test(t)) return [null, `“${t}” is ambiguous (day first or month first?): write 2026-11-03 or 3 Nov 2026`];
+    return [null, `“${t}” is not a date: write 2026-11-03 or 3 Nov 2026`];
+  }
+  const who = o => o === "you" ? "the lead" : o;
+  function rights(user, c, row) {
+    const u = USERS[user], reg = regionOf(row.country), owner = OWNER[reg] || "you";
+    const hasRole = u.roles.includes(c.role), inScope = u.regions.includes(reg);
+    return { ok: hasRole && inScope, owner: hasRole && !inScope ? owner : (c.role === "lead" ? "you" : owner), why: !hasRole ? `only a ${c.role === "lead" ? "lead" : "member of government relations"} may change ${c.label}` : `${COUNTRY[row.country][0]} is ${who(owner)}'s region` };
+  }
+  // check one change against its column's rule, on the row as it would be with the other changes of the same paste
+  function check(user, sh, row, c, raw, staged) {
+    const r = { ...row, ...staged };
+    if (c.kind === "readonly") return { status: "refused", value: row[c.k], reason: `read-only: it comes from ${c.from}` };
+    if (c.kind === "computed") return { status: "refused", value: row[c.k], reason: "computed by the server; it cannot be typed" };
+    let v = raw;
+    if (c.kind === "pick") { v = matchPick(c, raw, r); if (v == null) return { status: "refused", value: row[c.k], reason: `“${raw}” is not in the list for ${c.label}${c.choices === "fp" ? ` (a focal point of ${COUNTRY[r.country][0]})` : ""}` }; }
+    if (c.kind === "field" && c.type === "email") { v = String(raw).trim(); if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v)) return { status: "refused", value: row[c.k], reason: `“${raw}” is not an email address` }; }
+    if (c.kind === "field" && c.type === "date") { const [d, err] = parseDate(raw); if (err) return { status: "refused", value: row[c.k], reason: err }; v = d; if (d && d > TODAY) return { status: "refused", value: row[c.k], reason: `${fmtD(d)} is in the future` }; }
+    if (c.kind === "field" && c.type === "text") v = String(raw).trim();
+    if (c.kind === "workflow") {
+      v = String(raw).trim().toLowerCase();
+      if (v === row[c.k]) return { status: "saved", value: v, reason: "unchanged" };
+      const next = c.steps[row[c.k]] || [];
+      if (!(v in c.steps)) return { status: "refused", value: row[c.k], reason: `“${raw}” is not a status: ${Object.keys(c.steps).join(", ")}` };
+      if (!next.includes(v)) return { status: "refused", value: row[c.k], reason: `${row[c.k]} can only move to ${next.join(" or ") || "nothing: it is final"}` };
+      if (sh === "fp" && v === "left" && !r.left_on) return { status: "refused", value: row[c.k], reason: "a focal point who left needs “Left on”: paste it with the status, or fill it first" };
+      if (sh === "nt" && v === "reviewed" && row.drafter === user) return { status: "refused", value: row[c.k], reason: "a second person reviews: you drafted it" };
+      if (sh === "nt" && v === "sent") { const a = ALERTS[row.alert]; if (!a[0]) return { status: "refused", value: row[c.k], reason: `the alert is not ready to notify: ${a[1]} (from the Watchlist)` }; if (!r.sent_on) return { status: "refused", value: row[c.k], reason: "a sent notification needs “Sent on”: paste it with the status, or fill it first" }; }
+    }
+    if (sh === "rp" && c.k === "type" && v === "repaired" && !r.repair_on) return { status: "refused", value: row[c.k], reason: "a repair needs its “Repair date”: paste it with the type, or fill it first" };
+    if (sh === "fp" && c.k === "left_on" && !v && r.status === "left") return { status: "refused", value: row[c.k], reason: "required while the status is left" };
+    if (v === row[c.k] || (v == null && row[c.k] == null)) return { status: "saved", value: v, reason: "unchanged" };
+    const rt = rights(user, c, row);
+    if (!rt.ok) return { status: "suggested", value: v, reason: `${rt.why}, so ${who(rt.owner)} approves`, owner: rt.owner };
+    return { status: "saved", value: v };
+  }
+  const show = (c, row) => { const v = row[c.k];
+    if (c.k === "stale") { const d = daysBetween(row.confirmed, TODAY); return `${d} days ago`; }
+    if (c.k === "deadline") return row.sent_on && ["sent", "acknowledged", "responded", "closed", "expired"].includes(row.status) ? fmtD(addDays(row.sent_on, 45)) : "";
+    if (c.k === "verified") return VERIFIED[row.key] || (row.type === "repaired" ? "counting" : "");
+    if (v == null) return "";
+    if (c.choices === "country") return `${COUNTRY[v][0]}`; if (c.choices === "org") return orgName(v);
+    if (c.choices === "fp") { const f = FP.find(f => f.key === v); return f ? f.name : v; }
+    if (c.k === "country") return COUNTRY[v] ? COUNTRY[v][0] : v;
+    if (c.type === "date") return fmtD(v);
+    return String(v); };
+  const raw = (c, row) => { const v = row[c.k]; if (v == null) return ""; if (c.type === "date") return v; if (c.choices === "org") return orgName(v); if (c.choices === "fp") return (FP.find(f => f.key === v) || {}).email || v; if (c.choices === "country") return COUNTRY[v][0]; return String(v); };
+
+  // ---- state ----
+  let sh = "fp", user = "JM", sel = [0, 0], editing = false, view = "all", q = "", pasteBuf = null;
+  const MARK = {}, HIST = {}, SUGG = [];
+  const mk = (r, c) => `${sh}|${r}|${c}`;
+  const hk = (s, key, c) => `${s}|${key}|${c}`;
+  FP.forEach(f => ["email", "name"].forEach(c => { HIST[hk("fp", f.key, c)] = [{ v: f[c], by: "import", at: "1 Dec 2026", why: `from ${f.country === "US" ? "US outreach v3 FINAL.xlsx" : f.country === "DZ" || f.country === "NG" ? "Africa contacts.xlsx" : "CA notifications 2026.xlsx"}` }]; }));
+  NT.forEach(n => { HIST[hk("nt", n.key, "status")] = [{ v: "drafted", by: n.drafter, at: "", why: "created from the Watchlist's alert" }].concat(n.status !== "drafted" ? [{ v: n.status, by: n.drafter === "you" ? "JM" : "you", at: n.sent_on ? fmtD(n.sent_on) : "", why: "" }] : []); });
+  SUGG.push({ id: 1, sh: "fp", key: "FP-NG-1", c: "status", v: "active", by: "JM", owner: "LS", why: "Amina answered my email on 16 Dec" });
+
+  const S = () => SHEETS[sh];
+  function rowsShown() {
+    const u = USERS[user];
+    return S().rows.filter(r => {
+      if (view === "mine" && !u.regions.includes(regionOf(r.country))) return false;
+      if (view === "stale" && daysBetween(r.confirmed, TODAY) <= 60) return false;
+      if (view === "overdue" && !(r.sent_on && addDays(r.sent_on, 45) < TODAY && ["sent", "acknowledged"].includes(r.status))) return false;
+      if (q && !S().cols.some(c => show(c, r).toLowerCase().includes(q.toLowerCase())) && !r.key.toLowerCase().includes(q.toLowerCase())) return false;
+      return true;
+    });
+  }
+
+  // ---- drawing ----
+  function draw() {
+    document.querySelectorAll("#tt-tabs .tab-x").forEach(b => { const on = b.dataset.sheet === sh; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    $("#tt-user").innerHTML = Object.entries(USERS).map(([k, u]) => `<option value="${k}" ${k === user ? "selected" : ""}>${esc(u.n)}</option>`).join("");
+    if (sh === "imp") { $("#tt-title").textContent = "Import"; $("#tt-toolbar").innerHTML = ""; $("#tt-body").hidden = true; $("#tt-paste").innerHTML = impHtml(); return; }
+    $("#tt-body").hidden = false; $("#tt-title").textContent = S().title;
+    const nSug = SUGG.filter(s => s.owner === user).length;
+    $("#tt-toolbar").innerHTML = `<input type="search" id="tt-q" class="tinp" placeholder="Filter rows…" value="${esc(q)}" aria-label="filter rows"><span class="chips">${S().views.map(([k, t]) => `<button type="button" class="chip-t ${view === k ? "on" : ""}" data-view="${k}">${esc(t)}</button>`).join("")}</span><button type="button" class="bt sm" data-act="paste-ex">Paste an example</button><button type="button" class="bt sm" data-act="export">Export .xlsx</button>${nSug ? `<span class="pill sugpill">${nSug} suggestion${nSug > 1 ? "s" : ""} for you</span>` : ""}`;
+    gdraw(); pdraw();
+    if (!pasteBuf) $("#tt-paste").innerHTML = "";
+  }
+  const KIND = { readonly: "read-only", computed: "computed", pick: "pick from", field: "validated", workflow: "workflow" };
+  function gdraw() {
+    const rows = rowsShown(), cols = S().cols;
+    if (sel[0] >= rows.length) sel[0] = Math.max(0, rows.length - 1);
+    let h = `<table class="grid"><thead><tr><th class="kc">Row</th>${cols.map(c => `<th class="k-${c.kind}" title="${esc(KIND[c.kind])}">${esc(c.label)}<small>${esc(KIND[c.kind])}</small></th>`).join("")}</tr></thead><tbody>`;
+    rows.forEach((r, i) => {
+      h += `<tr><th class="kc">${esc(r.key)}</th>`;
+      cols.forEach((c, j) => {
+        const m = MARK[mk(r.key, c.k)], s = SUGG.find(x => x.sh === sh && x.key === r.key && x.c === c.k), isSel = sel[0] === i && sel[1] === j;
+        const cls = [`k-${c.kind}`, isSel ? "sel" : "", m ? `m-${m.status}` : "", s ? "m-suggested" : ""].join(" ");
+        let inner = esc(show(c, r));
+        if (isSel && editing) inner = editorHtml(c, r);
+        else if (c.kind === "workflow") inner = `<span class="wchip w-${esc(r[c.k])}">${inner}</span>`;
+        h += `<td class="${cls}" data-r="${i}" data-c="${j}" title="${m && m.reason ? esc(m.reason) : s ? esc(`suggested by ${s.by}: ${show(c, { ...r, [c.k]: s.v })}`) : ""}">${inner}</td>`;
+      });
+      h += `</tr>`;
+    });
+    h += `</tbody></table>${rows.length ? "" : `<p class="small" style="padding:0.6rem">No rows in this view.</p>`}`;
+    $("#tt-grid").innerHTML = h;
+    const ed = $("#tt-grid .ced"); if (ed) { ed.focus(); if (ed.select && ed.tagName === "INPUT") ed.select(); }
+  }
+  function editorHtml(c, r) {
+    if (c.kind === "pick") return `<select class="ced" aria-label="${esc(c.label)}">${choices(c, r).map(([k, l]) => `<option value="${esc(l)}" ${k === r[c.k] ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    if (c.kind === "workflow") return `<select class="ced" aria-label="${esc(c.label)}"><option value="${esc(r[c.k])}">${esc(r[c.k])}</option>${(c.steps[r[c.k]] || []).map(s => `<option value="${esc(s)}">→ ${esc(s)}</option>`).join("")}</select>`;
+    return `<input class="ced" type="text" value="${esc(raw(c, r))}" aria-label="${esc(c.label)}">`;
+  }
+  function curCell() { const rows = rowsShown(), r = rows[sel[0]], c = S().cols[sel[1]]; return r && c ? [r, c] : [null, null]; }
+  function pdraw() {
+    const [r, c] = curCell(); if (!r) { $("#tt-panel").innerHTML = `<p class="small">Pick a cell.</p>`; return; }
+    const rt = c.role ? rights(user, c, r) : null, m = MARK[mk(r.key, c.k)];
+    const you = c.kind === "readonly" || c.kind === "computed" ? "nobody types it" : rt.ok ? "you can change it" : `your change would be a suggestion: ${rt.why}, so ${who(rt.owner)} approves`;
+    let h = `<div class="grp">${esc(r.key)} · ${esc(c.label)}</div><div class="cval">${esc(show(c, r)) || "<span class='small'>empty</span>"}</div>`;
+    h += `<div class="small"><span class="kbadge k-${c.kind}">${esc(KIND[c.kind])}</span> ${esc(c.rule)}</div><div class="small"><b>You:</b> ${esc(you)}.</div>`;
+    if (m) h += `<div class="note ${m.status === "refused" ? "warn" : ""}"><b>${esc(m.status)}</b>${m.reason ? `: ${esc(m.reason)}` : ""}</div>`;
+    const ss = SUGG.filter(x => x.sh === sh && x.key === r.key && x.c === c.k);
+    ss.forEach(s => { h += `<div class="note sugnote">Suggested by ${esc(s.by)}: <b>${esc(show(c, { ...r, [c.k]: s.v }))}</b>${s.why ? ` (“${esc(s.why)}”)` : ""}. ${s.owner === user ? `<span class="row2"><button type="button" class="bt ok sm" data-sug="${s.id}" data-ok="1">Approve</button><button type="button" class="bt sm" data-sug="${s.id}" data-ok="0">Reject</button></span>` : `Waiting for ${esc(who(s.owner))}.`}</div>`; });
+    const hist = HIST[hk(sh, r.key, c.k)] || [];
+    h += `<div class="grp">History</div>${hist.length ? `<ul class="hist">${hist.slice().reverse().map(x => `<li>${esc(x.v == null ? "empty" : (c.type === "date" ? fmtD(x.v) : c.choices === "org" ? orgName(x.v) : c.choices === "country" ? COUNTRY[x.v][0] : c.choices === "fp" ? (FP.find(f => f.key === x.v) || {}).name : x.v))} · ${esc(x.by)}${x.at ? `, ${esc(x.at)}` : ""}${x.why ? ` · ${esc(x.why)}` : ""}</li>`).join("")}</ul>` : `<p class="small">No changes recorded.</p>`}`;
+    $("#tt-panel").innerHTML = h;
+  }
+
+  // ---- applying changes: the PATCH, cell by cell ----
+  function apply(changes, src) {
+    // within a row, plain fields before workflow steps, so a status can rely on a date pasted beside it
+    const byRow = {}, out = [];
+    changes.forEach(ch => { (byRow[ch.row.key] = byRow[ch.row.key] || []).push(ch); });
+    for (const list of Object.values(byRow)) {
+      list.sort((a, b) => (a.c.kind === "workflow") - (b.c.kind === "workflow"));
+      const staged = {};
+      for (const ch of list) {
+        const res = check(user, sh, ch.row, ch.c, ch.raw, staged);
+        if ((res.status === "saved" || res.status === "suggested") && res.reason !== "unchanged") staged[ch.c.k] = res.value;
+        out.push({ row: ch.row, c: ch.c, raw: ch.raw, res });
+      }
+    }
+    for (const o of out) {
+      const k = hk(sh, o.row.key, o.c.k);
+      if (o.res.status === "saved" && o.res.reason !== "unchanged") { o.row[o.c.k] = o.res.value; (HIST[k] = HIST[k] || []).push({ v: o.res.value, by: user, at: "18 Dec 2026", why: src || "" }); }
+      if (o.res.status === "suggested") SUGG.push({ id: SUGG.length + 100, sh, key: o.row.key, c: o.c.k, v: o.res.value, by: user, owner: o.res.owner, why: src || "" });
+      MARK[k] = o.res;
+    }
+    return out;
+  }
+  function toast(t) { $("#tt-toast").textContent = t; }
+  function summary(out) { const n = s => out.filter(o => o.res.status === s).length; return `${out.length} cell${out.length === 1 ? "" : "s"}: ${n("saved")} saved, ${n("refused")} refused, ${n("suggested")} suggested.`; }
+
+  // ---- editing ----
+  function commitEdit() {
+    const ed = $("#tt-grid .ced"); if (!ed) { editing = false; return; }
+    const [r, c] = curCell(); const v = ed.value; editing = false;
+    if (v !== raw(c, r)) { const out = apply([{ row: r, c, raw: v }], ""); toast(`${r.key} · ${c.label}: ${out[0].res.status}${out[0].res.reason && out[0].res.reason !== "unchanged" ? ` (${out[0].res.reason})` : ""}`); }
+    gdraw(); pdraw(); $("#tt-gridwrap").focus();
+  }
+  function startEdit() {
+    const [r, c] = curCell(); if (!r) return;
+    if (c.kind === "readonly" || c.kind === "computed") { const out = check(user, sh, r, c, "", {}); MARK[mk(r.key, c.k)] = out; toast(`${c.label}: ${out.reason}`); gdraw(); pdraw(); return; }
+    editing = true; gdraw();
+  }
+  $("#tt-gridwrap").addEventListener("keydown", e => {
+    if (sh === "imp") return;
+    const nr = rowsShown().length, nc = S().cols.length;
+    if (editing) {
+      if (e.key === "Escape") { editing = false; gdraw(); $("#tt-gridwrap").focus(); e.preventDefault(); }
+      else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); commitEdit(); if (e.key === "Tab") { sel[1] = Math.min(nc - 1, sel[1] + 1); gdraw(); pdraw(); } else { sel[0] = Math.min(nr - 1, sel[0] + 1); gdraw(); pdraw(); } }
+      return;
+    }
+    const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], Tab: [0, e.shiftKey ? -1 : 1] }[e.key];
+    if (mv) { e.preventDefault(); sel = [Math.max(0, Math.min(nr - 1, sel[0] + mv[0])), Math.max(0, Math.min(nc - 1, sel[1] + mv[1]))]; gdraw(); pdraw(); return; }
+    if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); startEdit(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { const [r, c] = curCell(); if (r) { try { navigator.clipboard.writeText(raw(c, r)).catch(() => {}); } catch (err) { /* refused in some frames */ } toast(`Copied ${c.label} of ${r.key}.`); } return; }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { const [r, c] = curCell(); if (c && c.kind !== "readonly" && c.kind !== "computed" && c.kind !== "workflow" && c.kind !== "pick") { startEdit(); const ed = $("#tt-grid .ced"); if (ed) { ed.value = e.key; e.preventDefault(); } } else startEdit(); }
+  });
+  $("#tt-grid").addEventListener("click", e => {
+    const td = e.target.closest("td[data-r]"); if (!td || e.target.closest(".ced")) return;
+    const p = [+td.dataset.r, +td.dataset.c];
+    if (editing) commitEdit();
+    if (p[0] === sel[0] && p[1] === sel[1]) { startEdit(); return; }
+    sel = p; gdraw(); pdraw(); $("#tt-gridwrap").focus();
+  });
+  $("#tt-grid").addEventListener("change", e => { if (e.target.closest("select.ced")) commitEdit(); });
+  $("#tt-grid").addEventListener("focusout", e => { if (e.target.closest("input.ced") && editing) setTimeout(() => { if (editing && !document.activeElement.closest?.(".ced")) commitEdit(); }, 0); });
+
+  // ---- paste: a preview, then the PATCH ----
+  function stagePaste(text) {
+    const rows = rowsShown(), cols = S().cols, lines = text.replace(/\r/g, "").split("\n").filter((l, i, a) => l !== "" || i < a.length - 1).map(l => l.split("\t"));
+    const changes = [];
+    lines.forEach((ln, i) => ln.forEach((v, j) => { const r = rows[sel[0] + i], c = cols[sel[1] + j]; if (r && c) changes.push({ row: r, c, raw: v }); }));
+    if (!changes.length) return;
+    // predict, without writing: the same checks, on copies
+    const pred = []; const byRow = {};
+    changes.forEach(ch => { (byRow[ch.row.key] = byRow[ch.row.key] || []).push(ch); });
+    Object.values(byRow).forEach(list => { list.sort((a, b) => (a.c.kind === "workflow") - (b.c.kind === "workflow")); const st = {}; list.forEach(ch => { const res = check(user, sh, ch.row, ch.c, ch.raw, st); if (res.status === "saved" || res.status === "suggested") st[ch.c.k] = res.value; pred.push({ ...ch, res }); }); });
+    pasteBuf = changes;
+    const n = s => pred.filter(p => p.res.status === s).length;
+    $("#tt-paste").innerHTML = `<div class="pasteprev"><div class="row2"><b>Paste preview</b><span class="small">${pred.length} cells: ${n("saved")} would be saved, ${n("refused")} refused, ${n("suggested")} suggested. Nothing is written until you apply.</span></div><div class="tbl" style="margin:0"><table><thead><tr><th>Row</th><th>Column</th><th>Pasted</th><th>Answer</th></tr></thead><tbody>${pred.map(p => `<tr class="pr-${p.res.status}"><td>${esc(p.row.key)}</td><td>${esc(p.c.label)}</td><td>${esc(p.raw)}</td><td><b>${esc(p.res.status)}</b>${p.res.reason && p.res.reason !== "unchanged" ? ` · ${esc(p.res.reason)}` : ""}</td></tr>`).join("")}</tbody></table></div><div class="row2"><button type="button" class="bt pri sm" data-act="apply">Apply</button><button type="button" class="bt sm" data-act="cancel">Cancel</button></div></div>`;
+  }
+  $("#tt-gridwrap").addEventListener("paste", e => { if (editing || sh === "imp") return; const t = e.clipboardData && e.clipboardData.getData("text/plain"); if (t) { e.preventDefault(); stagePaste(t); } });
+  const EXAMPLES = {
+    fp: [[0, 3], "dana.ortiz@example.org\tactive\nr.cole@example.org\tleft\nl.navarro@example.org\tunknown\nkarim.haddad@example.org\tactive"],
+    nt: [[4, 5], "reviewed\t\nsent\t2026-12-17"],
+    rp: [[1, 2], "repaired"],
+  };
+  const EX_HELP = { fp: "two columns (Email, Status) for four rows, from FP-US-1", nt: "“reviewed” into N-0012 (pad 7, which you drafted), and “sent” with a date into N-0013 (Iraq)", rp: "“repaired” into the type of R-0004, with no repair date" };
+
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#tt")) return;
+    const v = e.target.closest("[data-view]"); if (v) { view = v.dataset.view; sel = [0, sel[1]]; draw(); return; }
+    const a = e.target.closest("[data-act]"); if (!a) { const sg = e.target.closest("[data-sug]"); if (sg) sugAnswer(+sg.dataset.sug, sg.dataset.ok === "1"); return; }
+    const act = a.dataset.act;
+    if (act === "export") toast("In the app this downloads the sheet as it is filtered, as .xlsx, with a tab saying when and by whom. Downloads are off in this preview.");
+    if (act === "paste-ex") { const [p, t] = EXAMPLES[sh]; view = "all"; q = ""; sel = p.slice(); draw(); stagePaste(t); toast(`Pasting ${EX_HELP[sh]}.`); }
+    if (act === "apply" && pasteBuf) { const out = apply(pasteBuf, "pasted"); pasteBuf = null; $("#tt-paste").innerHTML = ""; gdraw(); pdraw(); toast(summary(out) + " Hover a marked cell, or select it, for the reason."); }
+    if (act === "cancel") { pasteBuf = null; $("#tt-paste").innerHTML = ""; toast("Paste cancelled; nothing written."); }
+    if (act.startsWith("imp-")) impAct(act, a);
+  });
+  function sugAnswer(id, ok) {
+    const s = SUGG.find(x => x.id === id); if (!s) return;
+    const sheet = SHEETS[s.sh], row = sheet.rows.find(r => r.key === s.key), c = sheet.cols.find(c => c.k === s.c), k = hk(s.sh, s.key, s.c);
+    SUGG.splice(SUGG.indexOf(s), 1);
+    if (ok) { row[s.c] = s.v; (HIST[k] = HIST[k] || []).push({ v: s.v, by: `${s.by}, approved by ${user}`, at: "18 Dec 2026", why: s.why }); MARK[k] = { status: "saved", reason: `approved by ${user}` }; }
+    else MARK[k] = { status: "refused", reason: `suggestion rejected by ${user}` };
+    draw(); toast(ok ? `Approved: ${c.label} of ${s.key} saved.` : `Rejected: ${c.label} of ${s.key} unchanged; ${s.by} sees why.`);
+  }
+  $("#tt-user").addEventListener("change", e => { user = e.target.value; editing = false; draw(); toast(`You are now ${USERS[user].n}.`); });
+  $("#tt-toolbar").addEventListener("input", e => { if (e.target.id === "tt-q") { q = e.target.value; sel = [0, sel[1]]; gdraw(); pdraw(); } });
+  $("#tt-tabs").addEventListener("click", e => { const b = e.target.closest("[data-sheet]"); if (!b) return; sh = b.dataset.sheet; sel = [0, 0]; editing = false; view = "all"; q = ""; pasteBuf = null; draw(); });
+
+  // ---- import: upload, map, normalise, match, preview, commit ----
+  const FILE = { name: "US outreach v3 FINAL.xlsx", by: "JM", cols: ["Country", "Ministry", "Contact", "Status", "Sent"], rows: [
+    ["USA", "EPA?", "d.ortiz@example.org", "sent (email)", "28/10"],
+    ["U.S.", "federal environment agency", "Dana O. (new email?)", "waiting", "Nov 29"],
+    ["Mexico", "energy regulator", "l.navarro@example.org", "sent", "14/11"],
+    ["Mexico", "", "l.navarro@example.org", "resend?", ""],
+    ["United States", "EPA", "r.cole@example.org", "replied!!", "2026-11-03"],
+    ["US", "", "unknown@example.org", "sent", "31/02"]] };
+  const TARGETS = [["", "leave out (kept as a note)"], ["country", "Country"], ["to", "Sent to (a focal point)"], ["status", "Status"], ["sent_on", "Sent on"]];
+  let IMP = { step: 1, map: { Country: "country", Ministry: "", Contact: "to", Status: "status", Sent: "sent_on" }, dayFirst: true, vals: { "sent (email)": "sent", "waiting": "acknowledged", "replied!!": "responded", "resend?": "", "sent": "sent" }, done: false, added: 0 };
+  function normDate(t) {
+    t = String(t).trim(); if (!t) return [null, null];
+    let m = t.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+    if (m) { const a = +m[1], b = +m[2], y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 2026; const [d, mo] = IMP.dayFirst ? [a, b] : [b, a]; return valid(y, mo, d) ? [`${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`, null] : [null, `“${t}” is not a date`]; }
+    m = t.match(/^([A-Za-z]{3}) (\d{1,2})$/); if (m) { const mo = MON.findIndex(x => x.toLowerCase() === m[1].toLowerCase()) + 1; return mo && valid(2026, mo, +m[2]) ? [`2026-${String(mo).padStart(2, "0")}-${m[2].padStart(2, "0")}`, null] : [null, `“${t}” is not a date`]; }
+    const [d, err] = parseDate(t); return [d, err];
+  }
+  function impRow(raw) {
+    const get = tgt => { const i = FILE.cols.findIndex(c => IMP.map[c] === tgt); return i >= 0 ? raw[i] : ""; };
+    const cc = matchPick({ choices: "country" }, get("country"));
+    if (!cc) return { out: "refused", why: `country “${get("country")}” not recognised` };
+    const to = matchPick({ choices: "fp" }, get("to"), { country: cc });
+    const stRaw = get("status").trim().toLowerCase(), st = stRaw in IMP.vals ? IMP.vals[stRaw] : (stRaw in WF_NT ? stRaw : "");
+    const [d, derr] = normDate(get("sent_on"));
+    if (!st) return { out: "refused", why: `status “${get("status")}” is not mapped to a status` };
+    if (derr) return { out: "refused", why: derr };
+    if (["sent", "acknowledged", "responded"].includes(st) && !d) return { out: "refused", why: `a ${st} notification needs “Sent on”` };
+    if (!to) return { out: "match", why: `“${get("to")}” matches no focal point of ${COUNTRY[cc][0]}: pick one`, cc, st, d };
+    const dup = NT.find(n => n.to === to && n.sent_on === d);
+    if (dup) return { out: "dup", why: `already there: ${dup.key}` };
+    return { out: "accepted", cc, to, st, d, why: `${COUNTRY[cc][0]} · ${FP.find(f => f.key === to).name} · ${st}${d ? ` · ${fmtD(d)}` : ""}` };
+  }
+  function impHtml() {
+    const steps = ["Upload", "Map the columns", "Normalise the values", "Preview", "Commit"];
+    let h = `<div class="imp"><ol class="isteps">${steps.map((s, i) => `<li class="${IMP.step === i + 1 ? "on" : IMP.step > i + 1 ? "done" : ""}">${i + 1} · ${s}</li>`).join("")}</ol>`;
+    if (IMP.step === 1) h += `<p>Bring a spreadsheet into <b>Notifications</b>. The file is kept as the source of what it brings.</p><div class="tbl" style="margin:0"><table class="messy"><thead><tr>${FILE.cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${FILE.rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><div class="row2"><button type="button" class="bt pri sm" data-act="imp-next">Use JM's “${esc(FILE.name)}”</button><span class="small">(in the app: choose a file, .xlsx or .csv)</span></div>`;
+    if (IMP.step === 2) h += `<p>Guessed from the headers; change any. A column left out is kept with each row as a note, not dropped.</p><div class="tbl" style="margin:0"><table><thead><tr><th>In the file</th><th>Example</th><th>Becomes</th></tr></thead><tbody>${FILE.cols.map((c, i) => `<tr><td><b>${esc(c)}</b></td><td>${esc(FILE.rows[0][i])}</td><td><select data-imap="${esc(c)}" aria-label="${esc(c)} becomes">${TARGETS.map(([k, t]) => `<option value="${k}" ${IMP.map[c] === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div><div class="row2"><button type="button" class="bt sm" data-act="imp-back">Back</button><button type="button" class="bt pri sm" data-act="imp-next">Next</button></div>`;
+    if (IMP.step === 3) {
+      const si = FILE.cols.findIndex(c => IMP.map[c] === "status"), stVals = si >= 0 ? [...new Set(FILE.rows.map(r => r[si].trim().toLowerCase()))] : [];
+      const ci = FILE.cols.findIndex(c => IMP.map[c] === "country"), cVals = ci >= 0 ? [...new Set(FILE.rows.map(r => r[ci]))] : [];
+      h += `<p>Every distinct value, once. Countries are matched for you; statuses and the date order are yours to say, once for the whole file.</p><div class="cols2w"><div><div class="grp">Country</div><ul class="hist">${cVals.map(v => { const m = matchPick({ choices: "country" }, v); return `<li>${esc(v)} → <b>${m ? esc(COUNTRY[m][0]) : "not recognised"}</b></li>`; }).join("")}</ul><div class="grp">Dates like “28/10”</div><span class="seg" style="margin-left:0"><button type="button" class="${IMP.dayFirst ? "on" : ""}" data-act="imp-df" data-v="1">day first (28 Oct)</button><button type="button" class="${IMP.dayFirst ? "" : "on"}" data-act="imp-df" data-v="0">month first</button></span></div><div><div class="grp">Status</div><div class="tbl" style="margin:0"><table><tbody>${stVals.map(v => `<tr><td>${esc(v)}</td><td><select data-ival="${esc(v)}" aria-label="${esc(v)} means">${[["", "not a status (refuse the row)"]].concat(Object.keys(WF_NT).map(k => [k, k])).map(([k, t]) => `<option value="${k}" ${(IMP.vals[v] ?? (v in WF_NT ? v : "")) === k ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div></div></div><div class="row2"><button type="button" class="bt sm" data-act="imp-back">Back</button><button type="button" class="bt pri sm" data-act="imp-next">Preview</button></div>`;
+    }
+    if (IMP.step === 4) {
+      const res = FILE.rows.map(impRow), n = o => res.filter(r => r.out === o).length;
+      h += `<p><b>${n("accepted")}</b> to add, <b>${n("dup")}</b> already there, <b>${n("match")}</b> need a match, <b>${n("refused")}</b> refused. Imported statuses are kept as recorded and flagged, since they never passed the ready-to-notify check.</p><div class="tbl" style="margin:0"><table><thead><tr><th>Row</th><th>In the file</th><th>Answer</th></tr></thead><tbody>${res.map((r, i) => `<tr class="pr-${r.out === "accepted" ? "saved" : r.out === "refused" ? "refused" : "suggested"}"><td>${i + 1}</td><td>${esc(FILE.rows[i].join(" · "))}</td><td><b>${{ accepted: "to add", dup: "skip", match: "needs a match", refused: "refused" }[r.out]}</b> · ${esc(r.why)}</td></tr>`).join("")}</tbody></table></div><div class="row2"><button type="button" class="bt sm" data-act="imp-back">Back</button><button type="button" class="bt pri sm" data-act="imp-commit" ${n("accepted") ? "" : "disabled"}>Commit ${n("accepted")} row${n("accepted") === 1 ? "" : "s"}</button></div>`;
+    }
+    if (IMP.step === 5) h += `<div class="note">Committed: ${IMP.added} row${IMP.added === 1 ? "" : "s"} added to Notifications, each with “${esc(FILE.name)}” as its source. ${IMP.queued} wait in ${esc(FILE.by)}'s import queue (needing a match or refused), and the mapping is remembered for ${esc(FILE.by)}'s next file.</div><div class="row2"><button type="button" class="bt pri sm" data-act="imp-see">See them in Notifications</button><button type="button" class="bt sm" data-act="imp-again">Start again</button></div>`;
+    return h + `</div>`;
+  }
+  function impAct(act, a) {
+    if (act === "imp-next") IMP.step = Math.min(4, IMP.step + 1);
+    if (act === "imp-back") IMP.step = Math.max(1, IMP.step - 1);
+    if (act === "imp-df") IMP.dayFirst = a.dataset.v === "1";
+    if (act === "imp-commit") {
+      const res = FILE.rows.map(impRow); let k = 20;
+      res.filter(r => r.out === "accepted").forEach(r => { const key = `N-00${k++}`; NT.push({ key, alert: "none (imported)", source: "", operator: "", country: r.cc, to: r.to, status: r.st, sent_on: r.d, drafter: FILE.by }); HIST[hk("nt", key, "status")] = [{ v: r.st, by: "import", at: "18 Dec 2026", why: `from ${FILE.name}; not checked against an alert` }]; });
+      IMP.added = res.filter(r => r.out === "accepted").length; IMP.queued = res.filter(r => r.out === "match" || r.out === "refused").length; IMP.step = 5;
+    }
+    if (act === "imp-again") IMP = { ...IMP, step: 1 };
+    if (act === "imp-see") { sh = "nt"; view = "all"; q = ""; sel = [NT.length - 1, 5]; draw(); return; }
+    $("#tt-paste").innerHTML = impHtml();
+  }
+  $("#tt-paste").addEventListener("change", e => {
+    const m = e.target.closest("[data-imap]"); if (m) { IMP.map[m.dataset.imap] = m.value; $("#tt-paste").innerHTML = impHtml(); return; }
+    const v = e.target.closest("[data-ival]"); if (v) { IMP.vals[v.dataset.ival] = v.value; $("#tt-paste").innerHTML = impHtml(); }
+  });
+
+  draw();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" defer></script>
+</body>
+</html>
