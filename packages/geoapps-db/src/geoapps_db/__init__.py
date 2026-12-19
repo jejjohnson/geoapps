@@ -1,6 +1,6 @@
 """geoapps-db: the only package allowed to write to the geoapps database.
 
-Ownership rule 3 (docs/design/01-design-plan.md): it owns the ORM models,
+Ownership rule 3 (docs/design/archive/01-design-plan.md): it owns the ORM models,
 Alembic migrations and query functions, and never imports FastAPI or JAX.
 """
 

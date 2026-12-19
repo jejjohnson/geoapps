@@ -1,6 +1,6 @@
 # End-to-end pipeline: plumes first, then every kind
 
-Companion to [01-design-plan.md](01-design-plan.md) (tab 2 of the design doc).
+Companion to [01-design-plan.md](archive/01-design-plan.md) (tab 2 of the design doc).
 
 ## Summary
 

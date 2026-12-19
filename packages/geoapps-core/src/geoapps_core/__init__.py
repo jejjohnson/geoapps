@@ -1,7 +1,7 @@
 """Kind-agnostic domain rules shared by every geoapps service.
 
 Nothing here touches a database, a network or GeoStack. Each function maps
-directly onto a rule or gate in docs/design/01-design-plan.md.
+directly onto a rule or gate in docs/design/archive/01-design-plan.md.
 """
 
 from geoapps_core.attribution import (

@@ -20,6 +20,6 @@ Trace-gas plumes, oil spills, floods, heavy rain and tropical cyclones all have 
 - [The problem](problem.md): why detections are not facts, and the four things that are easy to get wrong.
 - [Six apps](apps.md) and [event kinds](event-kinds.md): what the platform is made of, and what a new kind of event plugs in.
 - [Analysis](analysis.md): how often and how much, from validated events and every clear look.
-- [Design](design/01-design-plan.md): the design plan, the end-to-end pipeline, the data model, the methane running example and the repository layout.
+- [Design](design/design-index.md): the current state, the target core every app shares, one page per app and the roadmap; the October design plan is archived beside them.
 - [What is built](whats-built.md): the packages, the registered steps and what is not built yet.
 - [Developing](developing.md): the tests and their gates, changing the API and the schema.

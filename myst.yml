@@ -65,12 +65,13 @@ project:
             - file: docs/design/target/apps/target-research.md
             - file: docs/design/target/apps/target-team-table.md
             - file: docs/design/target/target-roadmap.md
-        - file: docs/design/01-design-plan.md
-        - file: docs/design/02-end-to-end-pipeline.md
-        - file: docs/design/03-data-model.md
-        - file: docs/design/04-running-example-methane.md
-        - file: docs/design/05-repository-layout.md
-        - file: docs/design/06-plug-ins.md
+        - title: Background
+          children:
+            - file: docs/design/02-end-to-end-pipeline.md
+            - file: docs/design/03-data-model.md
+            - file: docs/design/04-running-example-methane.md
+            - file: docs/design/05-repository-layout.md
+            - file: docs/design/06-plug-ins.md
         - title: Walkthroughs
           file: docs/design/walkthroughs/README.md
           children:
@@ -79,6 +80,9 @@ project:
             - file: docs/design/walkthroughs/03-floods.md
             - file: docs/design/walkthroughs/04-heavy-rain.md
             - file: docs/design/walkthroughs/05-tropical-cyclones.md
+        - title: Archive
+          children:
+            - file: docs/design/archive/01-design-plan.md
     - title: Reference
       children:
         - file: docs/whats-built.md

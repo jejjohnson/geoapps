@@ -18,7 +18,7 @@
 
 📖 [Documentation](https://jejjohnson.github.io/geoapps/) ·
 🚀 [Getting started](https://jejjohnson.github.io/geoapps/getting-started/) ·
-🧭 [Design](docs/design/01-design-plan.md) ·
+🧭 [Design](docs/design/design-index.md) ·
 🛰️ [GeoStack](https://github.com/jejjohnson/geostack)
 
 </div>
@@ -117,7 +117,8 @@ The contract is [the plug-in design](docs/design/06-plug-ins.md).
 ## 📖 Documentation
 
 - **[The site](https://jejjohnson.github.io/geoapps/)**: getting started, the concepts (the problem, the apps, event kinds, analysis) and the reference pages.
-- **[Design plan](docs/design/01-design-plan.md)**: the apps, ownership rules, data placement, the stack, and workstreams A to M with their gates.
+- **[Design](docs/design/design-index.md)**: the current state (what the code does), the target core every app shares, one page per app and the roadmap.
+- **[Design plan](docs/design/archive/01-design-plan.md)** (October 2026, archived): the apps, ownership rules, data placement, the stack, and workstreams A to M with their gates.
 - **[End-to-end pipeline](docs/design/02-end-to-end-pipeline.md)**: one event from scene to alert in 14 steps.
 - **[Data model](docs/design/03-data-model.md)**: datasets, detections, sources, events, facilities, assets and orgs, with validity ranges, provenance and the constraints the database enforces.
 - **[Repository layout](docs/design/05-repository-layout.md)**: packages by who writes, apps and kinds as plug-ins, Prefect for every job.

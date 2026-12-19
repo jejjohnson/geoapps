@@ -17,13 +17,15 @@ docs/design/
 │   │                      Attribution, team table (moved from
 │   │                      07–12); Research, a stub                 written
 │   └── target-roadmap.md  phasing and open questions, by owner     written
-├── archive/               the October design plan, whole           last
+├── archive/               the October design plan, whole           done
+├── 02 … 06                background: pipeline, data model, the
+│                          methane example, layout, plug-ins
 └── mockups/               the review and app pages, unchanged
 ```
 
 MyST gives each page a URL from its file name alone, so every file name carries its part as a prefix (`current-data-model.md`, and later `target-data-model.md`).
 
-The app documents 07 to 12 moved into `target/apps/` on 19 Dec 2026, unchanged but for a note at the top and two new sections ("Uses from core", and "Adds to core" in place of "Where this leaves the other documents"). The numbered documents 01 to 06 stay where they are until they are archived; the current and target pages link to them for reasoning.
+The app documents 07 to 12 moved into `target/apps/` on 19 Dec 2026, unchanged but for a note at the top and two new sections ("Uses from core", and "Adds to core" in place of "Where this leaves the other documents"). The October design plan (01) moved to `archive/` the same day, whole, with a note on top; its URL is unchanged. The numbered documents 02 to 06 stay where they are, as background the current and target pages link to for reasoning.
 
 ## Current state
 

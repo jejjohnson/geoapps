@@ -4,7 +4,7 @@ Dec 12, 2026 · \@J. Emmanuel Johnson · decided; the moves below are the plan, 
 
 ## In short
 
-- **Packages are split by who may write what.** That is the split the [ownership rules](01-design-plan.md#ownership-rules) already make, and it stays: `core` computes, `db` is the only writer, `steps` and `flows` run the work, `api` serves it, `client` and `web` read it.
+- **Packages are split by who may write what.** That is the split the [ownership rules](archive/01-design-plan.md#ownership-rules) already make, and it stays: `core` computes, `db` is the only writer, `steps` and `flows` run the work, `api` serves it, `client` and `web` read it.
 - **Six apps, one per phase of the methane campaign.** Explorer, Labeller, Model lab, Watchlist, Attribution and Research replace the four numbered apps; the old app 4 splits into the first, third and last of these. An app is a route in the shell and a router in the API, never a package.
 - **Every event kind is a package of its own.** Methane plumes move out of `core`, `db` and the workers into `kinds/ch4-plume`, which is also where radtrax and plumax enter, so the core, the database layer and the API install without JAX.
 - **Prefect runs every job.** Scheduled pipelines and the jobs people launch from the app both become Prefect flow runs; the Postgres queue and its runner retire, and `core.job` stays as the record of what was asked for.

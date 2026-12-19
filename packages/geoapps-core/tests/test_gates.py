@@ -1,4 +1,4 @@
-"""Closed-form gates from docs/design/01-design-plan.md, "Testing and validation gates"."""
+"""Closed-form gates from docs/design/archive/01-design-plan.md, "Testing and validation gates"."""
 
 import importlib
 import math
