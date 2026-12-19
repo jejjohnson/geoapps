@@ -14,15 +14,16 @@ docs/design/
 ├── target/
 │   ├── core/              what every app shares                    written
 │   ├── apps/              Explorer, Labeller, Lab, Watchlist,
-│   │                      Attribution, Research, team table        next
-│   └── target-roadmap.md  phasing and open questions, by owner
+│   │                      Attribution, team table (moved from
+│   │                      07–12); Research, a stub                 written
+│   └── target-roadmap.md  phasing and open questions, by owner     written
 ├── archive/               the October design plan, whole           last
 └── mockups/               the review and app pages, unchanged
 ```
 
 MyST gives each page a URL from its file name alone, so every file name carries its part as a prefix (`current-data-model.md`, and later `target-data-model.md`).
 
-Until the app pages are written, the numbered documents (01 to 12) stay where they are and remain the design; the current-state pages link to them for reasoning and plans.
+The app documents 07 to 12 moved into `target/apps/` on 19 Dec 2026, unchanged but for a note at the top and two new sections ("Uses from core", and "Adds to core" in place of "Where this leaves the other documents"). The numbered documents 01 to 06 stay where they are until they are archived; the current and target pages link to them for reasoning.
 
 ## Current state
 
@@ -49,12 +50,17 @@ Until the app pages are written, the numbered documents (01 to 12) stay where th
 - [Event kinds](target/core/target-kinds.md)
 - [Deployment and data placement](target/core/target-deployment.md)
 
+## Target state: the apps
+
+- [Explorer](target/apps/target-explorer.md) (0 · Explore), [Labeller](target/apps/target-labeller.md) (1 · Reference), [Lab](target/apps/target-lab.md) (2 · Learn), [Watchlist](target/apps/target-watchlist.md) (3 · Monitor), [Attribution](target/apps/target-attribution.md) (4 · Attribute), [Research](target/apps/target-research.md) (5 · Analyse, not designed yet), [team table](target/apps/target-team-table.md).
+- [Roadmap](target/target-roadmap.md): every app's phases side by side, what waits on what, and what is still open.
+
 ## Decided for the target core (19 Dec 2026)
 
 These answer places where the app documents disagreed with each other or with the older documents; the core pages will carry them.
 
-- **The lifecycle is the Labeller's ladder**: candidate, draft, labelled, confirmed, public ([09-labeller](09-labeller.md)). The Watchlist counts from confirmed plumes.
-- **Sources are validated like plumes.** A step may propose a new source, but a source needs two rounds of validation, as a plume does, before it counts downstream ([11-attribution](11-attribution.md)).
+- **The lifecycle is the Labeller's ladder**: candidate, draft, labelled, confirmed, public ([the Labeller](target/apps/target-labeller.md)). The Watchlist counts from confirmed plumes.
+- **Sources are validated like plumes.** A step may propose a new source, but a source needs two rounds of validation, as a plume does, before it counts downstream ([Attribution](target/apps/target-attribution.md)).
 - **A wrong-looking alert is a request**, not a dismissal that writes a label ([target-requests](target/core/target-requests.md)); recommended and pending.
 - **Research is left for now**: its app page will be a stub marked not designed yet.
 

@@ -1,6 +1,6 @@
 # Target: objects and their lifecycle
 
-Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; consolidates [08](../../08-explorer.md), [09](../../09-labeller.md), [10](../../10-watchlist.md) and [11](../../11-attribution.md); the ladder and the two rounds for sources were decided on 19 Dec 2026
+Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; consolidates [the Explorer](../apps/target-explorer.md), [the Labeller](../apps/target-labeller.md), [the Watchlist](../apps/target-watchlist.md) and [Attribution](../apps/target-attribution.md); the ladder and the two rounds for sources were decided on 19 Dec 2026
 
 ## The objects
 
@@ -17,7 +17,7 @@ Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; cons
 | watch, alert | who is told about which sources, and one alert per source with its reasons | Watchlist | `notify.*` |
 | pipeline version, stream | a pipeline by content hash, and which version production runs | Lab | `lineage.*`, `core.run.stream` |
 
-A location is not a watch: a location says where we look, a watch says who is told ([10](../../10-watchlist.md), "Watching is not monitoring").
+A location is not a watch: a location says where we look, a watch says who is told ([the Watchlist](../apps/target-watchlist.md), "Watching is not monitoring").
 
 ## The plume's ladder
 

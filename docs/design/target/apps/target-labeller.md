@@ -2,6 +2,8 @@
 
 Dec 17, 2026 · \@J. Emmanuel Johnson · draft in review: the design below has been shaped in review, but its open questions are not decided yet and no issues are filed
 
+> **Moved 19 Dec 2026** from `docs/design/09-labeller.md` into the target state's app pages ([design index](../../design-index.md)). The design itself is unchanged; what it shares with the other apps is now in the [core](../core/target-principles.md), which wins where the two differ, and "Where this leaves the other documents" became "Adds to core".
+
 ## In short
 
 - **One question per detection, with the evidence beside it.** Is this a methane plume, from where it seems, and is its outline right? The enhancement, the mask, the wind and the infrastructure sit on one map over a free basemap, a few checks sit beside it (each marked held or estimate), and other views of the same pixels (the spectrum, histograms, a scatter against the surface's brightness, the vetting statistics) are one click away.
@@ -111,7 +113,7 @@ Two kinds of alert point at the queue (E5): a high priority, and a window closin
 
 ## The plumes, the scene and the source
 
-The **plumes** tab is the plain catalogue beside the queue. The queue decides what to look at next; here the analyst decides, so it lists every detection in any state (candidates, drafts, labels, confirmed and public plumes, and rejected candidates) and shows every filter there is. The results are a table (ten to a page) or a grid of thumbnails on one scale (six to a page), and the filtered set can be exported. There is no map here on purpose: a map of plumes needs its own scales (the globe, a basin, a region, a source), which the Explorer already has, so plumes are a layer there with these same filters ([the Explorer](08-explorer.md), "Plumes as a layer", #119).
+The **plumes** tab is the plain catalogue beside the queue. The queue decides what to look at next; here the analyst decides, so it lists every detection in any state (candidates, drafts, labels, confirmed and public plumes, and rejected candidates) and shows every filter there is. The results are a table (ten to a page) or a grid of thumbnails on one scale (six to a page), and the filtered set can be exported. There is no map here on purpose: a map of plumes needs its own scales (the globe, a basin, a region, a source), which the Explorer already has, so plumes are a layer there with these same filters ([the Explorer](target-explorer.md), "Plumes as a layer", #119).
 
 The **scene** is for looking, not deciding. It shows one scene whole, with its detections and a few patches sampled where the model found nothing, which is how missed plumes are found and how recall can be estimated rather than guessed (E3). A detection opens in the queue; a patch opens on its own, at the same zoom and with the same layers as a detection. A plume is never added from the whole scene, because at that zoom nobody can draw it well. A scene is found by its name: analysts often know the granule they want, so a search box takes the name or any part of it (an EMIT orbit and scene number, a Sentinel-2 tile such as T13SGR, a Landsat path and row) or a date, and every detection links to its scene.
 
@@ -184,6 +186,8 @@ These came out of the review of the draft on 17 December 2026; the open question
 
 ## Open questions
 
+> **Decided 19 Dec 2026** (question 4, in part). The ladder above is the lifecycle every app uses, and a watch counts from confirmed plumes, so a source's persistence for alerts and outreach counts confirmed plumes too ([objects and their lifecycle](../core/target-objects.md)). Whether every label needs a second analyst, and whether drafts are visible to others, stay open.
+
 1. **The unit of review.** A detection at a time (as now), a scene at a time, or an event at a time? Kinds already declare a validation policy (`per_snapshot`, `per_event`, `trusted_source`) that nothing reads yet.
 2. **The verdicts.** Confirm, redraw, reject with a reason, add, and unsure as a hand-off: is that the set, and is the list of reasons for rejection right (bright surface, cloud or cloud edge, water, sensor artefact, not methane by its absorption, other)?
 3. **Redraw.** Threshold, polygon and brush (as drawn): are they enough at 60 m pixels? Is the list of reasons for a redraw right? May a redraw change the flux shown, or does the flux wait for the pipeline to rerun on the new outline? And is the zoom range right (the whole scene out, 30 to 40 screen pixels per product pixel in)?
@@ -203,9 +207,20 @@ These came out of the review of the draft on 17 December 2026; the open question
 17. **Label quality.** Scoped to the source, its location and everywhere (as drawn); should it also split by sensor and by analyst, and from how many verdicts is a number worth showing (30 is drawn)?
 18. **Who may decide.** Any analyst for every verdict, or a group for verdicts that would fire a notification or be published?
 
-## Where this leaves the other documents
+## Uses from core
+
+- [principles](../core/target-principles.md)
+- [objects and their lifecycle](../core/target-objects.md)
+- [provenance and history](../core/target-provenance.md)
+- [requests between apps](../core/target-requests.md)
+- [the shell](../core/target-shell.md)
+- [who may do what](../core/target-access.md)
+
+## Adds to core
+
+What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.
 
 - **The design plan.** Workstream E's labels, sampled negatives and alerts are placed here; its `validated` status becomes "labelled" on the ladder, and E4's rule (only a label goes downstream) holds, with open question 4 asking whether it should be "confirmed".
-- **The data model.** The ladder, drafts, locked predictions and redraw reasons are new to `review`; [`03-data-model.md`](03-data-model.md) gains them when this design is decided.
+- **The data model.** The ladder, drafts, locked predictions and redraw reasons are new to `review`; [`03-data-model.md`](../../03-data-model.md) gains them when this design is decided.
 - **The Lab.** Frozen label sets, and the credit and calibration numbers, are read by its Compare and Promote (#89, #90); its inspector viewers (#91) are the Labeller's layers and views.
-- **The Explorer.** Our plumes are a layer at every zoom there, by the same states and filters ([`08-explorer.md`](08-explorer.md), #119).
+- **The Explorer.** Our plumes are a layer at every zoom there, by the same states and filters ([`target-explorer.md`](target-explorer.md), #119).

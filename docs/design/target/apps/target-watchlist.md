@@ -2,6 +2,8 @@
 
 Dec 18, 2026 · \@J. Emmanuel Johnson · draft in review: the design below has been shaped in review, but its open questions are not decided yet and no issues are filed
 
+> **Moved 19 Dec 2026** from `docs/design/10-watchlist.md` into the target state's app pages ([design index](../../design-index.md)). The design itself is unchanged; what it shares with the other apps is now in the [core](../core/target-principles.md), which wins where the two differ, and "Where this leaves the other documents" became "Adds to core".
+
 ## In short
 
 - **The Watchlist comes after the decisions, and makes none of them.** The Labeller decides whether a plume is real, Attribution decides whose it is, and only then does the Watchlist tell people and follow the source over time. It never keeps, dismisses or founds anything; when something looks wrong, it asks the app that owns the decision.
@@ -88,7 +90,7 @@ $$
 P \mid \mathrm{data} \sim \mathrm{Beta}(1 + N_{\mathrm{det}}, 1 + N_{\mathrm{valid}} - N_{\mathrm{det}})
 $$
 
-and the rule holds while $\Pr(P > p_0 \mid \mathrm{data}) \ge 0.9$, where $p_0$ is the watch's level. Intuitively, it fires when we are 90 % sure the source is on more often than $p_0$, so a source with few looks needs a clearer record than one with many. Pad 7, counted from labelled, had 5 plumes in 9 clear looks before last night, which is $\mathrm{Beta}(6, 5)$ and $\Pr(P > 0.4) = 0.83$. Labelling 4102 made it 6 in 10, $\mathrm{Beta}(7, 5)$ and 0.90, so the alert opened at 00:31. Counted from confirmed, pad 7 has 3 plumes in 7 clear looks, $\mathrm{Beta}(4, 5)$ and 0.59, so a watch counting from confirmed stays quiet. A source founded by a plume does not count that plume ([data model](03-data-model.md), §7), so a new source cannot be persistent until it has been looked at again.
+and the rule holds while $\Pr(P > p_0 \mid \mathrm{data}) \ge 0.9$, where $p_0$ is the watch's level. Intuitively, it fires when we are 90 % sure the source is on more often than $p_0$, so a source with few looks needs a clearer record than one with many. Pad 7, counted from labelled, had 5 plumes in 9 clear looks before last night, which is $\mathrm{Beta}(6, 5)$ and $\Pr(P > 0.4) = 0.83$. Labelling 4102 made it 6 in 10, $\mathrm{Beta}(7, 5)$ and 0.90, so the alert opened at 00:31. Counted from confirmed, pad 7 has 3 plumes in 7 clear looks, $\mathrm{Beta}(4, 5)$ and 0.59, so a watch counting from confirmed stays quiet. A source founded by a plume does not count that plume ([data model](../../03-data-model.md), §7), so a new source cannot be persistent until it has been looked at again.
 
 **4 · Ended.** A source is quiet after a plume, or after a repair its operator claims on a date, and the question is when the quiet is unlikely to be luck. If the source were still on at its persistence $\hat{P}$, the chance of $N'_{\mathrm{valid}}$ clear looks with no plume would be $(1 - \hat{P})^{N'_{\mathrm{valid}}}$, so the end is accepted when
 
@@ -96,7 +98,7 @@ $$
 N'_{\mathrm{det}} = 0 \quad \text{and} \quad N'_{\mathrm{valid}} \ge \frac{\log \alpha}{\log(1 - \hat{P})}
 $$
 
-where $\alpha$ is the chance we accept of calling it ended while it is still on (0.05 by default). With $\hat{P} = 0.5$ that is 5 clear looks. Gas plant 6's operator says it repaired a leaking vent on 6 November, and since then it has had 3 clear looks with no plume, so it is 3 of 5 and the alert waits. Compressor station 4's event ended without anyone saying so: its last plume was on 2 November with $\hat{P} = 0.6$, and after 4 clear looks ($0.4^4 = 0.026$) the watch said so on 24 November. The event's bounds do not wait for this (its end lies between the last plume and the first clear look after it, [data model](03-data-model.md), §6), but the alert does, because one clear look after a plume says little at a source that is on half the time.
+where $\alpha$ is the chance we accept of calling it ended while it is still on (0.05 by default). With $\hat{P} = 0.5$ that is 5 clear looks. Gas plant 6's operator says it repaired a leaking vent on 6 November, and since then it has had 3 clear looks with no plume, so it is 3 of 5 and the alert waits. Compressor station 4's event ended without anyone saying so: its last plume was on 2 November with $\hat{P} = 0.6$, and after 4 clear looks ($0.4^4 = 0.026$) the watch said so on 24 November. The event's bounds do not wait for this (its end lies between the last plume and the first clear look after it, [data model](../../03-data-model.md), §6), but the alert does, because one clear look after a plume says little at a source that is on half the time.
 
 **5 · Back on.** A plume at a source whose last event ended, or whose repair was verified. It is the alert a team that talks to operators most needs, since it says a repair did not hold, and it fires whatever the plume's flux.
 
@@ -160,7 +162,7 @@ A threshold chosen by guessing is either too low (an alert a day, and the watch 
 
 Everything goes through `notify.outbox`, as today, and a worker sends each row exactly once. In the app, the tab shows a count of unseen alerts. Email is chosen per watch: at once, for the rules where hours matter (a new source, back on, a large plume), or a daily digest, one email listing everything since the last one with a link to each alert.
 
-The design plan's later phase (notifications to operators and governments, with their states and replies) reuses the same outbox and the same evidence, but how a team reaches operators is its own workflow, and lives in its plug-in ([`06-plug-ins.md`](06-plug-ins.md)). For the MARS team that is geoapps-mars, which adds a "Start outreach" action to an alert that is ready to notify, and records a reply ("repaired on 6 November") as feedback that opens the end counter. The core Watchlist stops at telling the right people inside the team.
+The design plan's later phase (notifications to operators and governments, with their states and replies) reuses the same outbox and the same evidence, but how a team reaches operators is its own workflow, and lives in its plug-in ([`06-plug-ins.md`](../../06-plug-ins.md)). For the MARS team that is geoapps-mars, which adds a "Start outreach" action to an alert that is ready to notify, and records a reply ("repaired on 6 November") as feedback that opens the end counter. The core Watchlist stops at telling the right people inside the team.
 
 ## What exists and what is needed
 
@@ -205,6 +207,8 @@ These came out of the review of the draft on 17 December 2026; the open question
 
 ## Open questions
 
+> **Decided 19 Dec 2026** (question 1). A watch counts from confirmed plumes ([objects and their lifecycle](../core/target-objects.md)); the examples above that count from labelled show what a watch would have said, not what it says. Question 15 (outreach as a plug-in contribution) stays open, with the other proposed contributions ([plug-ins](../core/target-plug-ins.md)).
+
 1. **The state a watch counts from.** Chosen per watch, labelled by default so the team hears early, with outreach always counting from confirmed (as drawn); or one setting for the instance that follows the Labeller's lifecycle decision (its open question 4)?
 2. **Ready to notify.** Every plume confirmed, persistence on confirmed plumes, and a confirmed attribution (as drawn): is that the bar? Should it also ask for a minimum flux, or more than one confirmed plume, and who may start outreach?
 3. **The rules.** Are these six the set? Candidates for more: a large time-averaged flux (pad 7's is about 215 kg/h), a rising trend in flux or persistence, and a change of attribution (a source newly linked to an operator).
@@ -222,11 +226,22 @@ These came out of the review of the draft on 17 December 2026; the open question
 15. **Outreach actions.** A seventh plug-in contribution (actions on an alert that is ready, registered in the shell, as drawn), or the plug-in's own tab reading the ready alerts through the API?
 16. **Public watches.** Should anyone be able to subscribe to a region by email from the public viewer, on the public export, later or never?
 
-## Where this leaves the other documents
+## Uses from core
+
+- [principles](../core/target-principles.md)
+- [objects and their lifecycle](../core/target-objects.md)
+- [requests between apps](../core/target-requests.md)
+- [jobs, schedules and rules](../core/target-jobs-and-rules.md)
+- [the shell](../core/target-shell.md)
+- [plug-ins](../core/target-plug-ins.md)
+
+## Adds to core
+
+What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.
 
 - **The design plan.** Workstream G's watches and alerts are placed here. G3's "dismissals are labels" becomes requests to the app that owns the decision, and the later outbound phase starts only from an alert that is ready to notify; stage 4's rule is the persistent rule, and stage 5's verification is the end counter.
-- **The data model.** A watch's target, rules, state counted from, delivery and subscribers, an alert per source with its matches, per-person seen and mute, and requests are new to `notify`; [`03-data-model.md`](03-data-model.md) gains them when this design is decided.
-- **The Labeller.** Its lifecycle decides what a watch counts from and what is ready to notify; second-opinion requests land in its queue's second opinions ([`09-labeller.md`](09-labeller.md), its open questions 4 and 7).
-- **The Explorer.** Monitoring locations decide what a watch can see, and the overdue alert at 3 is its #102 ([`08-explorer.md`](08-explorer.md)).
+- **The data model.** A watch's target, rules, state counted from, delivery and subscribers, an alert per source with its matches, per-person seen and mute, and requests are new to `notify`; [`03-data-model.md`](../../03-data-model.md) gains them when this design is decided.
+- **The Labeller.** Its lifecycle decides what a watch counts from and what is ready to notify; second-opinion requests land in its queue's second opinions ([`target-labeller.md`](target-labeller.md), its open questions 4 and 7).
+- **The Explorer.** Monitoring locations decide what a watch can see, and the overdue alert at 3 is its #102 ([`target-explorer.md`](target-explorer.md)).
 - **Attribution.** Its decisions come before the Watchlist's: the new source rule fires on them, and reviews of a plume's source are requested from it. Its redesign comes next.
-- **The plug-ins.** Outreach is a plug-in's action on a ready alert, perhaps a seventh contribution ([`06-plug-ins.md`](06-plug-ins.md), open question 15).
+- **The plug-ins.** Outreach is a plug-in's action on a ready alert, perhaps a seventh contribution ([`06-plug-ins.md`](../../06-plug-ins.md), open question 15).

@@ -2,6 +2,8 @@
 
 Dec 18, 2026 · \@J. Emmanuel Johnson · draft in review: the design below has been shaped in review, but its open questions are not decided yet and no issues are filed
 
+> **Moved 19 Dec 2026** from `docs/design/12-team-table.md` into the target state's app pages ([design index](../../design-index.md)). The design itself is unchanged; what it shares with the other apps is now in the [core](../core/target-principles.md), which wins where the two differ, and "Where this leaves the other documents" became "Adds to core".
+
 ## In short
 
 - **Spreadsheets drift, and these ones matter.** The government relations team keeps who to contact, what was sent and what came back in a dozen files, one per person or region, each with its own spelling of the same country, its own list of statuses and no history. None of it joins to the plumes, sources and operators the apps hold.
@@ -120,7 +122,7 @@ flowchart LR
   NT -.-> SRC["ref.source and its operator on the day"]
 ```
 
-A notification's status is a workflow, the one the design plan drew for its outbound phase (G1), and one step of it has a check the backend owns: a notification can only be marked sent when its alert is ready to notify (every plume confirmed, persistence on confirmed plumes, the source attributed, from [`10-watchlist.md`](10-watchlist.md)).
+A notification's status is a workflow, the one the design plan drew for its outbound phase (G1), and one step of it has a check the backend owns: a notification can only be marked sent when its alert is ready to notify (every plume confirmed, persistence on confirmed plumes, the source attributed, from [`target-watchlist.md`](target-watchlist.md)).
 
 ```mermaid
 flowchart TB
@@ -135,11 +137,11 @@ flowchart TB
   A --> E
 ```
 
-In the running example, notification N-0007 told the United States' focal point about gas plant 6 on 28 October; the reply on 7 November said "repaired on 6 November", and its verified column reads 3 of 5 clear looks, from the Watchlist. N-0012, about pad 7's plume 4102, is drafted, and moving it to sent is refused with the reason the Watchlist gives: plume 4102 is labelled, not confirmed, and pad 7's persistence on confirmed plumes is 0.59. Its operator column reads Operator B, because Attribution says the pad changed hands on 1 November ([`11-attribution.md`](11-attribution.md)).
+In the running example, notification N-0007 told the United States' focal point about gas plant 6 on 28 October; the reply on 7 November said "repaired on 6 November", and its verified column reads 3 of 5 clear looks, from the Watchlist. N-0012, about pad 7's plume 4102, is drafted, and moving it to sent is refused with the reason the Watchlist gives: plume 4102 is labelled, not confirmed, and pad 7's persistence on confirmed plumes is 0.59. Its operator column reads Operator B, because Attribution says the pad changed hands on 1 November ([`target-attribution.md`](target-attribution.md)).
 
 ## Where it sits
 
-The rules are core code and the sheets are the plug-in's, which keeps each team's records out of geoapps while every team gets the same grid. It is the team table the repository layout already names ([`05-repository-layout.md`](05-repository-layout.md), "comes later as a seventh route on the same API"), and a new kind of plug-in contribution ([`06-plug-ins.md`](06-plug-ins.md)).
+The rules are core code and the sheets are the plug-in's, which keeps each team's records out of geoapps while every team gets the same grid. It is the team table the repository layout already names ([`05-repository-layout.md`](../../05-repository-layout.md), "comes later as a seventh route on the same API"), and a new kind of plug-in contribution ([`06-plug-ins.md`](../../06-plug-ins.md)).
 
 ```mermaid
 flowchart TB
@@ -367,7 +369,7 @@ res = gc.sheet("focal_points").patch([("FP-KZ-1", "email", "not-an-email")])
 | Rights | a user on each request, no roles | roles per column and scopes per row (region, country), from the instance config | core, api |
 | The grid | none in the shell | an open grid library driven by the schema: locks, pickers, keyboard, paste with a preview, fill down, filters, saved views | web |
 | Import | none | upload, column mapping, value normalisation, reference matching, preview, commit as a job, a queue for what was not placed, mappings remembered | core, steps, api, web |
-| The plug-in contribution | six contributions ([`06-plug-ins.md`](06-plug-ins.md)) | one more, `geoapps.sheets` | core |
+| The plug-in contribution | six contributions ([`06-plug-ins.md`](../../06-plug-ins.md)) | one more, `geoapps.sheets` | core |
 | The MARS sheets | a dozen spreadsheets | focal points, notifications and replies in the `mars` schema, with their sheets and guards | geoapps-mars |
 | Personal data | in emailed spreadsheets | access by role and region, an audit of reads of personal columns, a retention period for people who left | api, geoapps-mars |
 
@@ -402,11 +404,21 @@ The review of 18 December 2026 took this draft as drawn; its open questions belo
 11. **Personal data.** Which columns are personal, who may read them, is reading them logged, and when are a person's details deleted after they leave?
 12. **Notifications' workflow.** The design plan's states (as drawn): is a second person's review required before sending, and is 45 days the deadline?
 
-## Where this leaves the other documents
+## Uses from core
+
+- [principles](../core/target-principles.md)
+- [provenance and history](../core/target-provenance.md)
+- [who may do what](../core/target-access.md)
+- [the shell](../core/target-shell.md)
+- [plug-ins](../core/target-plug-ins.md)
+
+## Adds to core
+
+What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.
 
 - **The design plan.** The outbound phase (stage 4) and its workstream G1 get their tool here: the notification workflow is a sheet with the plan's states, and the replies are its rows.
-- **The repository layout.** The "team table" it names is this design; it adds a route to the API, `/api/sheets`, and a grid to the shell ([`05-repository-layout.md`](05-repository-layout.md)).
-- **The plug-ins.** A new contribution, `geoapps.sheets`, beside the six [`06-plug-ins.md`](06-plug-ins.md) lists; it gains a row and the template a part when this design is decided.
-- **The data model.** History per cell and suggestions are new; the core tables need nothing new until core sheets become editable ([`03-data-model.md`](03-data-model.md)).
-- **The Watchlist.** Its "ready to notify" check guards the step to sent, and a reply that claims a repair opens its end counter ([`10-watchlist.md`](10-watchlist.md)).
-- **Attribution.** Organisations are picked from its rows, and the operator on the day is read from its chain ([`11-attribution.md`](11-attribution.md)).
+- **The repository layout.** The "team table" it names is this design; it adds a route to the API, `/api/sheets`, and a grid to the shell ([`05-repository-layout.md`](../../05-repository-layout.md)).
+- **The plug-ins.** A new contribution, `geoapps.sheets`, beside the six [`06-plug-ins.md`](../../06-plug-ins.md) lists; it gains a row and the template a part when this design is decided.
+- **The data model.** History per cell and suggestions are new; the core tables need nothing new until core sheets become editable ([`03-data-model.md`](../../03-data-model.md)).
+- **The Watchlist.** Its "ready to notify" check guards the step to sent, and a reply that claims a repair opens its end counter ([`target-watchlist.md`](target-watchlist.md)).
+- **Attribution.** Organisations are picked from its rows, and the operator on the day is read from its chain ([`target-attribution.md`](target-attribution.md)).

@@ -1,6 +1,6 @@
 # Target: jobs, schedules and rules
 
-Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; consolidates workstreams H and K of the design plan, [08](../../08-explorer.md), [09](../../09-labeller.md) and [10](../../10-watchlist.md)
+Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; consolidates workstreams H and K of the design plan, [the Explorer](../apps/target-explorer.md), [the Labeller](../apps/target-labeller.md) and [the Watchlist](../apps/target-watchlist.md)
 
 ## Every piece of work is a step, every run is a job
 
@@ -21,7 +21,7 @@ A step is registered with `@etl` and a typed parameter model; a job is a `core.j
 
 ## Rules: event rules and state rules
 
-A rule that fires on something happening (a plume labelled, a source confirmed, an end, a return) is an **event rule**, evaluated inside the transaction that caused it, as alerts are today in `record_verdict`. A rule that holds over time (persistent, overdue) is a **state rule**, evaluated by a step after each monitoring run and once a day, because time alone can make it true. Rules are pure functions in `geoapps-core`; the steps and transactions only call them ([10](../../10-watchlist.md), "Six rules").
+A rule that fires on something happening (a plume labelled, a source confirmed, an end, a return) is an **event rule**, evaluated inside the transaction that caused it, as alerts are today in `record_verdict`. A rule that holds over time (persistent, overdue) is a **state rule**, evaluated by a step after each monitoring run and once a day, because time alone can make it true. Rules are pure functions in `geoapps-core`; the steps and transactions only call them ([the Watchlist](../apps/target-watchlist.md), "Six rules").
 
 ## Delivery
 

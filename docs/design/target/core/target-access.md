@@ -1,6 +1,6 @@
 # Target: who may do what
 
-Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; brings together [08](../../08-explorer.md) (#111), [09](../../09-labeller.md), [11](../../11-attribution.md), [07](../../07-workbench-and-lab.md) and [12](../../12-team-table.md), which each describe their own rights
+Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; brings together [the Explorer](../apps/target-explorer.md) (#111), [the Labeller](../apps/target-labeller.md), [Attribution](../apps/target-attribution.md), [the Lab](../apps/target-lab.md) and [the team table](../apps/target-team-table.md), which each describe their own rights
 
 Today there is no sign-in and everyone may do everything. The target keeps one rule for every app: **actions split by what they cost**, the groups that guard costly actions default to everyone, so a solo instance never asks, and every action is recorded with who did it.
 

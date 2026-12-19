@@ -8,9 +8,9 @@ A plug-in is a repository that installs on top of one tagged release and adds to
 
 | Proposal | What it adds | From |
 |---|---|---|
-| `geoapps.sheets` | a plug-in declares sheets (columns, types, a rule per column) over its own tables, drawn by the core grid | [12](../../12-team-table.md) |
-| an outreach action | an action on an alert that is ready to notify, and replies that come back as feedback | [10](../../10-watchlist.md), open question 15 |
-| Discover inputs | sources of candidate locations for the Explorer's Discover | [08](../../08-explorer.md) (#109) |
+| `geoapps.sheets` | a plug-in declares sheets (columns, types, a rule per column) over its own tables, drawn by the core grid | [the team table](../apps/target-team-table.md) |
+| an outreach action | an action on an alert that is ready to notify, and replies that come back as feedback | [the Watchlist](../apps/target-watchlist.md), open question 15 |
+| Discover inputs | sources of candidate locations for the Explorer's Discover | [the Explorer](../apps/target-explorer.md) (#109) |
 
 **How many contributions there are, and whether each proposal is its own entry point, is still open**: not yet decided. The rule they all keep is the one in 06: a plug-in adds, it never changes what a core table or a kind stores.
 
