@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.0.2](https://github.com/jejjohnson/geoapps/compare/v0.0.1...v0.0.2) (2026-12-19)
+
+
+### Features
+
+* **core:** the result contract as a kind-agnostic envelope, with each kind's marks ([#133](https://github.com/jejjohnson/geoapps/issues/133)) ([e165a27](https://github.com/jejjohnson/geoapps/commit/e165a27ac5f1a67a358d1eaca959dd4ae7801b37)), refs [#83](https://github.com/jejjohnson/geoapps/issues/83)
+* **db:** areas, points and per-source looks ([#134](https://github.com/jejjohnson/geoapps/issues/134)) ([7efae05](https://github.com/jejjohnson/geoapps/commit/7efae05c5a16be44c3e45ab9ec8c59bc069f9e55)), refs [#95](https://github.com/jejjohnson/geoapps/issues/95)
+
+
+### Bug Fixes
+
+* **template:** wrap a long description in the generated package docstring ([#66](https://github.com/jejjohnson/geoapps/issues/66)) ([c69b351](https://github.com/jejjohnson/geoapps/commit/c69b351b2581635f0c2326d2314200866d0108f6)), refs [#52](https://github.com/jejjohnson/geoapps/issues/52)
+
 ## [0.0.1](https://github.com/jejjohnson/geoapps/compare/v0.0.1...v0.0.1) (2026-12-16)
 
 

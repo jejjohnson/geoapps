@@ -1,6 +1,6 @@
 [project]
 name = "geoapps-steps"
-version = "0.0.1"
+version = "0.0.2"
 description = "The step registry and the kind-agnostic steps: every computation in geoapps is a registered step."
 requires-python = ">=3.12"
 license = "MIT"
