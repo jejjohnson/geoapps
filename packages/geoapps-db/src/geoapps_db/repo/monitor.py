@@ -423,12 +423,12 @@ def _one_per_scene(rows: Sequence[Any]) -> list[Any]:
     point and its area gets a look from each: a location's or a source's history counts the
     scene once, as a detection when any of its looks had a validated plume, pending when any
     had a predicted one, and clear otherwise; among looks that saw the same, a usable one (no
-    invalid reason, the most valid area) stands for the scene. A look with no scene id stands
-    alone.
+    invalid reason, the most valid area) stands for the scene. A scene is its id, sensor and
+    time, so looks recorded without a scene id group by sensor and time.
     """
     by_scene: dict[Any, Any] = {}
     for row in rows:
-        key = (row.scene_id, row.sensor_id, row.observed_at) if row.scene_id else row.id
+        key = (row.scene_id, row.sensor_id, row.observed_at)
         kept = by_scene.get(key)
         if kept is None or _rank(row) > _rank(kept):
             by_scene[key] = row

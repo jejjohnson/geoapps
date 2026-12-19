@@ -330,3 +330,21 @@ def test_reference_areas_are_kept_apart_from_monitoring(session):
         repo.add_reference_area(
             session, name="pad 7", kind="facility", area=BASIN, dataset_id=dataset.id
         )
+
+
+def test_looks_without_a_scene_id_still_count_once(session):
+    pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    plume = plume_at(session, -103.5495, 31.9, day(0))
+    looks = repo.add_looks(
+        session,
+        location_id=basin.id,
+        event_kind=KIND,
+        observed_at=day(0),
+        valid_fraction=1.0,
+        detection_ids=[plume],
+    )
+    assert len(looks) == 4
+    repo.record_verdict(session, plume, verdict="confirm", analyst="eman", rechain=False)
+    counted = repo.persistence(session, basin.id)
+    assert (counted["n_valid"], counted["n_det"]) == (1, 1)
