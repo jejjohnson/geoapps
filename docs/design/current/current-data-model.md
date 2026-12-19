@@ -48,6 +48,541 @@ attribution.org_asset
   -- one operator at a time; owners may share
 ```
 
+## Diagrams
+
+Written from the SQLAlchemy models on `main` at `f684161`. A name such as `review_detection` is the table `review.detection` (Mermaid allows no dot in a name). `PK` marks a primary key, `FK` a foreign key and `UK` a column that is unique on its own; a line's ends say how many rows meet (`||` exactly one, `|o` zero or one, `o{` zero or more), and its label is the foreign key column.
+
+### The domain tables
+
+The chain from a sensor's scene to a detection, its source, the facility behind it and the organisations behind that, with the watches and monitoring around it. Every row a step writes also names its `core.run`, and imported rows their `core.dataset` and `core.assertion`; those links are left out here and drawn in each schema's diagram.
+
+```mermaid
+erDiagram
+    attribution_org |o--o{ attribution_asset : "government_id"
+    ref_facility ||--o{ attribution_facility_asset : "facility_id"
+    attribution_asset ||--o{ attribution_facility_asset : "asset_id"
+    ref_facility ||--o{ attribution_facility_government : "facility_id"
+    attribution_org ||--o{ attribution_facility_government : "org_id"
+    attribution_org ||--o{ attribution_org_asset : "org_id"
+    attribution_asset ||--o{ attribution_org_asset : "asset_id"
+    ref_source ||--o{ attribution_source_facility : "source_id"
+    ref_facility ||--o{ attribution_source_facility : "facility_id"
+    ref_source |o--o{ monitor_event : "source_id"
+    monitor_location |o--o{ monitor_event : "location_id"
+    ref_source |o--o{ monitor_location : "source_id"
+    ref_facility |o--o{ monitor_location : "facility_id"
+    monitor_location ||--o{ monitor_observation : "location_id"
+    ref_sensor |o--o{ monitor_observation : "sensor_id"
+    review_detection |o--o{ monitor_observation : "detection_id"
+    notify_watch ||--o{ notify_alert : "watch_id"
+    review_detection ||--o{ notify_alert : "detection_id"
+    review_detection |o--o{ ref_source : "discovery_detection_id"
+    ref_sensor |o--o{ review_detection : "sensor_id"
+    ref_source |o--o{ review_detection : "source_id"
+    monitor_event |o--o{ review_detection : "event_id"
+    review_detection |o--o{ review_label : "detection_id"
+```
+
+### core
+
+Every table of `core` with its columns; tables of other schemas that `core` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    core_assertion {
+        bigint id PK
+        bigint dataset_id FK
+        text provider
+        text record_id
+        text claim
+        bool accepted
+        timestamptz asserted_at
+        jsonb payload
+        timestamptz created_at
+    }
+    core_dataset {
+        bigint id PK
+        bigint run_id FK
+        text name
+        text url
+        text licence
+        text attribution
+        text sha256
+        int n_records
+        timestamptz fetched_at
+        timestamptz created_at
+    }
+    core_etl {
+        text name PK
+        text version
+        text description
+        jsonb params_schema
+        jsonb writes
+        timestamptz updated_at
+    }
+    core_job {
+        bigint id PK
+        text etl FK
+        bigint run_id FK
+        jsonb params
+        text state
+        text key UK
+        text submitted_by
+        text flow_run_id
+        jsonb result
+        text error
+        timestamptz started_at
+        timestamptz finished_at
+        timestamptz created_at
+    }
+    core_run {
+        bigint id PK
+        bigint parent_id FK
+        bigint recipe_id FK
+        text stream
+        text etl
+        jsonb versions
+        timestamptz created_at
+    }
+    lineage_recipe
+    core_dataset |o--o{ core_assertion : "dataset_id"
+    core_run |o--o{ core_dataset : "run_id"
+    core_etl ||--o{ core_job : "etl"
+    core_run |o--o{ core_job : "run_id"
+    core_run |o--o{ core_run : "parent_id"
+    lineage_recipe |o--o{ core_run : "recipe_id"
+```
+
+### ref
+
+Every table of `ref` with its columns; tables of other schemas that `ref` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    ref_facility {
+        bigint id PK
+        text name
+        text facility_type
+        text sector
+        text country
+        geometry geom
+        text status
+        jsonb attrs
+        tstzrange valid
+        timestamptz created_at
+    }
+    ref_sensor {
+        bigint id PK
+        text name UK
+        text platform
+        text agency
+        text sensor_type
+        float gsd_m
+        float revisit_days
+        text overpass_local_time
+        int n_bands
+        jsonb detection_limits
+        timestamptz created_at
+    }
+    ref_source {
+        bigint id PK
+        bigint discovery_detection_id FK
+        text name
+        text event_kind
+        text source_type
+        text sector
+        text country
+        geometry geom
+        text status
+        timestamptz first_seen
+        timestamptz last_seen
+        jsonb attrs
+        timestamptz created_at
+    }
+    ref_xref {
+        bigint id PK
+        text entity
+        bigint entity_id
+        text provider
+        text record_id
+        float match_score
+        text note
+        timestamptz created_at
+    }
+    review_detection
+    review_detection |o--o{ ref_source : "discovery_detection_id"
+```
+
+### review
+
+Every table of `review` with its columns; tables of other schemas that `review` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    review_detection {
+        bigint id PK
+        bigint sensor_id FK
+        bigint source_id FK
+        bigint event_id FK
+        bigint dataset_id FK
+        bigint supersedes_id FK
+        bigint run_id FK
+        text kind
+        text status
+        text scene_id
+        timestamptz observed_at
+        geometry geom
+        geometry origin
+        jsonb marks
+        jsonb attrs
+        float priority
+        float pixel_size_m
+        timestamptz created_at
+    }
+    review_detection_relation {
+        bigint id PK
+        bigint a_id FK
+        bigint b_id FK
+        text relation
+        text method
+        float score
+        text decided_by
+        timestamptz created_at
+    }
+    review_label {
+        bigint id PK
+        bigint detection_id FK
+        text scene_id
+        geometry geom
+        text verdict
+        text analyst
+        text note
+        timestamptz created_at
+    }
+    review_label_set {
+        bigint id PK
+        text name UK
+        timestamptz frozen_at
+        jsonb filter
+        int n_labels
+        timestamptz created_at
+    }
+    review_label_set_member {
+        bigint label_set_id PK,FK
+        bigint label_id PK,FK
+    }
+    core_dataset
+    core_run
+    monitor_event
+    ref_sensor
+    ref_source
+    ref_sensor |o--o{ review_detection : "sensor_id"
+    ref_source |o--o{ review_detection : "source_id"
+    monitor_event |o--o{ review_detection : "event_id"
+    core_dataset |o--o{ review_detection : "dataset_id"
+    review_detection |o--o{ review_detection : "supersedes_id"
+    core_run |o--o{ review_detection : "run_id"
+    review_detection ||--o{ review_detection_relation : "a_id"
+    review_detection ||--o{ review_detection_relation : "b_id"
+    review_detection |o--o{ review_label : "detection_id"
+    review_label_set ||--o{ review_label_set_member : "label_set_id"
+    review_label ||--o{ review_label_set_member : "label_id"
+```
+
+### attribution
+
+Every table of `attribution` with its columns; tables of other schemas that `attribution` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    attribution_asset {
+        bigint id PK
+        bigint government_id FK
+        text name
+        text asset_type
+        text jurisdiction
+        text reporting_id
+        text note
+        tstzrange valid
+        timestamptz created_at
+    }
+    attribution_facility_asset {
+        bigint id PK
+        bigint facility_id FK
+        bigint asset_id FK
+        bigint assertion_id FK
+        tstzrange valid
+        timestamptz created_at
+    }
+    attribution_facility_government {
+        bigint id PK
+        bigint facility_id FK
+        bigint org_id FK
+        bigint assertion_id FK
+        text role
+        tstzrange valid
+        timestamptz created_at
+    }
+    attribution_org {
+        bigint id PK
+        text name
+        text org_type
+        text country
+        timestamptz created_at
+    }
+    attribution_org_asset {
+        bigint id PK
+        bigint org_id FK
+        bigint asset_id FK
+        bigint assertion_id FK
+        text role
+        float share
+        tstzrange valid
+        timestamptz created_at
+    }
+    attribution_org_relation {
+        bigint id PK
+        bigint parent_id FK
+        bigint child_id FK
+        text relation
+        tstzrange valid
+        timestamptz created_at
+    }
+    attribution_source_facility {
+        bigint id PK
+        bigint source_id FK
+        bigint facility_id FK
+        bigint supersedes_id FK
+        bigint assertion_id FK
+        bigint run_id FK
+        float score
+        text method
+        text status
+        text decided_by
+        timestamptz decided_at
+        tstzrange valid
+        timestamptz created_at
+    }
+    core_assertion
+    core_run
+    ref_facility
+    ref_source
+    attribution_org |o--o{ attribution_asset : "government_id"
+    ref_facility ||--o{ attribution_facility_asset : "facility_id"
+    attribution_asset ||--o{ attribution_facility_asset : "asset_id"
+    core_assertion |o--o{ attribution_facility_asset : "assertion_id"
+    ref_facility ||--o{ attribution_facility_government : "facility_id"
+    attribution_org ||--o{ attribution_facility_government : "org_id"
+    core_assertion |o--o{ attribution_facility_government : "assertion_id"
+    attribution_org ||--o{ attribution_org_asset : "org_id"
+    attribution_asset ||--o{ attribution_org_asset : "asset_id"
+    core_assertion |o--o{ attribution_org_asset : "assertion_id"
+    attribution_org ||--o{ attribution_org_relation : "parent_id"
+    attribution_org ||--o{ attribution_org_relation : "child_id"
+    ref_source ||--o{ attribution_source_facility : "source_id"
+    ref_facility ||--o{ attribution_source_facility : "facility_id"
+    attribution_source_facility |o--o{ attribution_source_facility : "supersedes_id"
+    core_assertion |o--o{ attribution_source_facility : "assertion_id"
+    core_run |o--o{ attribution_source_facility : "run_id"
+```
+
+### monitor
+
+Every table of `monitor` with its columns; tables of other schemas that `monitor` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    monitor_event {
+        bigint id PK
+        bigint source_id FK
+        bigint location_id FK
+        bigint run_id FK
+        text kind
+        timestamptz t_a
+        timestamptz t_b
+        timestamptz t_c
+        timestamptz t_d
+        text status
+        int n_detections
+        float q_mean_kg_h
+        float q_sigma_kg_h
+        timestamptz created_at
+    }
+    monitor_location {
+        bigint id PK
+        bigint source_id FK
+        bigint facility_id FK
+        text name
+        geometry area
+        text status
+        array sensors
+        float revisit_days
+        jsonb params
+        timestamptz created_at
+    }
+    monitor_location_status {
+        bigint id PK
+        bigint location_id FK
+        text status
+        text by
+        text reason
+        timestamptz created_at
+    }
+    monitor_observation {
+        bigint id PK
+        bigint location_id FK
+        bigint sensor_id FK
+        bigint detection_id FK
+        bigint run_id FK
+        text scene_id
+        timestamptz observed_at
+        float valid_fraction
+        float detection_limit
+        float pixel_size_m
+        text invalid_reason
+        jsonb conditions
+        timestamptz created_at
+    }
+    monitor_persistence_estimate {
+        bigint id PK
+        bigint source_id FK
+        bigint model_version_id FK
+        bigint run_id FK
+        timestamptz period_start
+        timestamptz period_end
+        float pi_on
+        float pi_on_lo
+        float pi_on_hi
+        int n_looks
+        int n_valid
+        jsonb params
+        timestamptz created_at
+    }
+    core_run
+    lineage_model_version
+    ref_facility
+    ref_sensor
+    ref_source
+    review_detection
+    ref_source |o--o{ monitor_event : "source_id"
+    monitor_location |o--o{ monitor_event : "location_id"
+    core_run |o--o{ monitor_event : "run_id"
+    ref_source |o--o{ monitor_location : "source_id"
+    ref_facility |o--o{ monitor_location : "facility_id"
+    monitor_location ||--o{ monitor_location_status : "location_id"
+    monitor_location ||--o{ monitor_observation : "location_id"
+    ref_sensor |o--o{ monitor_observation : "sensor_id"
+    review_detection |o--o{ monitor_observation : "detection_id"
+    core_run |o--o{ monitor_observation : "run_id"
+    ref_source ||--o{ monitor_persistence_estimate : "source_id"
+    lineage_model_version ||--o{ monitor_persistence_estimate : "model_version_id"
+    core_run |o--o{ monitor_persistence_estimate : "run_id"
+```
+
+### notify
+
+Every table of `notify` with its columns; tables of other schemas that `notify` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    notify_alert {
+        bigint id PK
+        bigint watch_id FK
+        bigint detection_id FK
+        text state
+        text reason
+        timestamptz created_at
+    }
+    notify_feedback {
+        bigint id PK
+        text author
+        text about
+        bigint about_id
+        text kind
+        text body
+        text action
+        timestamptz created_at
+    }
+    notify_outbox {
+        bigint id PK
+        bigint alert_id FK
+        text channel
+        jsonb payload
+        int attempts
+        timestamptz sent_at
+        timestamptz created_at
+    }
+    notify_watch {
+        bigint id PK
+        text owner
+        text name
+        geometry geom
+        text kind
+        float min_q_kg_h
+        timestamptz created_at
+    }
+    review_detection
+    notify_watch ||--o{ notify_alert : "watch_id"
+    review_detection ||--o{ notify_alert : "detection_id"
+    notify_alert ||--o{ notify_outbox : "alert_id"
+```
+
+### lineage
+
+Every table of `lineage` with its columns; tables of other schemas that `lineage` points at are drawn as bare boxes.
+
+```mermaid
+erDiagram
+    lineage_model_tag {
+        bigint id PK
+        bigint model_version_id FK
+        text kind
+        text name
+        text set_by
+        tstzrange valid
+        timestamptz created_at
+    }
+    lineage_model_version {
+        bigint id PK
+        text kind
+        text registry_hash UK
+        timestamptz created_at
+    }
+    lineage_product {
+        bigint id PK
+        text href UK
+        text stac_item_id
+        timestamptz created_at
+    }
+    lineage_recipe {
+        bigint id PK
+        bigint model_version_id FK
+        text content_hash UK
+        jsonb definition
+        jsonb params
+        timestamptz created_at
+    }
+    lineage_run_io {
+        bigint id PK
+        bigint run_id FK
+        bigint product_id FK
+        text role
+        timestamptz created_at
+    }
+    lineage_snapshot {
+        bigint id PK
+        bigint run_id FK
+        text repo
+        text snapshot_id
+        timestamptz created_at
+    }
+    core_run
+    lineage_model_version ||--o{ lineage_model_tag : "model_version_id"
+    lineage_model_version |o--o{ lineage_recipe : "model_version_id"
+    core_run ||--o{ lineage_run_io : "run_id"
+    lineage_product ||--o{ lineage_run_io : "product_id"
+    core_run |o--o{ lineage_snapshot : "run_id"
+```
 ## Tables
 
 ### core

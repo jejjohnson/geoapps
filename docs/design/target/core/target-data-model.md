@@ -4,6 +4,38 @@ Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; coll
 
 The schemas stay as they are today (`core`, `ref`, `review`, `attribution`, `monitor`, `notify`, `lineage`), with `analysis` added; a plug-in adds its own. This page lists what each schema gains, and which app asks for it, so that two apps never add the same thing twice. Each line becomes a revision when its app's design is decided; until then it is a proposal.
 
+## The shape of the target
+
+The tables that exist today ([current-data-model](../../current/current-data-model.md), with every column and key) and, beside them, what the app documents propose. Names of proposed tables are placeholders until their revision is written; read the diagram for which object hangs off which.
+
+```mermaid
+erDiagram
+    ref_sensor |o--o{ review_detection : "sensor_id"
+    ref_source |o--o{ review_detection : "source_id"
+    review_detection |o--o{ review_label : "detection_id"
+    review_detection ||--o{ review_draft_PROPOSED : "detection_id"
+    ref_source ||--o{ ref_source_verdict_PROPOSED : "source_id"
+    review_detection ||--o| attribution_proposal_PROPOSED : "detection_id"
+    attribution_proposal_PROPOSED ||--o{ attribution_candidate_PROPOSED : "proposal_id"
+    ref_source |o--o{ attribution_candidate_PROPOSED : "source_id"
+    ref_facility |o--o{ attribution_candidate_PROPOSED : "facility_id"
+    ref_source ||--o{ attribution_source_facility : "source_id"
+    ref_facility ||--o{ attribution_source_facility : "facility_id"
+    monitor_location ||--o{ monitor_observation : "location_id"
+    ref_source |o--o{ monitor_observation : "source_id (new)"
+    ref_source ||--o{ monitor_end_counter_PROPOSED : "source_id"
+    ref_sensor ||--o{ monitor_coverage_PROPOSED : "sensor_id"
+    ref_source |o--o{ monitor_tasking_request_PROPOSED : "source_id"
+    notify_watch ||--o{ notify_watch_rule_PROPOSED : "watch_id"
+    monitor_location |o--o{ notify_watch : "target (new)"
+    ref_source ||--o{ notify_alert : "source_id (new, one alert per source)"
+    notify_alert ||--o{ notify_alert_match_PROPOSED : "alert_id"
+    notify_watch_rule_PROPOSED ||--o{ notify_alert_match_PROPOSED : "rule_id"
+    notify_alert |o--o{ notify_feedback : "requests"
+    lineage_recipe ||--o{ core_production_PROPOSED : "recipe_id"
+    ref_source ||--o{ analysis_total_PROPOSED : "source_id"
+```
+
 ## core
 
 | Adds | For | From |
