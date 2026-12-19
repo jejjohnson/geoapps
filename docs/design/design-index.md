@@ -56,4 +56,6 @@ These answer places where the app documents disagreed with each other or with th
 - **The lifecycle is the Labeller's ladder**: candidate, draft, labelled, confirmed, public ([09-labeller](09-labeller.md)). The Watchlist counts from confirmed plumes.
 - **Sources are validated like plumes.** A step may propose a new source, but a source needs two rounds of validation, as a plume does, before it counts downstream ([11-attribution](11-attribution.md)).
 - **A wrong-looking alert is a request**, not a dismissal that writes a label ([target-requests](target/core/target-requests.md)); recommended and pending.
-- **The number of plug-in contributions** (six, the proposed `geoapps.sheets`, a possible outreach action) is left open for now.
+- **Research is left for now**: its app page will be a stub marked not designed yet.
+
+Still open: the number of plug-in contributions (six, the proposed `geoapps.sheets`, a possible outreach action), not yet decided.
