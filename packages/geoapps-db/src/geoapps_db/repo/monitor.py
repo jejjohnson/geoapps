@@ -382,12 +382,14 @@ def persistence(
         stmt = stmt.where(Observation.observed_at >= start)
     if end:
         stmt = stmt.where(Observation.observed_at < end)
-    looks = _one_per_scene(session.execute(stmt).all())
+    looks = session.execute(stmt).all()
     if threshold is not None:
-        # a look whose detection limit is above the threshold says nothing about snapshots that size
+        # a look whose detection limit is above the threshold says nothing about snapshots that
+        # size; dropped before a scene's looks are merged, so it cannot stand for the scene
         looks = [
             lk for lk in looks if lk.detection_limit is not None and lk.detection_limit <= threshold
         ]
+    looks = _one_per_scene(looks)
     n_pending = sum(1 for lk in looks if lk.status == "predicted")
     looks = [lk for lk in looks if lk.status != "predicted"]
     n_valid = len(looks)

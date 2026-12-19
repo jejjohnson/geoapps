@@ -348,3 +348,19 @@ def test_looks_without_a_scene_id_still_count_once(session):
     repo.record_verdict(session, plume, verdict="confirm", analyst="eman", rechain=False)
     counted = repo.persistence(session, basin.id)
     assert (counted["n_valid"], counted["n_det"]) == (1, 1)
+
+
+def test_a_coarse_look_does_not_hide_a_fine_one_of_the_same_scene(session):
+    """Two recipes over one scene: only the fine look can see a 200 kg/h plume."""
+    empty = repo.add_location(session, name="empty", area=box(10, 10, 11, 11), by="eman")
+    for limit in (1000.0, 100.0):
+        repo.add_looks(
+            session,
+            location_id=empty.id,
+            event_kind=KIND,
+            observed_at=day(0),
+            valid_fraction=1.0,
+            detection_limit=limit,
+            scene_id="EMIT_7",
+        )
+    assert repo.persistence(session, empty.id, threshold=200)["n_valid"] == 1
