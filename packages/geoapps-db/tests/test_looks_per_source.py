@@ -364,3 +364,20 @@ def test_a_coarse_look_does_not_hide_a_fine_one_of_the_same_scene(session):
             scene_id="EMIT_7",
         )
     assert repo.persistence(session, empty.id, threshold=200)["n_valid"] == 1
+
+
+def test_a_clear_source_does_not_vouch_for_a_cloudy_area(session):
+    pad, *_ = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    repo.add_looks(
+        session,
+        location_id=basin.id,
+        event_kind=KIND,
+        observed_at=day(0),
+        valid_fraction=0.1,
+        invalid_reason="cloud",
+        at_sources={pad: (1.0, None)},
+        scene_id="EMIT_8",
+    )
+    assert repo.persistence(session, basin.id)["n_valid"] == 0
+    assert [look["valid"] for look in repo.source_looks(session, pad)] == [True]

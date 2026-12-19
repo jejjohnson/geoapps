@@ -372,9 +372,16 @@ def persistence(
             Observation.detection_limit,
             Detection.status,
         )
+        .join(Location, Location.id == Observation.location_id)
         .outerjoin(Detection, Detection.id == Observation.detection_id)
         .where(
             Observation.location_id == location_id,
+            # the location's own looks: an area's (no source) or a point's at its source, never
+            # an area's looks at the sources inside it, which say how one source was seen
+            or_(
+                Observation.source_id.is_(None),
+                Observation.source_id == Location.source_id,
+            ),
             Observation.valid_fraction >= min_valid_fraction,
         )
     )
