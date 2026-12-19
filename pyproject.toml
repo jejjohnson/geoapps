@@ -200,6 +200,10 @@ cmd = "uv run pre-commit run --all-files"
 help = "Regenerate docs/api/capabilities.md (every public name, for reuse)"
 cmd = "uv run python scripts/capabilities.py"
 
+[tool.poe.tasks.er-diagrams]
+help = "Write the data model's ER diagrams from the SQLAlchemy models"
+cmd = "uv run python scripts/er_diagrams.py"
+
 [tool.poe.tasks.review-guidelines]
 help = "Copy AGENTS.md's Review guidelines into Copilot's review instructions"
 cmd = "uv run python scripts/review_guidelines.py"
