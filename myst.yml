@@ -41,6 +41,20 @@ project:
             - file: docs/design/current/current-kinds.md
             - file: docs/design/current/current-plug-ins.md
             - file: docs/design/current/current-apps.md
+        - title: Target state, the core
+          children:
+            - file: docs/design/target/core/target-principles.md
+            - file: docs/design/target/core/target-objects.md
+            - file: docs/design/target/core/target-provenance.md
+            - file: docs/design/target/core/target-data-model.md
+            - file: docs/design/target/core/target-requests.md
+            - file: docs/design/target/core/target-pipelines.md
+            - file: docs/design/target/core/target-jobs-and-rules.md
+            - file: docs/design/target/core/target-shell.md
+            - file: docs/design/target/core/target-access.md
+            - file: docs/design/target/core/target-plug-ins.md
+            - file: docs/design/target/core/target-kinds.md
+            - file: docs/design/target/core/target-deployment.md
         - file: docs/design/01-design-plan.md
         - file: docs/design/02-end-to-end-pipeline.md
         - file: docs/design/03-data-model.md
