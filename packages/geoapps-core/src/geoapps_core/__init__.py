@@ -20,7 +20,14 @@ from geoapps_core.persistence import (
     prob_persistence_above,
 )
 from geoapps_core.priority import alert_mask, priority
-from geoapps_core.result import Candidate, Look, RecipeRef, SceneResult, SnapshotRef
+from geoapps_core.result import (
+    Candidate,
+    Look,
+    RecipeRef,
+    SceneResult,
+    SnapshotRef,
+    SourceLook,
+)
 from geoapps_core.status import Status, Verdict, status_after
 
 __all__ = [
@@ -31,6 +38,7 @@ __all__ = [
     "RecipeRef",
     "SceneResult",
     "SnapshotRef",
+    "SourceLook",
     "Status",
     "Verdict",
     "alert_mask",

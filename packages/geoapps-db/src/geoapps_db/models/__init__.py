@@ -1,7 +1,7 @@
 """geoapps tables, one module per Postgres schema (docs/design/03-data-model.md).
 
 core         runs, ETLs, jobs, datasets, assertions
-ref          sensors, sources, facilities, external ids
+ref          sensors, sources, facilities, reference areas, external ids
 review       detections, labels, label sets               (app 1)
 attribution  source → facility links, assets, orgs, roles  (app 2)
 monitor      locations, observations, events, persistence     (apps 3, 4)
@@ -38,7 +38,15 @@ from geoapps_db.models.monitor import (
     PersistenceEstimate,
 )
 from geoapps_db.models.notify import ALERT_STATES, Alert, Feedback, Outbox, Watch
-from geoapps_db.models.ref import Facility, Sensor, Source, Xref
+from geoapps_db.models.ref import (
+    AREA_KINDS,
+    Facility,
+    RefArea,
+    Sensor,
+    Source,
+    SourceMove,
+    Xref,
+)
 from geoapps_db.models.review import (
     RELATIONS,
     STATUSES,
@@ -52,6 +60,7 @@ from geoapps_db.models.review import (
 
 __all__ = [
     "ALERT_STATES",
+    "AREA_KINDS",
     "JOB_STATES",
     "NAMING",
     "RELATIONS",
@@ -89,12 +98,14 @@ __all__ = [
     "PersistenceEstimate",
     "Product",
     "Recipe",
+    "RefArea",
     "Run",
     "RunIO",
     "Sensor",
     "Snapshot",
     "Source",
     "SourceFacility",
+    "SourceMove",
     "Watch",
     "Xref",
 ]

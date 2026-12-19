@@ -206,6 +206,42 @@ def test_scene_without_looks_is_recorded_once(db, tmp_path):
         assert s.scalar(select(func.count()).select_from(Detection)) == 1
 
 
+def test_a_scene_over_an_area_records_a_look_at_each_source(db, tmp_path):
+    """Pad A's area holds two sources (#95): a look at each, the plume at the nearer one, and a
+    clear look at the other only as good as the chain says it saw it; every area keeps a look
+    of its own."""
+    from sqlalchemy import select
+
+    from geoapps_db import repo, session_scope
+    from geoapps_db.models import Detection, Observation
+
+    areas = watch_areas()
+    with session_scope() as s:
+        vent, tank = (
+            repo.add_source(s, name, lon, lat, event_kind="ch4_plume").id
+            for name, lon, lat in (("vent", -103.6015, 31.8992), ("tank", -103.595, 31.905))
+        )
+    data = json.loads(Path(scene_json(tmp_path, areas)).read_text())
+    # the chain read the tank under a cloud the area's figures hide
+    data["looks"][0]["sources"] = [
+        {"source_id": vent, "valid_fraction": 1.0},
+        {"source_id": tank, "valid_fraction": 0.2, "invalid_reason": "cloud"},
+    ]
+    path = tmp_path / "with_sources.json"
+    path.write_text(json.dumps(data))
+    out = run("record_emit_scene", {"path": str(path)})
+    assert (out["looks"], out["source_looks"]) == (3, 5)
+
+    with session_scope() as s:
+        (det,) = s.scalars(select(Detection)).all()
+        looks = s.scalars(select(Observation).order_by(Observation.id)).all()
+        at_a = {lk.source_id: lk.detection_id for lk in looks if lk.location_id == areas[0]}
+        assert at_a == {None: det.id, vent: det.id, tank: None}
+        assert [lk.source_id for lk in looks if lk.location_id != areas[0]] == [None, None]
+        assert [lk["status"] for lk in repo.source_looks(s, vent)] == ["predicted"]
+        assert [(lk["valid"], lk["status"]) for lk in repo.source_looks(s, tank)] == [(False, None)]
+
+
 def test_a_scene_json_without_a_sensor_is_recorded_as_emit(db, tmp_path):
     """The result contract requires a sensor (#83); an EMIT chain's JSON from before names none,
     and ``record_emit_scene`` records it as EMIT, as it did."""

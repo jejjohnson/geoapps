@@ -1,4 +1,4 @@
-"""Sensors, sources and facilities: the slowly changing things in the world."""
+"""Sensors, sources, facilities and reference areas: the slowly changing things in the world."""
 
 from datetime import datetime
 from typing import Any
@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from geoapps_db.models import Detection, Event, Facility, Sensor, Source
+from geoapps_db.models import Detection, Event, Facility, RefArea, Sensor, Source
 from geoapps_db.repo._util import as_geojson, collection, geography_at, geom, iso, point
 from geoapps_db.repo.core import add_xref, xref_lookup
 
@@ -321,3 +321,26 @@ def nearest_source(
         .limit(1)
     )
     return session.scalar(stmt)
+
+
+# ── reference areas (ref.area) ──────────────────────────────────────────────
+def add_reference_area(
+    session: Session,
+    *,
+    name: str,
+    kind: str,
+    area: dict[str, Any],
+    dataset_id: int,
+    **attrs: Any,
+) -> RefArea:
+    """A basin, country or concession from a registry's file: a region nobody need monitor.
+
+    ``area`` is a GeoJSON Polygon or MultiPolygon, stored as a MultiPolygon; ``dataset_id``
+    names the file it came from (URL, licence, checksum).
+    """
+    ref_area = RefArea(
+        name=name, kind=kind, area=func.ST_Multi(geom(area)), dataset_id=dataset_id, attrs=attrs
+    )
+    session.add(ref_area)
+    session.flush()
+    return ref_area
