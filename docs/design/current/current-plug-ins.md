@@ -25,4 +25,4 @@ A plug-in writes only its own schema, through its own repository module, and its
 
 ## Not yet
 
-`geoapps.sheets` (the team table) and an outreach action on alerts are proposed by [the team table](../target/apps/target-team-table.md) and [the Watchlist](../target/apps/target-watchlist.md).
+`geoapps.sheets` (the team table) is decided for the target ([the team table](../target/apps/target-team-table.md), [plug-ins](../target/core/target-plug-ins.md)); outreach stays inside a plug-in and is not a contribution.

@@ -18,7 +18,7 @@ An app that disagrees with a decision another app owns does not change it: it se
 
 ## Dismissing an alert
 
-The design plan said a dismissal becomes a label (G3, and [05](../../05-repository-layout.md)'s table of apps); the Watchlist's design replaces that with the requests above, and has no Keep and no Dismiss ([the Watchlist](../apps/target-watchlist.md)). This page follows the Watchlist's design, as recommended on 19 Dec 2026, pending Eman's answer: a dismissal from an alert inbox would otherwise overturn a verdict without anyone seeing the evidence. What a person can still do alone is mute a source for themselves until a date, which changes nothing for anyone else.
+The design plan said a dismissal becomes a label (G3, and [05](../../05-repository-layout.md)'s table of apps); the Watchlist's design replaces that with the requests above, and has no Keep and no Dismiss ([the Watchlist](../apps/target-watchlist.md)). **Decided 19 Dec 2026:** the Watchlist's design holds, because a dismissal from an alert inbox would otherwise overturn a verdict without anyone seeing the evidence. What a person can still do alone is mute a source for themselves until a date, which changes nothing for anyone else.
 
 ## How a request is stored
 

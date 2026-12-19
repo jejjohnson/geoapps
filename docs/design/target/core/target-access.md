@@ -16,4 +16,6 @@ Today there is no sign-in and everyone may do everything. The target keeps one r
 | a sheet's roles and row scopes | edit cells; an edit outside them becomes a suggestion for the row's owner, not a refusal | team table |
 | admins | set licence policies and budgets | all |
 
-The two-person rules (a confirmed plume, a confirmed source) need two different people; on a solo instance they cannot be met, so a solo instance either accepts one person's verdict as confirmed or never notifies. Which it does is an instance setting, open until the Labeller's and Attribution's open questions are settled.
+The two-person rules (a confirmed plume, a confirmed source) need two different people; on a solo instance they cannot be met, so a solo instance needs its own rule.
+
+> **Decided 19 Dec 2026.** On a solo instance the one person may confirm their own work: they do the two rounds as separate steps (label, then confirm), and the confirmation is recorded as **self-confirmed**, so it stays visible afterwards (on the plume or source, in exports and on an alert's "Ready to notify?" checks). A team instance keeps the rule of two different people.

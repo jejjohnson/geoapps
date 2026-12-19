@@ -9,10 +9,11 @@ A plug-in is a repository that installs on top of one tagged release and adds to
 | Proposal | What it adds | From |
 |---|---|---|
 | `geoapps.sheets` | a plug-in declares sheets (columns, types, a rule per column) over its own tables, drawn by the core grid | [the team table](../apps/target-team-table.md) |
-| an outreach action | an action on an alert that is ready to notify, and replies that come back as feedback | [the Watchlist](../apps/target-watchlist.md), open question 15 |
 | Discover inputs | sources of candidate locations for the Explorer's Discover | [the Explorer](../apps/target-explorer.md) (#109) |
 
-**How many contributions there are, and whether each proposal is its own entry point, is still open**: not yet decided. The rule they all keep is the one in 06: a plug-in adds, it never changes what a core table or a kind stores.
+> **Decided 19 Dec 2026.** A plug-in has six contributions plus `geoapps.sheets`. There is no outreach contribution: outreach is the plug-in's own work, done in its own tab and steps that read the Watchlist's ready-to-notify alerts, and replies come back through the plug-in's own tables. Discover inputs is not in that count; it stays a proposal of the Explorer.
+
+The rule they all keep is the one in 06: a plug-in adds, it never changes what a core table or a kind stores.
 
 ## What the MARS plug-in will hold
 

@@ -28,7 +28,7 @@ Every detection climbs one ladder, and its rung is shown with one marker whereve
 | candidate | the model's detection, as made | a pipeline | the queue only |
 | draft | an analyst's outline, saved, not signed; theirs alone | one analyst | nothing |
 | labelled | one analyst's verdict: as drawn, redrawn with a reason, or not a plume | `repo.record_verdict` | sources, events, totals, watches that count from labelled |
-| confirmed | a second analyst agrees, outline within an IoU threshold | a second verdict | everything above, persistence counted for outreach, ready to notify |
+| confirmed | a second analyst agrees, outline within an IoU threshold (on a solo instance, the same person in a separate step, marked self-confirmed: [access](target-access.md)) | a second verdict | everything above, persistence counted for outreach, ready to notify |
 | public | published under the kind's publish policy | the kind's policy | public exports |
 
 Today's `predicted` is a candidate and today's `validated` and `rejected` are labelled ([current-data-model](../../current/current-data-model.md)). **The Watchlist counts from confirmed plumes** (decided 19 Dec 2026), so an alert and its persistence rest on plumes two people agreed on; whether a watch may opt in to counting from labelled, to hear earlier, is for the Watchlist's page.
