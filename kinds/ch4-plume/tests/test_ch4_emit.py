@@ -14,8 +14,8 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 import pytest
 
-from geoapps_ch4_plume.scene import SnapshotRef
 from geoapps_ch4_plume.steps.persistence import FitPersistenceParams, model_hash, overpass_record
+from geoapps_core.result import SnapshotRef
 from geoapps_db.testing import reset_database
 
 URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")

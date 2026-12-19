@@ -6,7 +6,8 @@ it was unusable, since persistence needs the looks that found nothing. Every plu
 snapshots it came from (gate S3), through ``LineageTracker``. A scene already recorded by the same
 recipe is skipped, so a retried flow run records nothing twice.
 
-The chain that produces a ``SceneResult`` is GeoStack's, not this module's: see ``scene``.
+The chain that produces a ``PlumeSceneResult`` (geoapps-core's ``SceneResult`` with the plume
+marks) is GeoStack's, not this module's: see ``scene``.
 """
 
 import json
@@ -14,8 +15,9 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from geoapps_ch4_plume import scene as plume_scene
 from geoapps_ch4_plume.kind import CH4_PLUME
-from geoapps_ch4_plume.scene import SceneResult
+from geoapps_ch4_plume.scene import PlumeSceneResult
 from geoapps_db import repo
 from geoapps_db.lineage import LineageTracker
 from geoapps_steps.registry import StepContext, etl
@@ -23,11 +25,11 @@ from geoapps_steps.registry import StepContext, etl
 
 class RecordSceneParams(BaseModel):
     path: str = Field(
-        description="A SceneResult as JSON: what one chain run over one scene produced"
+        description="A PlumeSceneResult as JSON: what one chain run over one scene produced"
     )
 
 
-def record_scene(ctx: StepContext, scene: SceneResult) -> dict:
+def record_scene(ctx: StepContext, scene: PlumeSceneResult) -> dict:
     """Write a scene's looks, plumes and lineage under a child run of the step's run."""
     s = ctx.session
     recipe = scene.recipe
@@ -63,7 +65,7 @@ def record_scene(ctx: StepContext, scene: SceneResult) -> dict:
             kind=CH4_PLUME.name,
             geometry=cand.geometry,
             origin=cand.origin,
-            marks=cand.marks,
+            marks=cand.marks.model_dump(exclude_none=True),
             attrs=cand.attrs,
             observed_at=scene.observed_at,
             scene_id=scene.scene_id,
@@ -123,4 +125,6 @@ def record_scene(ctx: StepContext, scene: SceneResult) -> dict:
 def record_emit_scene(p: RecordSceneParams, ctx: StepContext) -> dict:
     """Record one EMIT scene's chain output: every look, every plume as predicted, and its lineage."""
     data = json.loads(Path(p.path).expanduser().read_text())
-    return record_scene(ctx, SceneResult.model_validate(data))
+    # an EMIT chain's JSON from before the sensor was required names no sensor
+    data.setdefault("sensor", plume_scene.EMIT_SENSOR)
+    return record_scene(ctx, PlumeSceneResult.model_validate(data))

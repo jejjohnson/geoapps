@@ -14,7 +14,7 @@ A step is a function registered with `@etl(name=..., params=SomePydanticModel, w
 | `attach_sources` | geoapps-steps | validated detections join the nearest source of their kind within 500 m, or found a new source with a candidate watch area | |
 | `import_eye_on_methane` | ch4-plume | UNEP IMEO's public plumes, with outlines, sources and sensors | |
 | `seed_demo` | ch4-plume | synthetic plumes around made-up Permian pads, for tests and trials | |
-| `record_emit_scene` | ch4-plume | one EMIT scene's `SceneResult`: every look at a watch area, every plume as predicted, and its lineage | |
+| `record_emit_scene` | ch4-plume | one EMIT scene's `PlumeSceneResult` (the result contract with the plume marks): every look at a watch area, every plume as predicted, and its lineage | |
 | `fit_ch4_persistence` | ch4-plume | π_on with its interval for every methane source with a confirmed plume, through `plumax.population.fit_persistence` | weekly, Monday 03:17 UTC |
 
 The methane chain itself (retrieval, segmentation, flux) is GeoStack's `plumax.pipelines.EmitPlumes`; geoapps records its output, it does not run the science in a request.
