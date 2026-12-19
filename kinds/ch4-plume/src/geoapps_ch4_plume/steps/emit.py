@@ -3,7 +3,7 @@
 ``plumax.pipelines.EmitPlumes`` is the chain: it takes a gridded radiance scene, its viewing
 geometry, the 10 m wind and the watch areas, and returns the plumes it keeps, a look at every
 area and its recipe. This module only hands it the monitored locations and turns what it returns
-into a ``SceneResult``, which ``record_scene`` writes; no science lives here.
+into a ``PlumeSceneResult``, which ``record_scene`` writes; no science lives here.
 
 What comes before the chain (finding new L1B granules over the locations, reading one onto a
 map grid with its geometry, and the wind at the scene) waits on GeoStack, and the daily
@@ -14,8 +14,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from geoapps_ch4_plume.scene import SceneResult, SnapshotRef
+from geoapps_ch4_plume import scene as plume_scene
+from geoapps_ch4_plume.scene import PlumeSceneResult
 from geoapps_ch4_plume.steps.monitor import record_scene
+from geoapps_core.result import SnapshotRef
 from geoapps_db import repo
 from geoapps_steps.registry import StepContext
 
@@ -42,15 +44,16 @@ class PreparedScene:
     evidence: SnapshotRef | None = None
 
 
-def scene_result(prepared: PreparedScene, result: Any) -> SceneResult:
-    """The chain's ``EmitPlumesResult`` for this scene, as the ``SceneResult`` geoapps records.
+def scene_result(prepared: PreparedScene, result: Any) -> PlumeSceneResult:
+    """The chain's ``EmitPlumesResult`` for this scene, as the ``PlumeSceneResult`` geoapps records.
 
     Areas the scene does not cover are dropped: every scene is checked against every watched
     location, and a location it misses was not looked at.
     """
-    return SceneResult.model_validate(
+    return PlumeSceneResult.model_validate(
         {
             "scene_id": prepared.scene_id,
+            "sensor": plume_scene.EMIT_SENSOR,
             "observed_at": prepared.observed_at,
             "stac_item_id": prepared.stac_item_id,
             "recipe": result.recipe,

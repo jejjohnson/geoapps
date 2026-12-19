@@ -139,7 +139,7 @@ Every block declares the contract on each of its edges, and a block made of othe
 
 A block that needs a grid refuses a swath when the wire is drawn, not when it runs. A block may also keep a type and tighten it: bad-band mask gives a Scene with fewer bands, and the band description it carries says which.
 
-The result contract is today's `SceneResult` (`kinds/ch4-plume/src/geoapps_ch4_plume/scene.py`) made kind-agnostic: the envelope (scene, recipe, looks, evidence) moves to geoapps-core and each kind supplies the marks model of its candidates, which it already registers (#83).
+The result contract is `SceneResult` in geoapps-core (`geoapps_core.result`), made kind-agnostic in #83 (19 Dec 2026): the envelope (scene, recipe, looks, evidence, candidates) is the same for every kind, and each kind binds its candidates' marks to the model it already registers, `SceneResult[kind.marks]` (the methane kind's is `PlumeSceneResult`), so marks that do not fit are refused when the result is parsed, before a row exists (gate L2).
 
 ## Blocks, nesting and levels
 
@@ -276,7 +276,7 @@ A breaking change runs in four steps. v4 runs beside v3 on new scenes and, as a 
 | Readers | each reader's own output | every reader declares its contract | [geotoolz #928](https://github.com/jejjohnson/geotoolz/issues/928) |
 | Instruments | `emit_instrument` from an EMIT image | instruments from a `Scene` | [radtrax #368](https://github.com/jejjohnson/radtrax/issues/368) |
 | The methane chain | `EmitPlumes`, one operator | a graph of its stages, models by reference | [plumax #514](https://github.com/jejjohnson/plumax/issues/514) |
-| Result contract | `SceneResult`, methane-shaped | a kind-agnostic envelope, marks per kind | geoapps #83 |
+| Result contract | `SceneResult` in geoapps-core, generic in the marks (done) | a kind-agnostic envelope, marks per kind | geoapps #83 |
 | Versions and promotions | `lineage.recipe`, `core.run.stream` | production rows per stream, promoted from, evidence, superseded marks | geoapps #84 |
 | Runs | steps run as jobs | `run_pipeline` into a stream | geoapps #85 |
 | Preview | none | a warm worker, a window, a cache by hash | geoapps #86 |

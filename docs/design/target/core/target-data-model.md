@@ -41,7 +41,7 @@ erDiagram
 | Adds | For | From |
 |---|---|---|
 | production rows per stream: version, `valid`, promoted from, by whom, the evidence; superseded marks | promotion | [Lab](../apps/target-lab.md) (#84) |
-| a kind-agnostic result envelope (today's `SceneResult` is methane-shaped), marks per kind | recording any pipeline's output | Lab (#83) |
+| a kind-agnostic result envelope, marks per kind (done 19 Dec 2026: `geoapps_core.result.SceneResult`, which the methane kind binds as `PlumeSceneResult`; no table changes) | recording any pipeline's output | Lab (#83) |
 
 ## ref
 

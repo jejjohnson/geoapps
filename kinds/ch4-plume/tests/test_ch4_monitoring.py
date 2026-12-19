@@ -1,6 +1,6 @@
 """The EMIT monitoring steps (#8) on toy data: a scene's looks, plumes and lineage (S2, S3), and
 confirmed plumes attached to sources with a backfill. No real granules: the chain's output is a
-SceneResult written by hand, as the chain would return it."""
+PlumeSceneResult written by hand, as the chain would return it."""
 
 import json
 import os
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from geoapps_ch4_plume.scene import SceneResult
+from geoapps_ch4_plume.scene import PlumeSceneResult
 from geoapps_db.testing import reset_database
 from geoapps_steps.jobs import run_job, submit
 
@@ -66,8 +66,9 @@ def watch_areas() -> list[int]:
 def scene_json(tmp_path, locations: list[int]) -> str:
     """One EMIT scene over three areas: a plume at A, clear at B, cloud at C."""
     a, b, c = locations
-    scene = SceneResult(
+    scene = PlumeSceneResult(
         scene_id="EMIT_L1B_RAD_001_20260901T170512_TOY",
+        sensor="EMIT (NASA)",
         observed_at=T0,
         stac_item_id="EMIT_L1B_RAD_001_20260901T170512_TOY",
         recipe={
@@ -203,3 +204,20 @@ def test_scene_without_looks_is_recorded_once(db, tmp_path):
     assert run("record_emit_scene", {"path": str(path)})["unchanged"] is True
     with session_scope() as s:
         assert s.scalar(select(func.count()).select_from(Detection)) == 1
+
+
+def test_a_scene_json_without_a_sensor_is_recorded_as_emit(db, tmp_path):
+    """The result contract requires a sensor (#83); an EMIT chain's JSON from before names none,
+    and ``record_emit_scene`` records it as EMIT, as it did."""
+    from sqlalchemy import select
+
+    from geoapps_db import session_scope
+    from geoapps_db.models import Sensor
+
+    data = json.loads(Path(scene_json(tmp_path, watch_areas())).read_text())
+    del data["sensor"]
+    path = tmp_path / "no_sensor.json"
+    path.write_text(json.dumps(data))
+    assert run("record_emit_scene", {"path": str(path)})["detections"] == 1
+    with session_scope() as s:
+        assert s.scalars(select(Sensor.name)).all() == ["EMIT (NASA)"]
