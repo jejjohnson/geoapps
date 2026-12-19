@@ -50,7 +50,9 @@ attribution.org_asset
 
 ## Diagrams
 
-Written from the SQLAlchemy models on `main` at `f684161`. A name such as `review_detection` is the table `review.detection` (Mermaid allows no dot in a name). `PK` marks a primary key, `FK` a foreign key and `UK` a column that is unique on its own; a line's ends say how many rows meet (`||` exactly one, `|o` zero or one, `o{` zero or more), and its label is the foreign key column.
+Written from the SQLAlchemy models by `scripts/er_diagrams.py` (`uv run poe er-diagrams`); `tests/test_er_diagrams.py` fails when they are stale. A name such as `review_detection` is the table `review.detection` (Mermaid allows no dot in a name). `PK` marks a primary key, `FK` a foreign key and `UK` a column that is unique on its own; a line's ends say how many rows meet (`||` exactly one, `|o` zero or one, `o{` zero or more), and its label is the foreign key column.
+
+<!-- er-diagrams:start (written by scripts/er_diagrams.py from the models; do not edit) -->
 
 ### The domain tables
 
@@ -58,6 +60,11 @@ The chain from a sensor's scene to a detection, its source, the facility behind 
 
 ```mermaid
 erDiagram
+    review_detection |o--o{ ref_source : "discovery_detection_id"
+    ref_sensor |o--o{ review_detection : "sensor_id"
+    ref_source |o--o{ review_detection : "source_id"
+    monitor_event |o--o{ review_detection : "event_id"
+    review_detection |o--o{ review_label : "detection_id"
     attribution_org |o--o{ attribution_asset : "government_id"
     ref_facility ||--o{ attribution_facility_asset : "facility_id"
     attribution_asset ||--o{ attribution_facility_asset : "asset_id"
@@ -76,11 +83,6 @@ erDiagram
     review_detection |o--o{ monitor_observation : "detection_id"
     notify_watch ||--o{ notify_alert : "watch_id"
     review_detection ||--o{ notify_alert : "detection_id"
-    review_detection |o--o{ ref_source : "discovery_detection_id"
-    ref_sensor |o--o{ review_detection : "sensor_id"
-    ref_source |o--o{ review_detection : "source_id"
-    monitor_event |o--o{ review_detection : "event_id"
-    review_detection |o--o{ review_label : "detection_id"
 ```
 
 ### core
@@ -168,8 +170,8 @@ erDiagram
         geometry geom
         text status
         jsonb attrs
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     ref_sensor {
         bigint id PK
@@ -303,16 +305,16 @@ erDiagram
         text jurisdiction
         text reporting_id
         text note
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     attribution_facility_asset {
         bigint id PK
         bigint facility_id FK
         bigint asset_id FK
         bigint assertion_id FK
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     attribution_facility_government {
         bigint id PK
@@ -320,8 +322,8 @@ erDiagram
         bigint org_id FK
         bigint assertion_id FK
         text role
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     attribution_org {
         bigint id PK
@@ -337,16 +339,16 @@ erDiagram
         bigint assertion_id FK
         text role
         float share
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     attribution_org_relation {
         bigint id PK
         bigint parent_id FK
         bigint child_id FK
         text relation
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     attribution_source_facility {
         bigint id PK
@@ -360,8 +362,8 @@ erDiagram
         text status
         text decided_by
         timestamptz decided_at
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     core_assertion
     core_run
@@ -539,8 +541,8 @@ erDiagram
         text kind
         text name
         text set_by
-        tstzrange valid
         timestamptz created_at
+        tstzrange valid
     }
     lineage_model_version {
         bigint id PK
@@ -583,6 +585,9 @@ erDiagram
     lineage_product ||--o{ lineage_run_io : "product_id"
     core_run |o--o{ lineage_snapshot : "run_id"
 ```
+
+<!-- er-diagrams:end -->
+
 ## Tables
 
 ### core

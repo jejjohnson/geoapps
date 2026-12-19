@@ -104,6 +104,7 @@ Tests are named after the design plan's gates, so a failing test points at the d
 | `test_openapi_contract_lists_routes` | The API's routes are in its OpenAPI schema |
 | `tests/test_capabilities.py` | `docs/api/capabilities.md` is current; no name bound to two objects |
 | `tests/test_review_guidelines.py` | Copilot's review instructions carry the current "Review guidelines" of this file |
+| `tests/test_er_diagrams.py` | The ER diagrams in `docs/design/current/current-data-model.md` are those the models give |
 | ruff (`uv run poe lint`), ty (`uv run poe typecheck`) | Lint (`E F I UP B SIM RUF`) on the repo, types on the packages' sources and `scripts/` |
 | `npm run build` (`uv run poe web`) | The web app type-checks against the generated API types and bundles |
 | `.pre-commit-config.yaml` (`uv run poe precommit`) | ruff, ruff-format, whitespace, YAML syntax, files over the size limit |
@@ -135,6 +136,7 @@ uv run poe web              # type-check and bundle the web app (what CI runs)
 uv run poe check            # lint + format-check + typecheck + test + web (everything CI checks)
 uv run poe capabilities     # regenerate docs/api/capabilities.md
 uv run poe openapi          # regenerate the web app's API types after an API change
+uv run poe er-diagrams      # rewrite the data model's ER diagrams after a model change
 uv run poe docs             # build the docs site into _build/html (needs mystmd)
 uv run poe template-check   # render the plug-in template and run its checks (commit template changes first)
 uv run poe precommit        # every pre-commit hook on every file
@@ -160,7 +162,7 @@ All of these must pass, from the repo root:
 3. `uv run --group lint ruff format --check .`
 4. `uv run poe typecheck`.
 5. `uv run poe web`.
-6. After changing a public name: `uv run poe capabilities`. After changing the API's schema: `uv run poe openapi`.
+6. After changing a public name: `uv run poe capabilities`. After changing the API's schema: `uv run poe openapi`. After changing a model: `uv run poe er-diagrams`.
 7. After changing a dependency: `uv lock` (and `npm install` in `web/` for a web dependency), and commit the lock files.
 
 ## Coding principles
