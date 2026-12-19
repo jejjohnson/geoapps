@@ -207,8 +207,9 @@ def test_scene_without_looks_is_recorded_once(db, tmp_path):
 
 
 def test_a_scene_over_an_area_records_a_look_at_each_source(db, tmp_path):
-    """Pad A's area holds two sources (#95): a look at each, the plume at the nearer one; the
-    areas with no source keep a look of their own."""
+    """Pad A's area holds two sources (#95): a look at each, the plume at the nearer one, and a
+    clear look at the other only as good as the chain says it saw it; every area keeps a look
+    of its own."""
     from sqlalchemy import select
 
     from geoapps_db import repo, session_scope
@@ -220,17 +221,25 @@ def test_a_scene_over_an_area_records_a_look_at_each_source(db, tmp_path):
             repo.add_source(s, name, lon, lat, event_kind="ch4_plume").id
             for name, lon, lat in (("vent", -103.6015, 31.8992), ("tank", -103.595, 31.905))
         )
-    out = run("record_emit_scene", {"path": scene_json(tmp_path, areas)})
-    assert (out["looks"], out["source_looks"]) == (3, 4)
+    data = json.loads(Path(scene_json(tmp_path, areas)).read_text())
+    # the chain read the tank under a cloud the area's figures hide
+    data["looks"][0]["sources"] = [
+        {"source_id": vent, "valid_fraction": 1.0},
+        {"source_id": tank, "valid_fraction": 0.2, "invalid_reason": "cloud"},
+    ]
+    path = tmp_path / "with_sources.json"
+    path.write_text(json.dumps(data))
+    out = run("record_emit_scene", {"path": str(path)})
+    assert (out["looks"], out["source_looks"]) == (3, 5)
 
     with session_scope() as s:
         (det,) = s.scalars(select(Detection)).all()
         looks = s.scalars(select(Observation).order_by(Observation.id)).all()
         at_a = {lk.source_id: lk.detection_id for lk in looks if lk.location_id == areas[0]}
-        assert at_a == {vent: det.id, tank: None}
+        assert at_a == {None: det.id, vent: det.id, tank: None}
         assert [lk.source_id for lk in looks if lk.location_id != areas[0]] == [None, None]
         assert [lk["status"] for lk in repo.source_looks(s, vent)] == ["predicted"]
-        assert [lk["status"] for lk in repo.source_looks(s, tank)] == [None]
+        assert [(lk["valid"], lk["status"]) for lk in repo.source_looks(s, tank)] == [(False, None)]
 
 
 def test_a_scene_json_without_a_sensor_is_recorded_as_emit(db, tmp_path):

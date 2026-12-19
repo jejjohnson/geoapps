@@ -78,7 +78,7 @@ def record_scene(ctx: StepContext, scene: PlumeSceneResult) -> dict:
 
     n_looks = 0
     for look in scene.looks:
-        # a look at an area is a look at each source inside it, each with the plume nearest it
+        # a look at an area is also a look at each source inside it, with the plume nearest it
         looks = repo.add_looks(
             s,
             location_id=look.location_id,
@@ -90,6 +90,9 @@ def record_scene(ctx: StepContext, scene: PlumeSceneResult) -> dict:
             sensor_id=sensor_id,
             scene_id=scene.scene_id,
             detection_ids=plumes_at.get(look.location_id),
+            at_sources=None
+            if look.sources is None
+            else {sl.source_id: (sl.valid_fraction, sl.invalid_reason) for sl in look.sources},
             run_id=run.id,
             invalid_reason=look.invalid_reason,
             conditions=look.conditions or None,

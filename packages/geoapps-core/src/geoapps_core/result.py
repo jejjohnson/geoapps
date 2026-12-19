@@ -17,7 +17,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 # explicit, because pydantic binds each parametrisation (SceneResult[PlumeMarks]) in this module
-__all__ = ["Candidate", "Look", "RecipeRef", "SceneResult", "SnapshotRef"]
+__all__ = ["Candidate", "Look", "RecipeRef", "SceneResult", "SnapshotRef", "SourceLook"]
 
 
 class SnapshotRef(BaseModel):
@@ -44,6 +44,20 @@ class RecipeRef(BaseModel):
     model_hash: str | None = Field(default=None, description="The detector's registry hash")
 
 
+class SourceLook(BaseModel):
+    """How well the scene saw one source inside an area: the area's figures, read at the source.
+
+    A source in a 90 % usable area may sit in the other 10 %, so a look at it is only as good as
+    its own pixels (#95).
+    """
+
+    source_id: int
+    valid_fraction: float = Field(ge=0, le=1, description="Share of the source's pixels usable")
+    invalid_reason: str | None = Field(
+        default=None, description="Why the source's look is unusable (cloud, edge of swath, …)"
+    )
+
+
 class Look(BaseModel):
     """One watch area seen in the scene, with or without a candidate: what persistence counts."""
 
@@ -60,6 +74,14 @@ class Look(BaseModel):
     pixel_size_m: float | None = Field(default=None, gt=0)
     conditions: dict[str, Any] = Field(
         default_factory=dict, description="Wind u₁₀, v₁₀ (m s⁻¹), albedo and the like"
+    )
+    sources: list[SourceLook] | None = Field(
+        default=None,
+        description=(
+            "For an area, how well each source inside it was seen; a source left out was not "
+            "seen. None when the chain does not read sources (geoapps then trusts a clear look "
+            "at a source only when the whole area was usable)"
+        ),
     )
 
 

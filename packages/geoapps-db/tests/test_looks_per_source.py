@@ -70,15 +70,49 @@ def test_a_scene_over_an_area_looks_at_each_source(session):
         scene_id="EMIT_1",
     )
 
-    assert [ob.source_id for ob in looks] == sources
+    # the area keeps its own look, and each pad of the kind inside it gets one
+    assert [ob.source_id for ob in looks] == [None, *sources]
     assert {ob.location_id for ob in looks} == {basin.id}
-    # the plume is a detection at the pad it came from, and a clear look at its neighbours
-    assert [ob.detection_id for ob in looks] == [None, plume, None]
+    # the plume is a detection in the area and at the pad it came from, not at its neighbours
+    assert [ob.detection_id for ob in looks] == [plume, None, plume, None]
+    # a tenth of the area went unseen, and either neighbour may sit in it: no clear look there
+    assert [(ob.valid_fraction, ob.invalid_reason) for ob in looks] == [
+        (0.9, None),
+        (0.0, repo.UNSEEN_AT_SOURCE),
+        (0.9, None),
+        (0.0, repo.UNSEEN_AT_SOURCE),
+    ]
+
+
+def test_a_source_looks_as_the_scene_saw_it(session):
+    """When the chain reads each source, its figures stand, and a source it left out was not
+    seen; with no per-source reading, a wholly usable area vouches for every source in it."""
+    pad, cloudy, missed = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    look = {"event_kind": KIND, "location_id": basin.id, "valid_fraction": 0.7}
+    read = repo.add_looks(
+        session,
+        observed_at=day(0),
+        at_sources={pad: (1.0, None), cloudy: (0.1, "cloud")},
+        **look,
+    )
+    assert [(ob.source_id, ob.valid_fraction, ob.invalid_reason) for ob in read] == [
+        (None, 0.7, None),
+        (pad, 1.0, None),
+        (cloudy, 0.1, "cloud"),
+    ]
+    whole = repo.add_looks(session, observed_at=day(1), **{**look, "valid_fraction": 1.0})
+    assert [(ob.source_id, ob.valid_fraction) for ob in whole] == [
+        (None, 1.0),
+        (pad, 1.0),
+        (cloudy, 1.0),
+        (missed, 1.0),
+    ]
 
 
 def test_a_plume_far_from_every_source_is_the_area_own_look(session):
     """Farther than attach_sources' radius from every pad, a plume may found a new source: it
-    is not a detection at the nearest pad, whose look stays clear."""
+    is the area's detection, not one at the nearest pad."""
     sources = pads(session)
     basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
     # 3 km south of pad 1
@@ -93,8 +127,8 @@ def test_a_plume_far_from_every_source_is_the_area_own_look(session):
         scene_id="EMIT_5",
     )
     assert [(ob.source_id, ob.detection_id) for ob in looks] == [
-        *((sid, None) for sid in sources),
         (None, plume),
+        *((sid, None) for sid in sources),
     ]
     assert repo.persistence(session, basin.id)["n_pending"] == 1
 
@@ -151,13 +185,13 @@ def test_one_scene_counts_once_for_a_source_seen_through_its_point_and_its_area(
     pad, *_ = pads(session)
     basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
     point = repo.add_point(session, pad, by="eman")
-    look = {"event_kind": KIND, "observed_at": day(0), "valid_fraction": 0.9}
+    look = {"event_kind": KIND, "observed_at": day(0), "valid_fraction": 1.0}
     first = repo.add_looks(session, location_id=point.id, scene_id="EMIT_3", **look)
     second = repo.add_looks(session, location_id=basin.id, scene_id="EMIT_3", **look)
 
     # each location keeps its own look at the pad, and the pad counts the scene once
     assert [ob.source_id for ob in first] == [pad]
-    assert pad in [ob.source_id for ob in second] and len(second) == 3
+    assert pad in [ob.source_id for ob in second] and len(second) == 4
     assert len(repo.source_looks(session, pad)) == 1
     assert repo.persistence(session, point.id)["n_valid"] == 1
     assert repo.persistence(session, basin.id)["n_valid"] == 1
@@ -171,7 +205,7 @@ def test_a_cloudy_look_through_the_point_does_not_hide_a_clear_one_through_the_a
     repo.add_looks(
         session, location_id=point.id, valid_fraction=0.2, invalid_reason="cloud", **look
     )
-    repo.add_looks(session, location_id=basin.id, valid_fraction=0.9, **look)
+    repo.add_looks(session, location_id=basin.id, valid_fraction=1.0, **look)
 
     (at_pad,) = repo.source_looks(session, pad)
     assert at_pad["valid"] is True and at_pad["status"] is None
@@ -214,10 +248,11 @@ def test_an_area_counts_a_scene_once_in_its_persistence(session):
         )
     pending = repo.persistence(session, basin.id)
     assert (pending["n_valid"], pending["n_det"], pending["n_pending"]) == (2, 0, 1)
-    (det_id,) = [
-        ob.detection_id
-        for ob in session.scalars(select(Observation).where(Observation.detection_id.is_not(None)))
-    ]
+    (det_id,) = set(
+        session.scalars(
+            select(Observation.detection_id).where(Observation.detection_id.is_not(None))
+        )
+    )
     repo.record_verdict(session, det_id, verdict="confirm", analyst="eman", rechain=False)
     confirmed = repo.persistence(session, basin.id)
     assert (confirmed["n_valid"], confirmed["n_det"]) == (3, 1)

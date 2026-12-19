@@ -246,6 +246,11 @@ def add_observation(
     return ob
 
 
+# why a look at a source inside an area cannot count as clear: the scene said how the area looked,
+# not how the source did
+UNSEEN_AT_SOURCE = "not read at the source"
+
+
 def add_looks(
     session: Session,
     *,
@@ -253,53 +258,73 @@ def add_looks(
     event_kind: str,
     observed_at: datetime,
     valid_fraction: float,
+    invalid_reason: str | None = None,
     detection_ids: list[int] | None = None,
+    at_sources: dict[int, tuple[float, str | None]] | None = None,
     attach_radius_m: float = 500.0,
-    scene_id: str | None = None,
-    run_id: int | None = None,
     **look: Any,
 ) -> list[Observation]:
     """A look at a location, recorded as a look at each source of ``event_kind`` it holds.
 
-    A point holds its own source and an area every source inside it; an area with none records
-    one look of its own (``source_id`` None). Each plume of ``detection_ids`` goes to the look at
-    the source nearest its origin (its outline's centroid when it has none) within
-    ``attach_radius_m``, the radius ``attach_sources`` attaches it by, so a plume at one pad is not
-    a detection at its neighbours; a plume farther than that from every source is a look of the
-    area's own (``source_id`` None), since review may found a new source there. A look names one
-    plume, the first. A source seen
+    A point's look is a look at its source. An area keeps a look of its own (``source_id``
+    None, with its first plume), which its persistence counts, and gets a look at each source
+    inside it. Each plume goes to the look at the source nearest its origin (its outline's
+    centroid when it has none) within ``attach_radius_m``, the radius ``attach_sources``
+    attaches by, so a plume at one pad is not a detection at its neighbours, and one far from
+    every source stays the area's alone. A look names one plume, the first.
+
+    How well a source was seen is ``at_sources[source_id]`` (valid fraction, invalid reason)
+    when the chain read it, and a source it leaves out was not seen (no look, unless a plume
+    came from it). Without ``at_sources``, a source looks as the area did when the whole area
+    was usable or a plume came from it; otherwise its look is recorded unusable
+    (``UNSEEN_AT_SOURCE``), since it may sit in the part the scene did not see. A source seen
     through its point and its area in one scene gets a look from each, so each location keeps
     its own history; ``source_looks`` and ``rechain_events`` count that scene once.
     """
-    sources: list[int | None] = list(
-        sources_in_location(session, location_id, event_kind=event_kind)
-    )
+    loc = session.get(Location, location_id)
+    if loc is None:
+        raise LookupError(f"location {location_id} not found")
+    sources = sources_in_location(session, location_id, event_kind=event_kind)
     plume_at: dict[int | None, int] = {}
     for detection_id in detection_ids or []:
-        source_id = _nearest_of(session, detection_id, sources, attach_radius_m)
-        plume_at.setdefault(source_id, detection_id)
-    if not sources or None in plume_at:
-        sources.append(None)
-    looks = []
-    for source_id in sources:
-        looks.append(
-            add_observation(
-                session,
-                location_id=location_id,
-                source_id=source_id,
-                observed_at=observed_at,
-                valid_fraction=valid_fraction,
-                detection_id=plume_at.get(source_id),
-                scene_id=scene_id,
-                run_id=run_id,
-                **look,
-            )
+        plume_at.setdefault(
+            _nearest_of(session, detection_id, sources, attach_radius_m), detection_id
         )
+
+    def record(source_id: int | None, fraction: float, reason: str | None, plume: int | None):
+        return add_observation(
+            session,
+            location_id=location_id,
+            source_id=source_id,
+            observed_at=observed_at,
+            valid_fraction=fraction,
+            invalid_reason=reason,
+            detection_id=plume,
+            **look,
+        )
+
+    first_plume = detection_ids[0] if detection_ids else None
+    if loc.source_id is not None:
+        # a point: its look is its source's look
+        return [record(loc.source_id, valid_fraction, invalid_reason, first_plume)]
+    looks = [record(None, valid_fraction, invalid_reason, first_plume)]
+    whole_area_usable = invalid_reason is None and valid_fraction >= 1.0
+    for source_id in sources:
+        plume = plume_at.get(source_id)
+        if at_sources is not None and source_id in at_sources:
+            fraction, reason = at_sources[source_id]
+        elif plume is not None or (at_sources is None and whole_area_usable):
+            fraction, reason = valid_fraction, invalid_reason
+        elif at_sources is None:
+            fraction, reason = 0.0, UNSEEN_AT_SOURCE
+        else:
+            continue
+        looks.append(record(source_id, fraction, reason, plume))
     return looks
 
 
 def _nearest_of(
-    session: Session, detection_id: int, source_ids: list[int | None], radius_m: float
+    session: Session, detection_id: int, source_ids: list[int], radius_m: float
 ) -> int | None:
     """The source of ``source_ids`` nearest a detection's origin (or its outline's centroid)
     within ``radius_m``, if any."""
@@ -310,7 +335,7 @@ def _nearest_of(
     stmt = (
         select(Source.id)
         .where(
-            Source.id.in_([sid for sid in source_ids if sid is not None]),
+            Source.id.in_(source_ids),
             func.ST_DWithin(cast(Source.geom, Geography), here, radius_m),
         )
         .order_by(func.ST_Distance(cast(Source.geom, Geography), here), Source.id)

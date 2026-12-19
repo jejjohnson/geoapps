@@ -54,6 +54,7 @@ from geoapps_db.repo.lineage import (
 )
 from geoapps_db.repo.monitor import (
     EVENT_GAP_DAYS,
+    UNSEEN_AT_SOURCE,
     add_location,
     add_looks,
     add_observation,
@@ -123,6 +124,7 @@ __all__ = [
     "LAMBDA_HOURS",
     "Q_REF_KG_H",
     "TAU_HOURS",
+    "UNSEEN_AT_SOURCE",
     "NotReviewable",
     "VerdictResult",
     "add_assertion",
