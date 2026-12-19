@@ -90,7 +90,7 @@ kinds/ch4-plume/
 ├── pyproject.toml          geoapps-ch4-plume; extra "compute" = plumax[geo,population]
 └── src/geoapps_ch4_plume/
     ├── kind.py             CH4_PLUME, PlumeMarks           from geoapps_core.kinds
-    ├── scene.py            SceneResult: what the EMIT chain hands to geoapps
+    ├── scene.py            PlumeSceneResult: the result contract with PlumeMarks  from geoapps_core.result
     ├── steps/
     │   ├── demo.py         seed_demo                       from geoapps_steps.registry
     │   ├── eye_on_methane.py import_eye_on_methane         from geoapps_steps.registry

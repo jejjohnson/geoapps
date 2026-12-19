@@ -18,4 +18,6 @@ Methane plumes are the kind implemented first and the running example in the des
 | [Heavy rain](design/walkthroughs/04-heavy-rain.md) | footprint per time step | contiguous in space and time | basin, admin region |
 | [Tropical cyclones](design/walkthroughs/05-tropical-cyclones.md) | centre + wind radii | the system's tracker | landfall regions |
 
+A chain hands a kind's results to geoapps through one envelope, the result contract (`geoapps_core.SceneResult`: the scene, the recipe, the looks at watch areas, the evidence and the candidates); the kind binds the candidates' marks to its own model, `SceneResult[<its marks>]`, so a second kind needs no envelope of its own.
+
 Each kind is a package under `kinds/`, with its own steps ([layout](design/05-repository-layout.md#event-kinds-are-packages)); sensitive kinds, such as conflict events, are out of scope.
