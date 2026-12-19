@@ -21,6 +21,7 @@ from geoapps_db.models import (
     Recipe,
     Run,
     Source,
+    SourceMove,
 )
 from geoapps_db.repo._util import geography_at, geom, iso, point
 
@@ -116,13 +117,23 @@ def move_source(
 ) -> list[int]:
     """Move a source to (lon, lat), and its points with it; returns the points redrawn.
 
-    Each redrawn point gets a status row (its status unchanged) saying who moved it, from where
-    to where and why, so the history says when its polygon changed and the old one can be
-    redrawn from the old position and the point's radius.
+    The move is a ``ref.source_move`` row (from where to where, by whom, why), whether or not
+    the source has a point. Each redrawn point also gets a status row (its status unchanged), so
+    its history says when its polygon changed; the old polygon is the old position and its
+    radius.
     """
     if session.get(Source, source_id) is None:
         raise LookupError(f"source {source_id} not found")
     old_lon, old_lat = _lon_lat(session, source_id)
+    session.add(
+        SourceMove(
+            source_id=source_id,
+            from_geom=geom(point(old_lon, old_lat)),
+            to_geom=geom(point(lon, lat)),
+            by=by,
+            reason=reason,
+        )
+    )
     session.execute(update(Source).where(Source.id == source_id).values(geom=geom(point(lon, lat))))
     points = session.scalars(
         select(Location)
@@ -243,6 +254,7 @@ def add_looks(
     observed_at: datetime,
     valid_fraction: float,
     detection_ids: list[int] | None = None,
+    attach_radius_m: float = 500.0,
     scene_id: str | None = None,
     run_id: int | None = None,
     **look: Any,
@@ -251,8 +263,11 @@ def add_looks(
 
     A point holds its own source and an area every source inside it; an area with none records
     one look of its own (``source_id`` None). Each plume of ``detection_ids`` goes to the look at
-    the source nearest its origin (its outline's centroid when it has none), so a plume at one
-    pad is not a detection at its neighbours; a look names one plume, the first. A source seen
+    the source nearest its origin (its outline's centroid when it has none) within
+    ``attach_radius_m``, the radius ``attach_sources`` attaches it by, so a plume at one pad is not
+    a detection at its neighbours; a plume farther than that from every source is a look of the
+    area's own (``source_id`` None), since review may found a new source there. A look names one
+    plume, the first. A source seen
     through its point and its area in one scene gets a look from each, so each location keeps
     its own history; ``source_looks`` and ``rechain_events`` count that scene once.
     """
@@ -261,10 +276,10 @@ def add_looks(
     )
     plume_at: dict[int | None, int] = {}
     for detection_id in detection_ids or []:
-        source_id = _nearest_of(session, detection_id, sources) if sources else None
+        source_id = _nearest_of(session, detection_id, sources, attach_radius_m)
         plume_at.setdefault(source_id, detection_id)
-    if not sources:
-        sources = [None]
+    if not sources or None in plume_at:
+        sources.append(None)
     looks = []
     for source_id in sources:
         looks.append(
@@ -283,15 +298,21 @@ def add_looks(
     return looks
 
 
-def _nearest_of(session: Session, detection_id: int, source_ids: list[int | None]) -> int | None:
-    """The source of ``source_ids`` nearest a detection's origin, or its outline's centroid."""
+def _nearest_of(
+    session: Session, detection_id: int, source_ids: list[int | None], radius_m: float
+) -> int | None:
+    """The source of ``source_ids`` nearest a detection's origin (or its outline's centroid)
+    within ``radius_m``, if any."""
     where = select(func.coalesce(Detection.origin, func.ST_Centroid(Detection.geom))).where(
         Detection.id == detection_id
     )
     here = cast(where.scalar_subquery(), Geography)
     stmt = (
         select(Source.id)
-        .where(Source.id.in_([sid for sid in source_ids if sid is not None]))
+        .where(
+            Source.id.in_([sid for sid in source_ids if sid is not None]),
+            func.ST_DWithin(cast(Source.geom, Geography), here, radius_m),
+        )
         .order_by(func.ST_Distance(cast(Source.geom, Geography), here), Source.id)
         .limit(1)
     )

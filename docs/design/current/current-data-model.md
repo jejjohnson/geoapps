@@ -211,6 +211,15 @@ erDiagram
         jsonb attrs
         timestamptz created_at
     }
+    ref_source_move {
+        bigint id PK
+        bigint source_id FK
+        geometry from_geom
+        geometry to_geom
+        text by
+        text reason
+        timestamptz created_at
+    }
     ref_xref {
         bigint id PK
         text entity
@@ -225,6 +234,7 @@ erDiagram
     review_detection
     core_dataset ||--o{ ref_area : "dataset_id"
     review_detection |o--o{ ref_source : "discovery_detection_id"
+    ref_source ||--o{ ref_source_move : "source_id"
 ```
 
 ### review
@@ -619,6 +629,7 @@ erDiagram
 - `source`: id, name, event_kind, source_type, sector, country, point, status, first_seen, last_seen, attrs, discovery_detection_id (null for imported sources)
 - `facility`: id, name, facility_type, sector, country, geometry, status, valid, attrs
 - `xref`: entity, entity_id, provider, record_id, match_score; unique per (provider, entity, record_id)
+- `source_move`: id, source_id, from_geom, to_geom, by, reason, created_at; one row per move of a source (`repo.move_source`), so `source.point` is where it is now and these rows say where it was (#95)
 - `area`: id, name, kind (basin, country, concession), area (a multipolygon), dataset_id (the file it came from), attrs; unique per (kind, name, dataset_id). A region nobody need monitor: "monitor this region" copies its outline into a `monitor.location` (#95)
 
 ### review

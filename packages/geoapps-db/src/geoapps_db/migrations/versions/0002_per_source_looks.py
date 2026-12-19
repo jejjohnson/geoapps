@@ -2,8 +2,9 @@
 
 ``monitor.observation`` gains a ``source_id``, so a scene over an area holding several sources
 records a look at each; ``monitor.location`` gains a point's ``radius_m``, so its polygon can be
-redrawn when its source moves; and ``ref.area`` holds the basins, countries and concessions a region
-can be without anyone monitoring it. Looks recorded before this revision keep a null
+redrawn when its source moves; ``ref.source_move`` keeps where a moved source was; and
+``ref.area`` holds the basins, countries and concessions a region can be without anyone
+monitoring it. Looks recorded before this revision keep a null
 ``source_id``: ``repo.source_looks`` reads them through their location's source.
 
 Revision ID: 0002
@@ -25,6 +26,56 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.create_geospatial_table(
+        "source_move",
+        sa.Column("source_id", sa.BigInteger(), nullable=False),
+        sa.Column(
+            "from_geom",
+            Geometry(
+                geometry_type="POINT",
+                srid=4326,
+                dimension=2,
+                spatial_index=False,
+                from_text="ST_GeomFromEWKT",
+                name="geometry",
+                nullable=False,
+            ),
+            nullable=False,
+        ),
+        sa.Column(
+            "to_geom",
+            Geometry(
+                geometry_type="POINT",
+                srid=4326,
+                dimension=2,
+                spatial_index=False,
+                from_text="ST_GeomFromEWKT",
+                name="geometry",
+                nullable=False,
+            ),
+            nullable=False,
+        ),
+        sa.Column("by", sa.String(length=128), nullable=False),
+        sa.Column("reason", sa.Text(), nullable=True),
+        sa.Column("id", sa.BigInteger(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(
+            ["source_id"],
+            ["ref.source.id"],
+            name=op.f("fk_source_move_source_id_source"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_source_move")),
+        schema="ref",
+    )
+    op.create_index(
+        op.f("ix_source_move_source_id"), "source_move", ["source_id"], unique=False, schema="ref"
+    )
     op.create_geospatial_table(
         "area",
         sa.Column("name", sa.String(length=256), nullable=False),
@@ -114,3 +165,5 @@ def downgrade() -> None:
         column_name="area",
     )
     op.drop_geospatial_table("area", schema="ref")
+    op.drop_index(op.f("ix_source_move_source_id"), table_name="source_move", schema="ref")
+    op.drop_geospatial_table("source_move", schema="ref")

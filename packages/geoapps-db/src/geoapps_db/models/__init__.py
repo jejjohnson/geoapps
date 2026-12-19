@@ -38,7 +38,15 @@ from geoapps_db.models.monitor import (
     PersistenceEstimate,
 )
 from geoapps_db.models.notify import ALERT_STATES, Alert, Feedback, Outbox, Watch
-from geoapps_db.models.ref import AREA_KINDS, Facility, RefArea, Sensor, Source, Xref
+from geoapps_db.models.ref import (
+    AREA_KINDS,
+    Facility,
+    RefArea,
+    Sensor,
+    Source,
+    SourceMove,
+    Xref,
+)
 from geoapps_db.models.review import (
     RELATIONS,
     STATUSES,
@@ -97,6 +105,7 @@ __all__ = [
     "Snapshot",
     "Source",
     "SourceFacility",
+    "SourceMove",
     "Watch",
     "Xref",
 ]

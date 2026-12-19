@@ -79,6 +79,25 @@ class Source(IdMixin, CreatedMixin, Base):
     )
 
 
+class SourceMove(IdMixin, CreatedMixin, Base):
+    """One move of a source's point, from where to where, by whom and why: its position's history.
+
+    ``ref.source.geom`` holds where the source is now; these rows say where it was, so a move
+    loses nothing (#95).
+    """
+
+    __tablename__ = "source_move"
+    __table_args__ = {"schema": "ref"}
+
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("ref.source.id", ondelete="CASCADE"), index=True
+    )
+    from_geom = mapped_column(Geometry("POINT", srid=4326, spatial_index=False), nullable=False)
+    to_geom = mapped_column(Geometry("POINT", srid=4326, spatial_index=False), nullable=False)
+    by: Mapped[str] = mapped_column(String(128))
+    reason: Mapped[str | None] = mapped_column(Text)
+
+
 class Facility(IdMixin, CreatedMixin, ValidMixin, Base):
     """A site that a registry or an analyst says exists; it groups the sources on it."""
 

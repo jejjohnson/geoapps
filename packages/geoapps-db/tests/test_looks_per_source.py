@@ -8,7 +8,14 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from geoapps_db import repo
-from geoapps_db.models import Location, LocationStatus, Observation, RefArea, Source
+from geoapps_db.models import (
+    Location,
+    LocationStatus,
+    Observation,
+    RefArea,
+    Source,
+    SourceMove,
+)
 
 T0 = datetime(2026, 9, 1, tzinfo=UTC)
 KIND = "ch4_plume"
@@ -67,6 +74,29 @@ def test_a_scene_over_an_area_looks_at_each_source(session):
     assert {ob.location_id for ob in looks} == {basin.id}
     # the plume is a detection at the pad it came from, and a clear look at its neighbours
     assert [ob.detection_id for ob in looks] == [None, plume, None]
+
+
+def test_a_plume_far_from_every_source_is_the_area_own_look(session):
+    """Farther than attach_sources' radius from every pad, a plume may found a new source: it
+    is not a detection at the nearest pad, whose look stays clear."""
+    sources = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    # 3 km south of pad 1
+    plume = plume_at(session, -103.5, 31.873, day(0))
+    looks = repo.add_looks(
+        session,
+        location_id=basin.id,
+        event_kind=KIND,
+        observed_at=day(0),
+        valid_fraction=0.9,
+        detection_ids=[plume],
+        scene_id="EMIT_5",
+    )
+    assert [(ob.source_id, ob.detection_id) for ob in looks] == [
+        *((sid, None) for sid in sources),
+        (None, plume),
+    ]
+    assert repo.persistence(session, basin.id)["n_pending"] == 1
 
 
 def test_an_area_with_no_source_keeps_its_own_look(session):
@@ -226,8 +256,15 @@ def test_a_point_follows_its_source(session):
 def test_moving_a_source_leaves_areas_alone(session):
     (pad, *_) = pads(session)
     basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
-    assert repo.move_source(session, pad, lon=-103.45, lat=31.95, by="eman") == []
+    assert repo.move_source(session, pad, lon=-103.45, lat=31.95, by="eman", reason="survey") == []
     assert repo.sources_in_location(session, basin.id, event_kind=KIND)[0] == pad
+    # with no point to redraw, the move is still history: where it was, by whom and why
+    (move,) = session.scalars(select(SourceMove).where(SourceMove.source_id == pad)).all()
+    was = session.execute(
+        select(func.ST_X(SourceMove.from_geom), func.ST_Y(SourceMove.from_geom))
+    ).one()
+    assert tuple(was) == pytest.approx((-103.55, 31.9))
+    assert (move.by, move.reason) == ("eman", "survey")
 
 
 def test_reference_areas_are_kept_apart_from_monitoring(session):
