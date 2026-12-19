@@ -1,6 +1,6 @@
 [project]
 name = "geoapps-flows"
-version = "0.0.1"
+version = "0.0.2"
 description = "Prefect flows for geoapps: one deployment per registered step, served beside the database."
 requires-python = ">=3.12"
 license = "MIT"
