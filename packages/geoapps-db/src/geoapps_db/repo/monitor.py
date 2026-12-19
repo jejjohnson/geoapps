@@ -1,12 +1,13 @@
 """Locations, observations, events and persistence (data model §6 and §7)."""
 
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import numpy as np
-from geoalchemy2 import Geometry
-from sqlalchemy import cast, delete, func, or_, select, update
+from geoalchemy2 import Geography, Geometry
+from sqlalchemy import and_, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, persistence_posterior
@@ -19,8 +20,9 @@ from geoapps_db.models import (
     PersistenceEstimate,
     Recipe,
     Run,
+    Source,
 )
-from geoapps_db.repo._util import geography_at, geom, iso
+from geoapps_db.repo._util import geography_at, geom, iso, point
 
 EVENT_GAP_DAYS = 30.0
 
@@ -44,6 +46,7 @@ def add_location(
     facility_id: int | None = None,
     sensors: list[str] | None = None,
     revisit_days: float | None = None,
+    radius_m: float | None = None,
     status: str = "candidate",
     params: dict[str, Any] | None = None,
 ) -> Location:
@@ -55,6 +58,7 @@ def add_location(
         facility_id=facility_id,
         sensors=sensors or [],
         revisit_days=revisit_days,
+        radius_m=radius_m,
         params=params,
     )
     session.add(loc)
@@ -74,6 +78,110 @@ def set_location_status(
     loc.status = status
     session.add(LocationStatus(location_id=location_id, status=status, by=by, reason=reason))
     session.flush()
+
+
+def add_point(
+    session: Session,
+    source_id: int,
+    *,
+    by: str,
+    radius_m: float = 5_000.0,
+    sensors: list[str] | None = None,
+    status: str = "candidate",
+) -> Location:
+    """A point location: a buffer of ``radius_m`` metres around one source, the close look at it.
+
+    The radius is kept, so ``move_source`` redraws the polygon when the source moves; 5 km is
+    also the crop for its scenes.
+    """
+    src = session.get(Source, source_id)
+    if src is None:
+        raise LookupError(f"source {source_id} not found")
+    lon, lat = _lon_lat(session, source_id)
+    area = area_around(session, lon=lon, lat=lat, radius_m=radius_m)
+    return add_location(
+        session,
+        name=src.name,
+        area=area,
+        by=by,
+        source_id=source_id,
+        sensors=sensors,
+        radius_m=radius_m,
+        status=status,
+    )
+
+
+def move_source(
+    session: Session, source_id: int, *, lon: float, lat: float, by: str, reason: str | None = None
+) -> list[int]:
+    """Move a source to (lon, lat), and its points with it; returns the points redrawn.
+
+    Each redrawn point gets a status row (its status unchanged) saying who moved it, from where
+    to where and why, so the history says when its polygon changed and the old one can be
+    redrawn from the old position and the point's radius.
+    """
+    if session.get(Source, source_id) is None:
+        raise LookupError(f"source {source_id} not found")
+    old_lon, old_lat = _lon_lat(session, source_id)
+    session.execute(update(Source).where(Source.id == source_id).values(geom=geom(point(lon, lat))))
+    points = session.scalars(
+        select(Location)
+        .where(Location.source_id == source_id, Location.radius_m.is_not(None))
+        .order_by(Location.id)
+    ).all()
+    note = f"moved with its source from ({old_lon:.6f}, {old_lat:.6f}) to ({lon:.6f}, {lat:.6f})"
+    for loc in points:
+        radius_m = loc.radius_m or 0.0
+        loc.area = geom(area_around(session, lon=lon, lat=lat, radius_m=radius_m))
+        set_location_status(
+            session, loc.id, loc.status, by=by, reason=f"{note}: {reason}" if reason else note
+        )
+    return [loc.id for loc in points]
+
+
+def _lon_lat(session: Session, source_id: int) -> tuple[float, float]:
+    stmt = select(func.ST_X(Source.geom), func.ST_Y(Source.geom)).where(Source.id == source_id)
+    lon, lat = session.execute(stmt).one()
+    return float(lon), float(lat)
+
+
+def _contains_source(source_geom):
+    # a source sits in its own points and in every area (a location with no source) covering it;
+    # another source's point is that source's close look, not this one's
+    return or_(
+        Location.source_id == Source.id,
+        and_(Location.source_id.is_(None), func.ST_Covers(Location.area, source_geom)),
+    )
+
+
+def sources_in_location(
+    session: Session, location_id: int, *, event_kind: str | None = None
+) -> list[int]:
+    """The sources a look at this location looks at: a point's own source, or every source inside an area."""
+    stmt = (
+        select(Source.id)
+        .join(Location, _contains_source(Source.geom))
+        .where(Location.id == location_id)
+        .order_by(Source.id)
+    )
+    if event_kind is not None:
+        stmt = stmt.where(Source.event_kind == event_kind)
+    return list(session.scalars(stmt))
+
+
+def source_sensors(
+    session: Session, source_id: int, *, statuses: tuple[str, ...] = ("monitored",)
+) -> set[str]:
+    """The sensors monitoring a source: the union of ``sensors`` over the locations containing it.
+
+    Pad 7 gets EMIT through its basin and Sentinel-2 through its own point.
+    """
+    rows = session.scalars(
+        select(Location.sensors)
+        .join(Source, _contains_source(Source.geom))
+        .where(Source.id == source_id, Location.status.in_(statuses))
+    )
+    return {sensor for sensors in rows for sensor in sensors or []}
 
 
 def watched_locations(
@@ -97,6 +205,7 @@ def add_observation(
     location_id: int,
     observed_at: datetime,
     valid_fraction: float,
+    source_id: int | None = None,
     detection_limit: float | None = None,
     pixel_size_m: float | None = None,
     sensor_id: int | None = None,
@@ -106,8 +215,10 @@ def add_observation(
     invalid_reason: str | None = None,
     conditions: dict[str, Any] | None = None,
 ) -> Observation:
+    """One look at a location, at ``source_id`` when it names one (a point's, or one under an area)."""
     ob = Observation(
         location_id=location_id,
+        source_id=source_id,
         observed_at=observed_at,
         valid_fraction=valid_fraction,
         detection_limit=detection_limit,
@@ -122,6 +233,82 @@ def add_observation(
     session.add(ob)
     session.flush()
     return ob
+
+
+def add_looks(
+    session: Session,
+    *,
+    location_id: int,
+    event_kind: str,
+    observed_at: datetime,
+    valid_fraction: float,
+    detection_ids: list[int] | None = None,
+    scene_id: str | None = None,
+    run_id: int | None = None,
+    **look: Any,
+) -> list[Observation]:
+    """A look at a location, recorded as a look at each source of ``event_kind`` it holds.
+
+    A point holds its own source and an area every source inside it; an area with none records
+    one look of its own (``source_id`` None). Each plume of ``detection_ids`` goes to the look at
+    the source nearest its origin (its outline's centroid when it has none), so a plume at one
+    pad is not a detection at its neighbours; a look names one plume, the first. A source this
+    run already looked at in this scene (through its point and its area) is looked at once: the
+    first look recorded stands.
+    """
+    sources: list[int | None] = list(
+        sources_in_location(session, location_id, event_kind=event_kind)
+    )
+    plume_at: dict[int | None, int] = {}
+    for detection_id in detection_ids or []:
+        source_id = _nearest_of(session, detection_id, sources) if sources else None
+        plume_at.setdefault(source_id, detection_id)
+    if not sources:
+        sources = [None]
+    looks = []
+    for source_id in sources:
+        if source_id is not None and scene_id is not None:
+            seen = select(Observation).where(
+                Observation.source_id == source_id,
+                Observation.scene_id == scene_id,
+                Observation.run_id.is_not_distinct_from(run_id),
+            )
+            earlier = session.scalars(seen.limit(1)).first()
+            if earlier is not None:
+                # looked at already this scene: a plume this look saw at it still counts there
+                if earlier.detection_id is None and source_id in plume_at:
+                    earlier.detection_id = plume_at[source_id]
+                    session.flush()
+                continue
+        looks.append(
+            add_observation(
+                session,
+                location_id=location_id,
+                source_id=source_id,
+                observed_at=observed_at,
+                valid_fraction=valid_fraction,
+                detection_id=plume_at.get(source_id),
+                scene_id=scene_id,
+                run_id=run_id,
+                **look,
+            )
+        )
+    return looks
+
+
+def _nearest_of(session: Session, detection_id: int, source_ids: list[int | None]) -> int | None:
+    """The source of ``source_ids`` nearest a detection's origin, or its outline's centroid."""
+    where = select(func.coalesce(Detection.origin, func.ST_Centroid(Detection.geom))).where(
+        Detection.id == detection_id
+    )
+    here = cast(where.scalar_subquery(), Geography)
+    stmt = (
+        select(Source.id)
+        .where(Source.id.in_([sid for sid in source_ids if sid is not None]))
+        .order_by(func.ST_Distance(cast(Source.geom, Geography), here), Source.id)
+        .limit(1)
+    )
+    return session.scalar(stmt)
 
 
 def persistence(
@@ -144,7 +331,14 @@ def persistence(
     plume is still predicted (``n_pending``).
     """
     stmt = (
-        select(Observation.detection_limit, Detection.status)
+        select(
+            Observation.id,
+            Observation.scene_id,
+            Observation.sensor_id,
+            Observation.observed_at,
+            Observation.detection_limit,
+            Detection.status,
+        )
         .outerjoin(Detection, Detection.id == Observation.detection_id)
         .where(
             Observation.location_id == location_id,
@@ -155,7 +349,7 @@ def persistence(
         stmt = stmt.where(Observation.observed_at >= start)
     if end:
         stmt = stmt.where(Observation.observed_at < end)
-    looks = session.execute(stmt).all()
+    looks = _one_per_scene(session.execute(stmt).all())
     if threshold is not None:
         # a look whose detection limit is above the threshold says nothing about snapshots that size
         looks = [
@@ -179,6 +373,26 @@ def persistence(
     }
 
 
+# what a look at an area saw, from its looks at the sources inside: a plume anywhere wins
+_SAW = {"validated": 3, "predicted": 2, "rejected": 1, None: 0}
+
+
+def _one_per_scene(rows: Sequence[Any]) -> list[Any]:
+    """An area's looks at its sources in one scene, as one look at the area (#95).
+
+    A scene over an area records a look at each source inside it; persistence of the location
+    counts the scene once, as a detection when any source's look had a validated plume, pending
+    when any had a predicted one, and clear otherwise. A look with no scene id stands alone.
+    """
+    by_scene: dict[Any, Any] = {}
+    for row in rows:
+        key = (row.scene_id, row.sensor_id, row.observed_at) if row.scene_id else row.id
+        kept = by_scene.get(key)
+        if kept is None or _SAW.get(row.status, 0) > _SAW.get(kept.status, 0):
+            by_scene[key] = row
+    return list(by_scene.values())
+
+
 def source_looks(
     session: Session,
     source_id: int,
@@ -187,7 +401,11 @@ def source_looks(
     end: datetime | None = None,
     min_valid_fraction: float = 0.5,
 ) -> list[dict[str, Any]]:
-    """Every look at a source's locations, oldest first: what a persistence fit reads.
+    """Every look at a source, oldest first: what a persistence fit reads.
+
+    A look is at the source when it names it (a point's look, or one of an area's looks), or,
+    when it names no source, when its location is the source's point (looks recorded before
+    looks named their source), so a source has the same looks through a point or an area.
 
     ``valid`` is the look's own verdict (no invalid reason and enough valid area); ``status``
     is what review decided its plume was (``None`` when it found none), and ``marks`` that
@@ -206,7 +424,7 @@ def source_looks(
         )
         .join(Location, Location.id == Observation.location_id)
         .outerjoin(Detection, Detection.id == Observation.detection_id)
-        .where(Location.source_id == source_id)
+        .where(_looks_at(source_id))
         .order_by(Observation.observed_at, Observation.id)
     )
     if start:
@@ -224,6 +442,14 @@ def source_looks(
         }
         for r in session.execute(stmt)
     ]
+
+
+def _looks_at(source_id: int):
+    # a look names its source; one that names none is its location's, when that is a point
+    return or_(
+        Observation.source_id == source_id,
+        and_(Observation.source_id.is_(None), Location.source_id == source_id),
+    )
 
 
 def sources_with_validated(
@@ -266,7 +492,7 @@ def rechain_events(
         .join(Location, Location.id == Observation.location_id)
         .outerjoin(Detection, Detection.id == Observation.detection_id)
         .where(
-            Location.source_id == source_id,
+            _looks_at(source_id),
             Observation.valid_fraction >= 0.5,
             or_(Observation.detection_id.is_(None), Detection.status == "rejected"),
         )

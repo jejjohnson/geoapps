@@ -1,0 +1,235 @@
+"""Areas, points and per-source looks (#95; the Explorer's "Areas, points and sources")."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from geoapps_db import repo
+from geoapps_db.models import Location, LocationStatus, Observation, RefArea, Source
+
+T0 = datetime(2026, 9, 1, tzinfo=UTC)
+KIND = "ch4_plume"
+
+
+def day(n: float) -> datetime:
+    return T0 + timedelta(days=n)
+
+
+def box(west: float, south: float, east: float, north: float) -> dict:
+    ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
+    return {"type": "Polygon", "coordinates": [ring]}
+
+
+# a basin of about 20 km by 20 km, three pads inside it and one outside
+BASIN = box(-103.6, 31.8, -103.4, 32.0)
+
+
+def pads(session) -> list[int]:
+    return [
+        repo.add_source(session, f"pad {k}", -103.55 + 0.05 * k, 31.9, event_kind=KIND).id
+        for k in range(3)
+    ]
+
+
+def plume_at(session, lon: float, lat: float, t: datetime) -> int:
+    return repo.add_detection(
+        session,
+        kind=KIND,
+        geometry={"type": "Point", "coordinates": [lon, lat]},
+        marks={"q_kg_h": 900.0, "q_sigma_kg_h": 300.0, "p": 0.9},
+        observed_at=t,
+        now=day(400),
+    ).id
+
+
+def test_a_scene_over_an_area_looks_at_each_source(session):
+    sources = pads(session)
+    repo.add_source(session, "outside", -103.0, 31.9, event_kind=KIND)
+    repo.add_source(session, "a flood gauge", -103.5, 31.9, event_kind="flood")
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    # one plume, 300 m from pad 1 and about 5 km from the other two
+    plume = plume_at(session, -103.4968, 31.9, day(0))
+
+    looks = repo.add_looks(
+        session,
+        location_id=basin.id,
+        event_kind=KIND,
+        observed_at=day(0),
+        valid_fraction=0.9,
+        detection_ids=[plume],
+        scene_id="EMIT_1",
+    )
+
+    assert [ob.source_id for ob in looks] == sources
+    assert {ob.location_id for ob in looks} == {basin.id}
+    # the plume is a detection at the pad it came from, and a clear look at its neighbours
+    assert [ob.detection_id for ob in looks] == [None, plume, None]
+
+
+def test_an_area_with_no_source_keeps_its_own_look(session):
+    empty = repo.add_location(session, name="empty", area=box(10, 10, 11, 11), by="eman")
+    plume = plume_at(session, 10.5, 10.5, day(0))
+    (look,) = repo.add_looks(
+        session,
+        location_id=empty.id,
+        event_kind=KIND,
+        observed_at=day(0),
+        valid_fraction=0.9,
+        detection_ids=[plume],
+    )
+    assert (look.source_id, look.detection_id) == (None, plume)
+
+
+def test_source_looks_are_the_same_through_a_point_or_an_area(session):
+    pad, neighbour, _ = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    point = repo.add_point(session, pad, by="eman")
+
+    # a look recorded before looks named their source: through the point's source only
+    legacy = repo.add_observation(
+        session, location_id=point.id, observed_at=day(0), valid_fraction=0.9
+    )
+    through_point = repo.add_looks(
+        session,
+        location_id=point.id,
+        event_kind=KIND,
+        observed_at=day(1),
+        valid_fraction=0.9,
+        scene_id="S2_1",
+    )
+    through_area = repo.add_looks(
+        session,
+        location_id=basin.id,
+        event_kind=KIND,
+        observed_at=day(2),
+        valid_fraction=0.9,
+        scene_id="EMIT_2",
+    )
+
+    at_pad = [look["observation_id"] for look in repo.source_looks(session, pad)]
+    area_look_at_pad = next(ob.id for ob in through_area if ob.source_id == pad)
+    assert at_pad == [legacy.id, through_point[0].id, area_look_at_pad]
+    # the point is the pad's close look, not its neighbour's
+    at_neighbour = [look["observation_id"] for look in repo.source_looks(session, neighbour)]
+    assert at_neighbour == [next(ob.id for ob in through_area if ob.source_id == neighbour)]
+
+
+def test_one_scene_looks_at_a_source_once_through_its_point_and_its_area(session):
+    pad, *_ = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    point = repo.add_point(session, pad, by="eman")
+    look = {"event_kind": KIND, "observed_at": day(0), "valid_fraction": 0.9}
+    first = repo.add_looks(session, location_id=point.id, scene_id="EMIT_3", **look)
+    second = repo.add_looks(session, location_id=basin.id, scene_id="EMIT_3", **look)
+
+    assert [ob.source_id for ob in first] == [pad]
+    assert pad not in [ob.source_id for ob in second] and len(second) == 2
+    assert len(repo.source_looks(session, pad)) == 1
+
+
+def test_a_plume_seen_through_the_area_reaches_the_look_through_the_point(session):
+    pad, *_ = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    point = repo.add_point(session, pad, by="eman")
+    plume = plume_at(session, -103.5495, 31.9, day(0))
+    look = {"event_kind": KIND, "observed_at": day(0), "valid_fraction": 0.9}
+    repo.add_looks(session, location_id=point.id, scene_id="EMIT_4", **look)
+    repo.add_looks(session, location_id=basin.id, scene_id="EMIT_4", detection_ids=[plume], **look)
+
+    (at_pad,) = repo.source_looks(session, pad)
+    assert at_pad["status"] == "predicted"
+
+
+def test_an_area_counts_a_scene_once_in_its_persistence(session):
+    pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    for n, plume_lon in enumerate((-103.5495, None, None)):
+        plumes = [plume_at(session, plume_lon, 31.9, day(n))] if plume_lon else []
+        repo.add_looks(
+            session,
+            location_id=basin.id,
+            event_kind=KIND,
+            observed_at=day(n),
+            valid_fraction=0.9,
+            detection_ids=plumes,
+            scene_id=f"EMIT_{n}",
+        )
+    pending = repo.persistence(session, basin.id)
+    assert (pending["n_valid"], pending["n_det"], pending["n_pending"]) == (2, 0, 1)
+    (det_id,) = [
+        ob.detection_id
+        for ob in session.scalars(select(Observation).where(Observation.detection_id.is_not(None)))
+    ]
+    repo.record_verdict(session, det_id, verdict="confirm", analyst="eman", rechain=False)
+    confirmed = repo.persistence(session, basin.id)
+    assert (confirmed["n_valid"], confirmed["n_det"]) == (3, 1)
+
+
+def test_a_source_takes_the_sensors_of_every_location_containing_it(session):
+    pad, neighbour, _ = pads(session)
+    repo.add_location(
+        session, name="basin", area=BASIN, by="eman", sensors=["EMIT"], status="monitored"
+    )
+    repo.add_point(session, pad, by="eman", sensors=["Sentinel-2"], status="monitored")
+    repo.add_point(session, neighbour, by="eman", sensors=["PRISMA"])  # a candidate: not yet
+
+    assert repo.source_sensors(session, pad) == {"EMIT", "Sentinel-2"}
+    assert repo.source_sensors(session, neighbour) == {"EMIT"}
+    assert repo.source_sensors(session, neighbour, statuses=("monitored", "candidate")) == {
+        "EMIT",
+        "PRISMA",
+    }
+
+
+def test_a_point_follows_its_source(session):
+    (pad, *_) = pads(session)
+    point = repo.add_point(session, pad, by="eman", radius_m=5_000)
+    here = Location.id == point.id
+    centre = select(func.ST_AsGeoJSON(func.ST_Centroid(Location.area))).where(here)
+    # r = √(A / π): the buffer is a 32-gon, whose area is within 1 % of the circle's
+    radius = select(func.sqrt(func.ST_Area(func.Geography(Location.area)) / func.pi())).where(here)
+    assert session.scalar(radius) == pytest.approx(5_000, rel=0.01)
+
+    moved = repo.move_source(session, pad, lon=-103.45, lat=31.95, by="eman", reason="re-sited")
+
+    assert moved == [point.id]
+    lon, lat = json.loads(session.scalar(centre))["coordinates"]
+    assert (lon, lat) == pytest.approx((-103.45, 31.95), abs=1e-3)
+    assert session.scalar(radius) == pytest.approx(5_000, rel=0.01)
+    source_at = select(func.ST_X(Source.geom), func.ST_Y(Source.geom)).where(Source.id == pad)
+    assert tuple(session.execute(source_at).one()) == pytest.approx((-103.45, 31.95))
+    # the history records the move, with the point's status unchanged
+    history = session.scalars(
+        select(LocationStatus)
+        .where(LocationStatus.location_id == point.id)
+        .order_by(LocationStatus.id)
+    ).all()
+    assert [(h.status, h.by) for h in history] == [("candidate", "eman"), ("candidate", "eman")]
+    assert history[-1].reason is not None and "re-sited" in history[-1].reason
+    assert "from (-103.550000, 31.900000)" in history[-1].reason
+
+
+def test_moving_a_source_leaves_areas_alone(session):
+    (pad, *_) = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    assert repo.move_source(session, pad, lon=-103.45, lat=31.95, by="eman") == []
+    assert repo.sources_in_location(session, basin.id, event_kind=KIND)[0] == pad
+
+
+def test_reference_areas_are_kept_apart_from_monitoring(session):
+    dataset, _ = repo.register_dataset(
+        session, name="basins", sha256="ef" * 32, url="https://example.org/basins.zip"
+    )
+    permian = repo.add_reference_area(
+        session, name="Permian", kind="basin", area=BASIN, dataset_id=dataset.id, region="US"
+    )
+    row = session.get(RefArea, permian.id)
+    assert row is not None and (row.kind, row.attrs) == ("basin", {"region": "US"})
+    assert session.scalar(select(func.GeometryType(RefArea.area))) == "MULTIPOLYGON"
+    with pytest.raises(IntegrityError, match="ck_area_kind"):
+        repo.add_reference_area(
+            session, name="pad 7", kind="facility", area=BASIN, dataset_id=dataset.id
+        )

@@ -167,6 +167,7 @@ A source found by a detection is watched *because* of that detection, so countin
 - `source`: id, name, event_kind, source_type, sector, country, point, status, first_seen, last_seen, attrs, discovery_detection_id (null for imported sources)
 - `facility`: id, name, facility_type, sector, country, geometry, status, valid, attrs
 - `xref`: entity, entity_id, provider, record_id, match_score; unique per (provider, entity, record_id)
+- `area`: id, name, kind (basin, country, concession), area (a multipolygon), dataset_id (the file it came from), attrs; unique per (kind, name, dataset_id). A region nobody need monitor: "monitor this region" copies its outline into a `monitor.location` (#95)
 
 ### review
 
@@ -188,9 +189,9 @@ A source found by a detection is watched *because* of that detection, so countin
 
 ### monitor
 
-- `location`: id, name, area, status, source_id, facility_id, sensors, revisit_days, params (the chain's overrides here, such as τ and the minimum plume size; null for the defaults)
+- `location`: id, name, area, status, source_id, facility_id, sensors, revisit_days, radius_m, params (the chain's overrides here, such as τ and the minimum plume size; null for the defaults). An area names no source and every source inside it is looked at; a point names its source, and its area is a buffer of radius_m around it, redrawn when the source moves (`repo.add_point`, `repo.move_source`). A source is monitored by the union of the sensors of its points and the areas covering it (`repo.source_sensors`)
 - `location_status`: location_id, status, at, by, reason (one row per transition)
-- `observation`: id, location_id, sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
+- `observation`: id, location_id, source_id (the source looked at: a scene over an area records a look at each source inside it, `repo.add_looks`; null for an area with no source, and for looks recorded before #95, which `repo.source_looks` reads through their point), sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
 - `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, q_mean_kg_h, q_sigma_kg_h, run_id
 - `persistence_estimate`: source_id, period_start, period_end, model_version_id, run_id, pi_on with pi_on_lo and pi_on_hi (level in params), n_looks, n_valid, params; one per source, period and model version. It sits in `monitor` beside the looks it is fitted from, not in the planned `analysis` schema (§11), which holds totals
 

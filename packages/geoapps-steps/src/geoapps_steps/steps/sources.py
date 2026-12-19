@@ -3,7 +3,8 @@
 Kind-agnostic: the kind is a parameter. A validated detection within ``radius_m`` of a known
 source of its kind joins the nearest one. Otherwise it founds a new source at its location, which
 names it as its discovery detection (persistence conditions on it, data model §7), and gets a
-candidate watch area so someone can decide to monitor it. Detections are taken oldest first, so
+candidate point location (``repo.add_point``, a buffer that moves with the source) so someone
+can decide to monitor it. Detections are taken oldest first, so
 the first confirmed plume at a site founds it and later ones join.
 
 Only validated detections are attached (E4): a plume seen at a new source before it was founded
@@ -28,9 +29,9 @@ class AttachParams(BaseModel):
         description="A detection within this distance of a source's point joins it, m",
     )
     watch_radius_m: float | None = Field(
-        default=1_000.0,
+        default=5_000.0,
         gt=0,
-        description="Radius of the candidate watch area around a new source, m; null for none",
+        description="Radius of the candidate point location around a new source, m; null for none",
     )
 
 
@@ -63,12 +64,7 @@ def attach_sources(p: AttachParams, ctx: StepContext) -> dict:
             source_id = src.id
             founded.append(source_id)
             if p.watch_radius_m is not None:
-                area = repo.area_around(
-                    s, lon=det["lon"], lat=det["lat"], radius_m=p.watch_radius_m
-                )
-                repo.add_location(
-                    s, name=src.name, area=area, by="attach_sources", source_id=source_id
-                )
+                repo.add_point(s, source_id, by="attach_sources", radius_m=p.watch_radius_m)
         repo.attach_detection(s, det["id"], source_id)
         attached += 1
         touched.add(source_id)

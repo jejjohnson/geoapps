@@ -1,10 +1,10 @@
 """Recording one EMIT scene's chain run (#8, step 3): looks, plumes and lineage in one transaction.
 
-Every look at a watch area becomes a ``monitor.observation``, with or without a plume and with why
-it was unusable, since persistence needs the looks that found nothing. Every plume becomes a
-``predicted`` detection (E4), and the run that recorded them names the recipe, the model and the
-snapshots it came from (gate S3), through ``LineageTracker``. A scene already recorded by the same
-recipe is skipped, so a retried flow run records nothing twice.
+Every look at a watch area becomes a ``monitor.observation`` at each source under it (#95), with
+or without a plume and with why it was unusable, since persistence needs the looks that found
+nothing. Every plume becomes a ``predicted`` detection (E4), and the run that recorded them names
+the recipe, the model and the snapshots it came from (gate S3), through ``LineageTracker``. A
+scene already recorded by the same recipe is skipped, so a retried flow run records nothing twice.
 
 The chain that produces a ``SceneResult`` is GeoStack's, not this module's: see ``scene``.
 """
@@ -56,7 +56,7 @@ def record_scene(ctx: StepContext, scene: SceneResult) -> dict:
         tracker.log_output(run, scene.evidence.href)
 
     sensor_id = repo.upsert_sensor(s, scene.sensor)
-    detection_at: dict[int, int] = {}
+    plumes_at: dict[int, list[int]] = {}
     for cand in scene.candidates:
         det = repo.add_detection(
             s,
@@ -71,25 +71,28 @@ def record_scene(ctx: StepContext, scene: SceneResult) -> dict:
             pixel_size_m=cand.pixel_size_m,
             run_id=run.id,
         )
-        # a look names one detection: the first plume the chain placed in that area
         if cand.location_id is not None:
-            detection_at.setdefault(cand.location_id, det.id)
+            plumes_at.setdefault(cand.location_id, []).append(det.id)
 
+    n_looks = 0
     for look in scene.looks:
-        repo.add_observation(
+        # a look at an area is a look at each source inside it, each with the plume nearest it
+        looks = repo.add_looks(
             s,
             location_id=look.location_id,
+            event_kind=CH4_PLUME.name,
             observed_at=scene.observed_at,
             valid_fraction=look.valid_fraction,
             detection_limit=look.detection_limit,
             pixel_size_m=look.pixel_size_m,
             sensor_id=sensor_id,
             scene_id=scene.scene_id,
-            detection_id=detection_at.get(look.location_id),
+            detection_ids=plumes_at.get(look.location_id),
             run_id=run.id,
             invalid_reason=look.invalid_reason,
             conditions=look.conditions or None,
         )
+        n_looks += len(looks)
     n_valid = sum(1 for look in scene.looks if look.invalid_reason is None)
     ctx.info(
         f"{scene.scene_id}: {len(scene.looks)} looks ({n_valid} usable), "
@@ -99,6 +102,7 @@ def record_scene(ctx: StepContext, scene: SceneResult) -> dict:
         "scene_id": scene.scene_id,
         "run_id": run.id,
         "looks": len(scene.looks),
+        "source_looks": n_looks,
         "usable_looks": n_valid,
         "detections": len(scene.candidates),
     }

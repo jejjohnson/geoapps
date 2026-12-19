@@ -203,3 +203,30 @@ def test_scene_without_looks_is_recorded_once(db, tmp_path):
     assert run("record_emit_scene", {"path": str(path)})["unchanged"] is True
     with session_scope() as s:
         assert s.scalar(select(func.count()).select_from(Detection)) == 1
+
+
+def test_a_scene_over_an_area_records_a_look_at_each_source(db, tmp_path):
+    """Pad A's area holds two sources (#95): a look at each, the plume at the nearer one; the
+    areas with no source keep a look of their own."""
+    from sqlalchemy import select
+
+    from geoapps_db import repo, session_scope
+    from geoapps_db.models import Detection, Observation
+
+    areas = watch_areas()
+    with session_scope() as s:
+        vent, tank = (
+            repo.add_source(s, name, lon, lat, event_kind="ch4_plume").id
+            for name, lon, lat in (("vent", -103.6015, 31.8992), ("tank", -103.595, 31.905))
+        )
+    out = run("record_emit_scene", {"path": scene_json(tmp_path, areas)})
+    assert (out["looks"], out["source_looks"]) == (3, 4)
+
+    with session_scope() as s:
+        (det,) = s.scalars(select(Detection)).all()
+        looks = s.scalars(select(Observation).order_by(Observation.id)).all()
+        at_a = {lk.source_id: lk.detection_id for lk in looks if lk.location_id == areas[0]}
+        assert at_a == {vent: det.id, tank: None}
+        assert [lk.source_id for lk in looks if lk.location_id != areas[0]] == [None, None]
+        assert [lk["status"] for lk in repo.source_looks(s, vent)] == ["predicted"]
+        assert [lk["status"] for lk in repo.source_looks(s, tank)] == [None]

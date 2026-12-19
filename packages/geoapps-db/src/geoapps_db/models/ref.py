@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from geoapps_db.models.base import Base, CreatedMixin, IdMixin, Timestamp, ValidMixin, _in
 
 SOURCE_STATUSES = ("candidate", "active", "inactive", "retired")
+AREA_KINDS = ("basin", "country", "concession")
 ENTITIES = ("source", "facility", "asset", "org", "detection", "sensor", "location")
 
 
@@ -112,3 +113,25 @@ class Xref(IdMixin, CreatedMixin, Base):
     record_id: Mapped[str] = mapped_column(String(256))
     match_score: Mapped[float | None] = mapped_column(Float)
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class RefArea(IdMixin, CreatedMixin, Base):
+    """A reference area a registry draws (a basin, a country, a concession): read, never monitored.
+
+    The Explorer's region can be one of these; "monitor this region" copies its outline into a
+    ``monitor.location``, so starting to monitor stays a deliberate step.
+    """
+
+    __tablename__ = "area"
+    __table_args__ = (
+        CheckConstraint(_in("kind", AREA_KINDS), name="kind"),
+        UniqueConstraint("kind", "name", "dataset_id"),
+        {"schema": "ref"},
+    )
+
+    name: Mapped[str] = mapped_column(String(256))
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    area = mapped_column(Geometry("MULTIPOLYGON", srid=4326, spatial_index=True), nullable=False)
+    # where the outline came from (URL, licence, checksum); every reference area is imported
+    dataset_id: Mapped[int] = mapped_column(ForeignKey("core.dataset.id"), index=True)
+    attrs: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")

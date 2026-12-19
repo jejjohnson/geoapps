@@ -18,7 +18,12 @@ EVENT_STATUSES = ("open", "closed")
 
 
 class Location(IdMixin, CreatedMixin, Base):
-    """An area of interest around a source or facility: a monitoring decision."""
+    """Where we monitor: an area (a basin, every source inside) or a point (one source).
+
+    A point names its ``source_id`` and its polygon is a buffer of ``radius_m`` around the source,
+    moved with it; an area names no source. Either way ``sensors`` says which sensors' scenes are
+    ingested here.
+    """
 
     __tablename__ = "location"
     __table_args__ = (
@@ -35,6 +40,8 @@ class Location(IdMixin, CreatedMixin, Base):
         ARRAY(String(128)), default=list, server_default="{}"
     )
     revisit_days: Mapped[float | None] = mapped_column(Float)
+    # a point's buffer around its source, kept so the polygon can be redrawn when the source moves
+    radius_m: Mapped[float | None] = mapped_column(Float)
     # overrides of the chain's settings here (threshold τ, minimum plume size); None = defaults
     params: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
@@ -60,7 +67,9 @@ class Observation(IdMixin, CreatedMixin, Base):
     """One look at one location: how much was valid, how fine it was, and the smallest snapshot it could see.
 
     ``detection_limit`` is in the kind's limit mark (kg/h for plumes), so persistence can count
-    only the looks able to see a given size, whatever mix of sensors made them.
+    only the looks able to see a given size, whatever mix of sensors made them. ``source_id``
+    names the source looked at, so a scene over an area holding several sources records a look
+    at each; it is None for a look at an area with no known source inside.
     """
 
     __tablename__ = "observation"
@@ -71,6 +80,9 @@ class Observation(IdMixin, CreatedMixin, Base):
 
     location_id: Mapped[int] = mapped_column(
         ForeignKey("monitor.location.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ref.source.id", ondelete="CASCADE"), index=True
     )
     sensor_id: Mapped[int | None] = mapped_column(ForeignKey("ref.sensor.id"))
     scene_id: Mapped[str | None] = mapped_column(String(256))
