@@ -163,6 +163,20 @@ def test_one_scene_counts_once_for_a_source_seen_through_its_point_and_its_area(
     assert repo.persistence(session, basin.id)["n_valid"] == 1
 
 
+def test_a_cloudy_look_through_the_point_does_not_hide_a_clear_one_through_the_area(session):
+    pad, *_ = pads(session)
+    basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
+    point = repo.add_point(session, pad, by="eman")
+    look = {"event_kind": KIND, "observed_at": day(0), "scene_id": "EMIT_6"}
+    repo.add_looks(
+        session, location_id=point.id, valid_fraction=0.2, invalid_reason="cloud", **look
+    )
+    repo.add_looks(session, location_id=basin.id, valid_fraction=0.9, **look)
+
+    (at_pad,) = repo.source_looks(session, pad)
+    assert at_pad["valid"] is True and at_pad["status"] is None
+
+
 def test_a_plume_seen_through_the_area_counts_for_the_area_and_the_source(session):
     """The point's look is clear and the area's look at the same source has the plume."""
     pad, *_ = pads(session)

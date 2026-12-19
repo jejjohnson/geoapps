@@ -385,19 +385,27 @@ def persistence(
 _SAW = {"validated": 3, "predicted": 2, "rejected": 1, None: 0}
 
 
+def _rank(row: Any) -> tuple[int, bool, float]:
+    # what the look saw first, then whether it was usable, then how much of it was valid
+    usable = getattr(row, "invalid_reason", None) is None
+    return (_SAW.get(row.status, 0), usable, getattr(row, "valid_fraction", 1.0))
+
+
 def _one_per_scene(rows: Sequence[Any]) -> list[Any]:
     """Looks from one scene, as one look (#95), whatever the rows were selected by.
 
     A scene over an area records a look at each source inside it, and a source seen through its
     point and its area gets a look from each: a location's or a source's history counts the
     scene once, as a detection when any of its looks had a validated plume, pending when any
-    had a predicted one, and clear otherwise. A look with no scene id stands alone.
+    had a predicted one, and clear otherwise; among looks that saw the same, a usable one (no
+    invalid reason, the most valid area) stands for the scene. A look with no scene id stands
+    alone.
     """
     by_scene: dict[Any, Any] = {}
     for row in rows:
         key = (row.scene_id, row.sensor_id, row.observed_at) if row.scene_id else row.id
         kept = by_scene.get(key)
-        if kept is None or _SAW.get(row.status, 0) > _SAW.get(kept.status, 0):
+        if kept is None or _rank(row) > _rank(kept):
             by_scene[key] = row
     return list(by_scene.values())
 
