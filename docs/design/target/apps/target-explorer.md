@@ -2,6 +2,8 @@
 
 Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked in #94
 
+> **Moved 19 Dec 2026** from `docs/design/08-explorer.md` into the target state's app pages ([design index](../../design-index.md)). The design itself is unchanged; what it shares with the other apps is now in the [core](../core/target-principles.md), which wins where the two differ, and "Where this leaves the other documents" became "Adds to core".
+
 ## In short
 
 - **The Explorer owns the first three links of the data model.** Monitoring locations, which sensors monitor each one, and which scenes we ingest for them. Retrieval, detection, review and attribution run downstream (pipelines, the Labeller, Attribution); the Explorer never decides a plume, it shows what those found.
@@ -228,8 +230,20 @@ Actions split by what they cost. Anyone signed in does what is free or bounded: 
 3. Whether quantification needs its own minimum-wind filter, apart from coverage's.
 4. The plume layer on the globe: a count per cell (as drawn), a total flux per cell, or the share of a cell's looks with a plume; and whether other providers' plumes (Carbon Mapper's, MARS's public list) are a second layer beside ours.
 
-## Where this leaves the other documents
+## Uses from core
+
+- [principles](../core/target-principles.md)
+- [objects and their lifecycle](../core/target-objects.md)
+- [provenance and history](../core/target-provenance.md)
+- [the shell](../core/target-shell.md)
+- [who may do what](../core/target-access.md)
+- [jobs, schedules and rules](../core/target-jobs-and-rules.md)
+- [deployment](../core/target-deployment.md)
+
+## Adds to core
+
+What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.
 
 - **The design plan.** Stage 6 and workstream H are this page now: the gain of H5 becomes a count of likely new clear looks until persistence is defined, staging expires after 14 days rather than 30, and the public catalog list of the storage table is the licence record of the instance config.
-- **The data model.** `monitor.observation` gains a `source_id`, `ref` gains reference areas, and new tables hold the coverage product, estimate/fact pairs and tasking requests; [the data model](03-data-model.md) takes them as they land.
+- **The data model.** `monitor.observation` gains a `source_id`, `ref` gains reference areas, and new tables hold the coverage product, estimate/fact pairs and tasking requests; [the data model](../../03-data-model.md) takes them as they land.
 - **The apps' pages.** The Explorer page (#71) describes what is built and points here for the rest.

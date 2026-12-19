@@ -1,6 +1,6 @@
 # Target: pipelines, contracts and streams
 
-Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; the shared half of [07](../../07-workbench-and-lab.md) (decided in review, tracked in #82), with [02](../../02-end-to-end-pipeline.md) and workstream K of the design plan
+Dec 19, 2026 · \@J. Emmanuel Johnson · target state, shared by every app; the shared half of [the Lab](../apps/target-lab.md) (decided in review, tracked in #82), with [02](../../02-end-to-end-pipeline.md) and workstream K of the design plan
 
 Every app reads what pipelines produce; the Lab is where they are built and promoted. This page is what every app can rely on about them.
 

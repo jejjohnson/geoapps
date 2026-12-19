@@ -40,7 +40,7 @@ erDiagram
 
 | Adds | For | From |
 |---|---|---|
-| production rows per stream: version, `valid`, promoted from, by whom, the evidence; superseded marks | promotion | Lab ([07](../../07-workbench-and-lab.md), #84) |
+| production rows per stream: version, `valid`, promoted from, by whom, the evidence; superseded marks | promotion | [Lab](../apps/target-lab.md) (#84) |
 | a kind-agnostic result envelope (today's `SceneResult` is methane-shaped), marks per kind | recording any pipeline's output | Lab (#83) |
 
 ## ref
@@ -54,7 +54,7 @@ erDiagram
 
 | Adds | For | From |
 |---|---|---|
-| the ladder on detections and labels (candidate, draft, labelled, confirmed, public) | one lifecycle everywhere | Labeller ([09](../../09-labeller.md)) |
+| the ladder on detections and labels (candidate, draft, labelled, confirmed, public) | one lifecycle everywhere | [Labeller](../apps/target-labeller.md) |
 | drafts: an analyst's unsigned outline | candidate mode | Labeller |
 | redraw reasons; the imagery seen, recorded with a label | credit, provenance | Labeller |
 | locked predictions: a label references its prediction and refuses its delete; no delete on predictions | nothing deleted | Labeller |
@@ -64,7 +64,7 @@ erDiagram
 
 | Adds | For | From |
 |---|---|---|
-| a plume's proposal: its candidates, their terms and probabilities, the unknown share, its pinned inputs | scoring with the wind, reruns | Attribution ([11](../../11-attribution.md)) |
+| a plume's proposal: its candidates, their terms and probabilities, the unknown share, its pinned inputs | scoring with the wind, reruns | [Attribution](../apps/target-attribution.md) |
 | a preferred flag with a reason on inventory links | inventories that disagree | Attribution |
 
 ## monitor
@@ -77,7 +77,7 @@ erDiagram
 | estimate/fact pairs | tuning estimates | Explorer (#98) |
 | tasking requests, with budgets | the next two weeks | Explorer (#110) |
 | staging: checks, promotion, expiry | ingest | Explorer (#107) |
-| an end counter on a source, opened by its last plume or a claimed repair | ended and back on | Watchlist ([10](../../10-watchlist.md)) |
+| an end counter on a source, opened by its last plume or a claimed repair | ended and back on | [Watchlist](../apps/target-watchlist.md) |
 
 ## notify
 
@@ -95,4 +95,4 @@ Totals over a window from a source's events, roll-ups over any set of sources, w
 
 ## Sheets
 
-The team table's history per cell and its suggestions live with each sheet: a core sheet's in a core schema once core sheets become editable, a plug-in's sheets in the plug-in's schema ([12](../../12-team-table.md)).
+The team table's history per cell and its suggestions live with each sheet: a core sheet's in a core schema once core sheets become editable, a plug-in's sheets in the plug-in's schema ([the team table](../apps/target-team-table.md)).

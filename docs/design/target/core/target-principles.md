@@ -18,7 +18,7 @@ Every app owns one kind of decision and only reads the others'. When it disagree
 | Research | 5 · Analyse | nothing downstream: scratch and sandbox streams only | anything production reads |
 | Team table | | the cells of a sheet, under the rules the backend declares | the core facts it reads (plumes, sources, operators) |
 
-The Lab's name is "the Lab" (the design plan's "Model lab" became it when it grew from models to pipelines, [07](../../07-workbench-and-lab.md)).
+The Lab's name is "the Lab" (the design plan's "Model lab" became it when it grew from models to pipelines, [the Lab](../apps/target-lab.md)).
 
 ## The decision chain
 

@@ -2,6 +2,8 @@
 
 Dec 18, 2026 · \@J. Emmanuel Johnson · draft in review: the design below has been shaped in review, but its open questions are not decided yet and no issues are filed
 
+> **Moved 19 Dec 2026** from `docs/design/11-attribution.md` into the target state's app pages ([design index](../../design-index.md)). The design itself is unchanged; what it shares with the other apps is now in the [core](../core/target-principles.md), which wins where the two differ, and "Where this leaves the other documents" became "Adds to core".
+
 ## In short
 
 - **Three links, three questions.** Which source did this plume come from; which facility does that source sit on; and who operated that facility, and which governments answer for it, on the day of the plume. The first is a decision about one plume, the second about one place, and the third is a matter of record, each link true over a time range.
@@ -38,7 +40,7 @@ The first link, from a plume to its source, has no app at all. The step `attach_
 
 ## Where it sits
 
-Attribution is phase 4 of the methane campaign, and in the order of decisions it sits between the Labeller and the Watchlist. The Labeller decides that a plume is real; Attribution decides whose it is; the Watchlist tells people and follows the source; and outreach, a plug-in's, takes it outside once the evidence has been checked twice. The Watchlist's draft ([`10-watchlist.md`](10-watchlist.md)) already leans on this: a plume no source explains waits here, the new source rule fires on a decision made here, "not this source" is a request made to here, and "source attributed" is one of the checks before an alert is ready to notify.
+Attribution is phase 4 of the methane campaign, and in the order of decisions it sits between the Labeller and the Watchlist. The Labeller decides that a plume is real; Attribution decides whose it is; the Watchlist tells people and follows the source; and outreach, a plug-in's, takes it outside once the evidence has been checked twice. The Watchlist's draft ([`target-watchlist.md`](target-watchlist.md)) already leans on this: a plume no source explains waits here, the new source rule fires on a decision made here, "not this source" is a request made to here, and "source attributed" is one of the checks before an alert is ready to notify.
 
 It answers three questions, and they are different kinds of question. **Which source did this plume come from?** is a judgement about one plume, made from its origin, the wind and the places nearby. **Which facility does this source sit on?** is a judgement about one place, made once and revisited rarely. **Who operated that facility on the day, and which governments answer for it?** is a matter of record, taken from inventories and registries, true over a time range and changed by new rows rather than edits.
 
@@ -83,7 +85,7 @@ The step keeps its job of proposing, and loses the job of deciding anything that
 A plume in the queue opens on a decision page. On the left is a map of the plume's surroundings (its outline and origin, an arrow for the wind at the overpass, and every candidate within the search radius, each with a line to the origin); on the right the candidates as rows, with their distance, their angle off the wind, the two terms of their weight and their probability, and the unknown share at the bottom. There are four answers:
 
 - **This source:** the plume joins a known source.
-- **A new source at this facility:** a source is founded at the plume's origin, linked to a facility that had none (well W-311 for plume 4103). Its founding plume does not count for its persistence ([data model](03-data-model.md), §7).
+- **A new source at this facility:** a source is founded at the plume's origin, linked to a facility that had none (well W-311 for plume 4103). Its founding plume does not count for its persistence ([data model](../../03-data-model.md), §7).
 - **A new source, facility not known:** founded with no facility, which leaves it unable to be notified until one is linked.
 - **Can't tell:** the plume stays without a source, with a reason (two candidates too close to call, an origin too uncertain), and can be asked about again.
 
@@ -136,7 +138,7 @@ One kind of plume needs more than this page: a TROPOMI plume at 7 km. Its search
 
 ## Settled so far
 
-The review of 18 December 2026 took this draft as drawn; its open questions below are not settled. Two decisions came earlier, from the Watchlist's review ([`10-watchlist.md`](10-watchlist.md)), and this design is built on them:
+The review of 18 December 2026 took this draft as drawn; its open questions below are not settled. Two decisions came earlier, from the Watchlist's review ([`target-watchlist.md`](target-watchlist.md)), and this design is built on them:
 
 | Settled | Instead of |
 | --- | --- |
@@ -144,6 +146,8 @@ The review of 18 December 2026 took this draft as drawn; its open questions belo
 | The Watchlist asks rather than decides: "not this source" is a request to Attribution, and the alert follows the answer | a dismissal in the Watchlist acting as an attribution verdict |
 
 ## Open questions
+
+> **Decided 19 Dec 2026** (question 2). A step may propose a source, but a source is validated in two rounds, as a plume is: one attributor accepts it and a second confirms it ([objects and their lifecycle](../core/target-objects.md)). That the new source rule and "source attributed" then wait for the confirmed rung (question 3) is proposed there, not yet decided.
 
 1. **Attaching on its own.** When one known source takes 0.8 of the probability (as drawn)? Should it also need a margin over the second candidate, or the plume's own axis to agree with the wind?
 2. **Founding a source.** Any attributor (as drawn), or a second one too, since a new source fires the Watchlist's new source rule and proposes a monitoring location?
@@ -161,11 +165,21 @@ The review of 18 December 2026 took this draft as drawn; its open questions belo
 14. **One source page or three.** Attribution's (who answered for it), the Watchlist's (its looks and persistence) and the Labeller's (its plumes and labels): three pages that link to each other (as drawn), or one page with a tab per app? (The Watchlist's open question 14 asks the same.)
 15. **What is public.** An operator's name next to a plume is sensitive until outreach has happened: which links does the public export carry, and when (the kind's publish policy)?
 
-## Where this leaves the other documents
+## Uses from core
+
+- [principles](../core/target-principles.md)
+- [objects and their lifecycle](../core/target-objects.md)
+- [provenance and history](../core/target-provenance.md)
+- [requests between apps](../core/target-requests.md)
+- [who may do what](../core/target-access.md)
+
+## Adds to core
+
+What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.
 
 - **The design plan.** Stage 3 and workstream F are placed here; F1's scoring now also decides the first link (plume to source), F2's pinned inputs are stored with every proposal, and F3's conflicting inventories become queue items with a preferred link.
-- **The data model.** A plume's proposal with its candidates and inputs, requests, and a preferred flag with a reason on inventory links are new to `attribution`; `attach_sources` stops founding sources. [`03-data-model.md`](03-data-model.md) gains them when this design is decided.
-- **The Labeller.** It receives "check the origin" requests; its lifecycle decides which plumes reach Attribution ([`09-labeller.md`](09-labeller.md)).
-- **The Watchlist.** Its new source rule, its "not this source" requests and its "source attributed" check are answered here ([`10-watchlist.md`](10-watchlist.md)).
-- **The Explorer.** A source founded here gets a point location proposed there; a candidate in its Discover that becomes a source goes through this decision ([`08-explorer.md`](08-explorer.md)).
-- **The plug-ins.** Outreach reads the organisations as of a date; contacts stay in the plug-in's schema ([`06-plug-ins.md`](06-plug-ins.md)).
+- **The data model.** A plume's proposal with its candidates and inputs, requests, and a preferred flag with a reason on inventory links are new to `attribution`; `attach_sources` stops founding sources. [`03-data-model.md`](../../03-data-model.md) gains them when this design is decided.
+- **The Labeller.** It receives "check the origin" requests; its lifecycle decides which plumes reach Attribution ([`target-labeller.md`](target-labeller.md)).
+- **The Watchlist.** Its new source rule, its "not this source" requests and its "source attributed" check are answered here ([`target-watchlist.md`](target-watchlist.md)).
+- **The Explorer.** A source founded here gets a point location proposed there; a candidate in its Discover that becomes a source goes through this decision ([`target-explorer.md`](target-explorer.md)).
+- **The plug-ins.** Outreach reads the organisations as of a date; contacts stay in the plug-in's schema ([`06-plug-ins.md`](../../06-plug-ins.md)).

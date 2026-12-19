@@ -2,6 +2,8 @@
 
 Dec 17, 2026 · \@J. Emmanuel Johnson · decided in review; the work is tracked in #82
 
+> **Moved 19 Dec 2026** from `docs/design/07-workbench-and-lab.md` into the target state's app pages ([design index](../../design-index.md)). The design itself is unchanged; what it shares with the other apps is now in the [core](../core/target-principles.md), which wins where the two differ, and "Where this leaves the other documents" became "Adds to core".
+
 ## In short
 
 - **A pipeline is a pipekit `Graph`.** Saving one is `dumps`, loading a saved one is `loads_sandboxed`, which builds nothing unless every class in it is on the allowlist, so people can wire pipelines together without running arbitrary code.
@@ -317,7 +319,18 @@ The canvas view comes when a pipeline outgrows lanes.
 5. Where readers of collections live (geostack #487).
 6. Whether the Lab should become an optional app, for instances that only label and monitor.
 
-## Where this leaves the other documents
+## Uses from core
+
+- [principles](../core/target-principles.md)
+- [pipelines, contracts and streams](../core/target-pipelines.md)
+- [jobs, schedules and rules](../core/target-jobs-and-rules.md)
+- [provenance and history](../core/target-provenance.md)
+- [the shell](../core/target-shell.md)
+- [who may do what](../core/target-access.md)
+
+## Adds to core
+
+What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.
 
 - **The design plan.** The Model lab of workstream J becomes the Lab; J1's promotion extends from models to pipelines, and J4's sandbox streams are where Build and Compare write. Stage 8 (a different wind product) is a variant of the wind lane.
 - **The data levels.** geoapps names levels in its interface now, so its docs follow geostack #486 and say "gate L2" and "level L2" apart ([geoapps #81](https://github.com/jejjohnson/geoapps/issues/81)).
