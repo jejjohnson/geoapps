@@ -40,5 +40,4 @@ The first three to start, since most of the rest waits on them, are the Lab's co
 
 ## Open across apps
 
-- What a one-person instance does with the two-person rules ([access](core/target-access.md)).
 - One source page or three ([Watchlist](apps/target-watchlist.md), open question 14).

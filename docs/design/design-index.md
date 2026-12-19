@@ -64,6 +64,7 @@ These answer places where the app documents disagreed with each other or with th
 - **The lifecycle is the Labeller's ladder**: candidate, draft, labelled, confirmed, public ([the Labeller](target/apps/target-labeller.md)). The Watchlist counts from confirmed plumes.
 - **Sources are validated like plumes.** A step may propose a new source, but a source needs two rounds of validation, as a plume does, before it counts downstream ([Attribution](target/apps/target-attribution.md)).
 - **A wrong-looking alert is a request**, not a dismissal that writes a label ([target-requests](target/core/target-requests.md)); decided.
+- **A solo instance may self-confirm**: the one person does both rounds as separate steps, and the confirmation is marked self-confirmed ([access](target/core/target-access.md)).
 - **Research is left for now**: its app page will be a stub marked not designed yet.
 
 - **A plug-in has six contributions plus `geoapps.sheets`**, and no outreach contribution: outreach is the plug-in's own tab and steps ([plug-ins](target/core/target-plug-ins.md)).
