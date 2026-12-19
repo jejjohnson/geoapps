@@ -66,4 +66,4 @@ These answer places where the app documents disagreed with each other or with th
 - **A wrong-looking alert is a request**, not a dismissal that writes a label ([target-requests](target/core/target-requests.md)); decided.
 - **Research is left for now**: its app page will be a stub marked not designed yet.
 
-Still open: the number of plug-in contributions (six, the proposed `geoapps.sheets`, a possible outreach action), not yet decided.
+- **A plug-in has six contributions plus `geoapps.sheets`**, and no outreach contribution: outreach is the plug-in's own tab and steps ([plug-ins](target/core/target-plug-ins.md)).
