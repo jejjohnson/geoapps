@@ -117,7 +117,7 @@ def test_source_looks_are_the_same_through_a_point_or_an_area(session):
     assert at_neighbour == [next(ob.id for ob in through_area if ob.source_id == neighbour)]
 
 
-def test_one_scene_looks_at_a_source_once_through_its_point_and_its_area(session):
+def test_one_scene_counts_once_for_a_source_seen_through_its_point_and_its_area(session):
     pad, *_ = pads(session)
     basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
     point = repo.add_point(session, pad, by="eman")
@@ -125,12 +125,16 @@ def test_one_scene_looks_at_a_source_once_through_its_point_and_its_area(session
     first = repo.add_looks(session, location_id=point.id, scene_id="EMIT_3", **look)
     second = repo.add_looks(session, location_id=basin.id, scene_id="EMIT_3", **look)
 
+    # each location keeps its own look at the pad, and the pad counts the scene once
     assert [ob.source_id for ob in first] == [pad]
-    assert pad not in [ob.source_id for ob in second] and len(second) == 2
+    assert pad in [ob.source_id for ob in second] and len(second) == 3
     assert len(repo.source_looks(session, pad)) == 1
+    assert repo.persistence(session, point.id)["n_valid"] == 1
+    assert repo.persistence(session, basin.id)["n_valid"] == 1
 
 
-def test_a_plume_seen_through_the_area_reaches_the_look_through_the_point(session):
+def test_a_plume_seen_through_the_area_counts_for_the_area_and_the_source(session):
+    """The point's look is clear and the area's look at the same source has the plume."""
     pad, *_ = pads(session)
     basin = repo.add_location(session, name="basin", area=BASIN, by="eman")
     point = repo.add_point(session, pad, by="eman")
@@ -138,9 +142,16 @@ def test_a_plume_seen_through_the_area_reaches_the_look_through_the_point(sessio
     look = {"event_kind": KIND, "observed_at": day(0), "valid_fraction": 0.9}
     repo.add_looks(session, location_id=point.id, scene_id="EMIT_4", **look)
     repo.add_looks(session, location_id=basin.id, scene_id="EMIT_4", detection_ids=[plume], **look)
+    repo.record_verdict(session, plume, verdict="confirm", analyst="eman", rechain=False)
 
     (at_pad,) = repo.source_looks(session, pad)
-    assert at_pad["status"] == "predicted"
+    assert at_pad["status"] == "validated"
+    assert repo.persistence(session, basin.id)["n_det"] == 1
+    # the clear look through the point does not bound the event the plume opens
+    repo.attach_detection(session, plume, pad)
+    repo.rechain_events(session, pad, now=day(1))
+    (event,) = repo.events_for_source(session, pad)
+    assert event["t_a"] is None and event["t_d"] is None
 
 
 def test_an_area_counts_a_scene_once_in_its_persistence(session):

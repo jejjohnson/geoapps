@@ -252,9 +252,9 @@ def add_looks(
     A point holds its own source and an area every source inside it; an area with none records
     one look of its own (``source_id`` None). Each plume of ``detection_ids`` goes to the look at
     the source nearest its origin (its outline's centroid when it has none), so a plume at one
-    pad is not a detection at its neighbours; a look names one plume, the first. A source this
-    run already looked at in this scene (through its point and its area) is looked at once: the
-    first look recorded stands.
+    pad is not a detection at its neighbours; a look names one plume, the first. A source seen
+    through its point and its area in one scene gets a look from each, so each location keeps
+    its own history; ``source_looks`` and ``rechain_events`` count that scene once.
     """
     sources: list[int | None] = list(
         sources_in_location(session, location_id, event_kind=event_kind)
@@ -267,19 +267,6 @@ def add_looks(
         sources = [None]
     looks = []
     for source_id in sources:
-        if source_id is not None and scene_id is not None:
-            seen = select(Observation).where(
-                Observation.source_id == source_id,
-                Observation.scene_id == scene_id,
-                Observation.run_id.is_not_distinct_from(run_id),
-            )
-            earlier = session.scalars(seen.limit(1)).first()
-            if earlier is not None:
-                # looked at already this scene: a plume this look saw at it still counts there
-                if earlier.detection_id is None and source_id in plume_at:
-                    earlier.detection_id = plume_at[source_id]
-                    session.flush()
-                continue
         looks.append(
             add_observation(
                 session,
@@ -378,11 +365,12 @@ _SAW = {"validated": 3, "predicted": 2, "rejected": 1, None: 0}
 
 
 def _one_per_scene(rows: Sequence[Any]) -> list[Any]:
-    """An area's looks at its sources in one scene, as one look at the area (#95).
+    """Looks from one scene, as one look (#95), whatever the rows were selected by.
 
-    A scene over an area records a look at each source inside it; persistence of the location
-    counts the scene once, as a detection when any source's look had a validated plume, pending
-    when any had a predicted one, and clear otherwise. A look with no scene id stands alone.
+    A scene over an area records a look at each source inside it, and a source seen through its
+    point and its area gets a look from each: a location's or a source's history counts the
+    scene once, as a detection when any of its looks had a validated plume, pending when any
+    had a predicted one, and clear otherwise. A look with no scene id stands alone.
     """
     by_scene: dict[Any, Any] = {}
     for row in rows:
@@ -419,6 +407,7 @@ def source_looks(
             Observation.valid_fraction,
             Observation.invalid_reason,
             Observation.sensor_id,
+            Observation.scene_id,
             Detection.status,
             Detection.marks,
         )
@@ -431,6 +420,7 @@ def source_looks(
         stmt = stmt.where(Observation.observed_at >= start)
     if end:
         stmt = stmt.where(Observation.observed_at < end)
+    looks = sorted(_one_per_scene(session.execute(stmt).all()), key=lambda r: (r.observed_at, r.id))
     return [
         {
             "observation_id": r.id,
@@ -440,7 +430,7 @@ def source_looks(
             "status": r.status,
             "marks": r.marks,
         }
-        for r in session.execute(stmt)
+        for r in looks
     ]
 
 
@@ -487,16 +477,23 @@ def rechain_events(
     ).all()
     # a clear look found nothing, or found a plume that review rejected; a look whose
     # plume is still predicted is undecided and bounds nothing (E4)
-    clear = session.scalars(
-        select(Observation.observed_at)
+    looks = session.execute(
+        select(
+            Observation.id,
+            Observation.scene_id,
+            Observation.sensor_id,
+            Observation.observed_at,
+            Detection.status,
+        )
         .join(Location, Location.id == Observation.location_id)
         .outerjoin(Detection, Detection.id == Observation.detection_id)
-        .where(
-            _looks_at(source_id),
-            Observation.valid_fraction >= 0.5,
-            or_(Observation.detection_id.is_(None), Detection.status == "rejected"),
-        )
+        .where(_looks_at(source_id), Observation.valid_fraction >= 0.5)
     ).all()
+    clear = [
+        lk.observed_at
+        for lk in _one_per_scene(looks)
+        if lk.status is None or lk.status == "rejected"
+    ]
     session.execute(delete(Event).where(Event.source_id == source_id))
     session.flush()
     if not dets:
