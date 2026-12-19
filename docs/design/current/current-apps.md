@@ -1,0 +1,45 @@
+# Current state: the apps
+
+Dec 19, 2026 · \@J. Emmanuel Johnson · current state: true of `main` at `f684161`; change this page in the PR that changes what it describes
+
+The shell (`@geoapps/shell`) draws one map, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets) and one tab per registered app, with Jobs last. geoapps' own web build registers four core apps. Apps share objects through the API and the shell's context, never by importing each other; one app sends the user to another with `setTab` and `selectSource`, and no view has an address of its own.
+
+The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth map served by the app itself, which it falls back to when a remote basemap cannot be reached.
+
+## Validate (target: the Labeller)
+
+The queue of `predicted` detections, highest priority first (`repo.queue`, π_d from `geoapps_core.priority`), with `j` and `k` to step through it. For the current plume it shows the flux and its uncertainty, the probability `p`, the priority and the scene, and a link to its source. The analyst confirms or rejects, with an optional note. Redraw exists in the API (`POST /api/detections/{id}/verdict`) but not in the app.
+
+Routes: `GET /api/detections`, `GET /api/queue`, `POST /api/detections/{id}/verdict`, `GET /api/detections/{id}/relations`.
+
+## Sources (target: Attribution)
+
+The list of sources, filtered by name, country or sector, and one source's page: its country, sector, when it was seen and its detections; a strip of each detection's flux over time with its events shaded (events are chained from validated detections only, and close after 30 days without a plume when no clear looks are recorded); and who is behind it (facility, asset, operator, government) as of today. **Propose** lists facilities within 2 km with a score; each is confirmed or rejected.
+
+Routes: `GET /api/sources`, `GET /api/sources/{id}`, `GET /api/facilities`, `GET /api/events`, `POST /api/sources/{id}/propose`, `POST /api/attributions/{link_id}`.
+
+## Watches (target: the Watchlist)
+
+A watch is the map's current view, with a name and an optional minimum flux. Every validated plume inside a watch raises an alert (in `record_verdict`); the alert can be kept, or dismissed with a reason, which writes a `notify.feedback` row that nothing reads. Alerts land only in the app: outbound notifications come later.
+
+Routes: `GET /api/watches`, `POST /api/watches`, `GET /api/alerts`, `PATCH /api/alerts/{id}`, `GET /api/feedback`.
+
+## Explore (target: the Explorer)
+
+A search of one configured STAC catalog over the map's view: a collection, a date range and a stretch for previews. Results list each item's footprint and its COG assets, which preview through titiler. Nothing is ingested from here; the search runs `pystac_client` in the route.
+
+Routes: `GET /api/explore/search`.
+
+## Jobs (the shell's)
+
+Every registered step with its parameter schema, a JSON form filled with its defaults, and the jobs submitted, with their state.
+
+Routes: `GET /api/etl`, `POST /api/etl/{name}/jobs`, `GET /api/jobs/{id}`.
+
+## Shared routes
+
+`GET /api/health`, `/api/stats`, `/api/config`, `/api/kinds`, `/api/sensors`, `/api/datasets`.
+
+## Not yet
+
+The Lab, Research and the team table have no tab. There is no sign-in: the API takes the user's name from an `X-Geoapps-User` header, and every user may do everything.

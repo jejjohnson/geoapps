@@ -31,6 +31,16 @@ project:
         - file: docs/analysis.md
     - title: Design
       children:
+        - file: docs/design/design-index.md
+        - title: Current state
+          children:
+            - file: docs/design/current/current-overview.md
+            - file: docs/design/current/current-packages.md
+            - file: docs/design/current/current-data-model.md
+            - file: docs/design/current/current-pipeline.md
+            - file: docs/design/current/current-kinds.md
+            - file: docs/design/current/current-plug-ins.md
+            - file: docs/design/current/current-apps.md
         - file: docs/design/01-design-plan.md
         - file: docs/design/02-end-to-end-pipeline.md
         - file: docs/design/03-data-model.md
