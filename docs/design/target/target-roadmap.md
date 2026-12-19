@@ -40,4 +40,4 @@ The first three to start, since most of the rest waits on them, are the Lab's co
 
 ## Open across apps
 
-- One source page or three ([Watchlist](apps/target-watchlist.md), open question 14).
+None since 19 Dec 2026: the questions that spanned apps are decided ([design index](../design-index.md)). Each app page keeps its own open questions.

@@ -149,6 +149,8 @@ The review of 18 December 2026 took this draft as drawn; its open questions belo
 
 > **Decided 19 Dec 2026** (question 2). A step may propose a source, but a source is validated in two rounds, as a plume is: one attributor accepts it and a second confirms it ([objects and their lifecycle](../core/target-objects.md)). That the new source rule and "source attributed" then wait for the confirmed rung (question 3) is proposed there, not yet decided.
 
+> **Decided 19 Dec 2026** (question 14). One source page with a tab per app, drawn by the shell; Attribution's chain is its tab, in place of a page of its own ([the shell](../core/target-shell.md)).
+
 1. **Attaching on its own.** When one known source takes 0.8 of the probability (as drawn)? Should it also need a margin over the second candidate, or the plume's own axis to agree with the wind?
 2. **Founding a source.** Any attributor (as drawn), or a second one too, since a new source fires the Watchlist's new source rule and proposes a monitoring location?
 3. **A second check before outreach.** Is one attributor's decision enough for the Watchlist's "source attributed" (as drawn), or does outreach need a second attributor, as it needs a confirmed label?
