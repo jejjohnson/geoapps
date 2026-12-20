@@ -16,6 +16,7 @@ Trace-gas plumes, oil spills, floods, heavy rain and tropical cyclones all have 
 
 ## Where to start
 
+- [The system map](https://jejjohnson.github.io/geostack/system-map): how GeoApps sits beside GeoKnowledge, GeoBench and the GeoStack libraries, on the entry page the four repositories share.
 - [Getting started](getting-started.md): run the stack with Docker, or each piece by hand, and import your first detections.
 - [The problem](problem.md): why detections are not facts, and the four things that are easy to get wrong.
 - [Six apps](apps.md) and [event kinds](event-kinds.md): what the platform is made of, and what a new kind of event plugs in.
