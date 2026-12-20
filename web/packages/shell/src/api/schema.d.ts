@@ -270,7 +270,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Validation Queue */
+        /**
+         * Validation Queue
+         * @description Candidates to label, or (``rung=labelled``) labelled detections waiting for a second opinion.
+         */
         get: operations["validation_queue_api_queue_get"];
         put?: never;
         post?: never;
@@ -292,6 +295,51 @@ export interface paths {
         /** Verdict */
         post: operations["verdict_api_detections__detection_id__verdict_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labels/{label_id}/retract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retract
+         * @description Close a verdict, keeping it as history; the detection steps down its ladder.
+         */
+        post: operations["retract_api_labels__label_id__retract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/detections/{detection_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft
+         * @description The user's own draft of a detection; nobody else's is ever returned.
+         */
+        get: operations["get_draft_api_detections__detection_id__draft_get"];
+        /**
+         * Put Draft
+         * @description Save the user's outline without signing it; the detection does not move.
+         */
+        put: operations["put_draft_api_detections__detection_id__draft_put"];
+        post?: never;
+        /** Delete Draft */
+        delete: operations["delete_draft_api_detections__detection_id__draft_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -536,6 +584,20 @@ export interface components {
              */
             valid_from?: string | null;
         };
+        /** DraftIn */
+        DraftIn: {
+            /** Geometry */
+            geometry: {
+                [key: string]: unknown;
+            };
+            /** Note */
+            note?: string | null;
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Id */
+            id: number;
+        };
         /** EtlOut */
         EtlOut: {
             /** Name */
@@ -736,6 +798,21 @@ export interface components {
             /** Decided By */
             decided_by: string | null;
         };
+        /** RetractIn */
+        RetractIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** RetractOut */
+        RetractOut: {
+            /** Label Id */
+            label_id: number;
+            /**
+             * Rung
+             * @enum {string}
+             */
+            rung: "candidate" | "labelled" | "confirmed" | "public";
+        };
         /** SensorOut */
         SensorOut: {
             /** Id */
@@ -876,6 +953,16 @@ export interface components {
              * @enum {string}
              */
             status: "predicted" | "validated" | "rejected";
+            /**
+             * Rung
+             * @enum {string}
+             */
+            rung: "candidate" | "labelled" | "confirmed" | "public";
+            /**
+             * Self Confirmed
+             * @description The verdict confirmed the analyst's own (solo instance)
+             */
+            self_confirmed: boolean;
             /** Alerts Raised */
             alerts_raised: number;
         };
@@ -1303,6 +1390,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string | null;
+                rung?: string | null;
                 kind?: string | null;
                 source_id?: number | null;
                 bbox?: string | null;
@@ -1338,6 +1426,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: string | null;
+                rung?: string;
                 limit?: number;
             };
             header?: never;
@@ -1391,6 +1480,144 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VerdictOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retract_api_labels__label_id__retract_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-geoapps-user"?: string | null;
+            };
+            path: {
+                label_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetractOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_draft_api_detections__detection_id__draft_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-geoapps-user"?: string | null;
+            };
+            path: {
+                detection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feature"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_draft_api_detections__detection_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-geoapps-user"?: string | null;
+            };
+            path: {
+                detection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_draft_api_detections__detection_id__draft_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-geoapps-user"?: string | null;
+            };
+            path: {
+                detection_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

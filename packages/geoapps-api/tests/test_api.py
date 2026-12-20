@@ -144,10 +144,44 @@ def test_full_loop(client, flow_runs):
     )
 
     top, second = queue[0]["id"], queue[1]["id"]
+    # an unsigned draft moves nothing, and only its author sees it
+    draft = {"geometry": queue[0]["geometry"], "note": "half done"}
+    assert client.put(f"/api/detections/{top}/draft", json=draft, headers=hdr).status_code == 200
+    assert client.get(f"/api/detections/{top}/draft", headers=hdr).json()["properties"]["note"]
+    assert client.get(f"/api/detections/{top}/draft").json() is None
+
     r = client.post(f"/api/detections/{second}/verdict", json={"verdict": "reject"}, headers=hdr)
-    assert r.json() == {"label_id": r.json()["label_id"], "status": "rejected", "alerts_raised": 0}
+    assert r.json() == {
+        "label_id": r.json()["label_id"],
+        "status": "rejected",
+        "rung": "labelled",
+        "self_confirmed": False,
+        "alerts_raised": 0,
+    }
+    # one analyst's verdict labels a plume; the Watchlist waits for a second (#129)
     r = client.post(f"/api/detections/{top}/verdict", json={"verdict": "confirm"}, headers=hdr)
-    assert r.json()["status"] == "validated" and r.json()["alerts_raised"] == 1
+    assert (r.json()["status"], r.json()["rung"], r.json()["alerts_raised"]) == (
+        "validated",
+        "labelled",
+        0,
+    )
+    first_label = r.json()["label_id"]
+    assert client.get(f"/api/detections/{top}/draft", headers=hdr).json() is None
+    seconds = client.get("/api/queue", params={"rung": "labelled"}).json()["features"]
+    assert {f["id"] for f in seconds} == {top, second}
+    assert (
+        client.post(
+            f"/api/detections/{top}/verdict", json={"verdict": "confirm"}, headers=hdr
+        ).status_code
+        == 409
+    )
+    other = {"X-Geoapps-User": "ana"}
+    r = client.post(f"/api/detections/{top}/verdict", json={"verdict": "confirm"}, headers=other)
+    assert (r.json()["rung"], r.json()["self_confirmed"], r.json()["alerts_raised"]) == (
+        "confirmed",
+        False,
+        1,
+    )
     assert (
         client.post(f"/api/detections/{top}/verdict", json={"verdict": "confirm"}).status_code
         == 409
@@ -156,6 +190,9 @@ def test_full_loop(client, flow_runs):
         client.post("/api/detections/999999/verdict", json={"verdict": "confirm"}).status_code
         == 404
     )
+    r = client.post(f"/api/labels/{r.json()['label_id']}/retract", json={"reason": "misread"})
+    assert r.json()["rung"] == "labelled"
+    assert client.post(f"/api/labels/{first_label}/retract", json={"reason": ""}).status_code == 422
 
     alerts = client.get("/api/alerts", headers=hdr).json()
     assert len(alerts) == 1 and alerts[0]["detection"]["id"] == top

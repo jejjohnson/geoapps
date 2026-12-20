@@ -2,7 +2,7 @@
 
 core         runs, ETLs, jobs, datasets, assertions
 ref          sensors, sources, facilities, reference areas, external ids
-review       detections, labels, label sets               (app 1)
+review       detections, labels, drafts, label sets       (app 1)
 attribution  source → facility links, assets, orgs, roles  (app 2)
 monitor      locations, observations, events, persistence     (apps 3, 4)
 notify       watches, alerts, outbox, feedback             (app 3)
@@ -49,10 +49,12 @@ from geoapps_db.models.ref import (
 )
 from geoapps_db.models.review import (
     RELATIONS,
+    RUNGS,
     STATUSES,
     VERDICTS,
     Detection,
     DetectionRelation,
+    Draft,
     Label,
     LabelSet,
     LabelSetMember,
@@ -65,6 +67,7 @@ __all__ = [
     "NAMING",
     "RELATIONS",
     "ROLES",
+    "RUNGS",
     "RUN_IO_ROLES",
     "SCHEMAS",
     "STATUSES",
@@ -76,6 +79,7 @@ __all__ = [
     "Dataset",
     "Detection",
     "DetectionRelation",
+    "Draft",
     "Etl",
     "Event",
     "Facility",

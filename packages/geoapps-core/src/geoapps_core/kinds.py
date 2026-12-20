@@ -47,6 +47,9 @@ class EventKind:
     # the mark a look's detection limit is expressed in (e.g. q_kg_h): a look with limit L
     # could have seen any snapshot whose limit_mark ≥ L, which is what persistence counts
     limit_mark: str | None = None
+    # two analysts' outlines agree, so a second verdict confirms the first, when
+    # IoU(a, b) ≥ agreement_iou (#129); 0.5 is the label carry-over threshold (E1)
+    agreement_iou: float = 0.5
 
     def validate_marks(self, marks: dict) -> dict:
         """Raise pydantic.ValidationError if the marks do not fit this kind; drop unset fields."""

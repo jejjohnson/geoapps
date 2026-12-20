@@ -20,7 +20,7 @@ A plug-in adds one schema of its own, migrated as an Alembic branch ([current-pl
 
 ## Status
 
-A detection is born `predicted`. Only `repo.record_verdict` changes it: confirm and redraw make it `validated`, reject makes it `rejected`. Only `validated` rows reach sources, events, alerts, persistence and exports (gate E4). Redraw exists in the repository; the web app offers confirm and reject.
+A detection is born `predicted` on the `candidate` rung. Only `repo.record_verdict` changes it: the first verdict makes it `labelled` and says what it is (confirm and redraw make it `validated`, reject makes it `rejected`); a second verdict that agrees with the first (both reject, or outlines with IoU ≥ the kind's `agreement_iou`, 0.5 by default) makes it `confirmed`. On a team instance the second verdict must come from another analyst; on a solo instance (`solo = true` in the instance config) the same person may confirm in a separate step, and the label is marked `self_confirmed`. `repo.retract_verdict` closes a label (`retracted_at`, history kept) and the rung steps down; `review.draft` holds an analyst's unsigned outline, which moves nothing. Only `validated` rows reach sources, events, persistence and exports (gate E4), and only confirmed plumes raise watch alerts (#129). The `public` rung exists but nothing sets it yet. Redraw exists in the repository; the web app offers confirm and reject.
 
 ## Time
 
@@ -253,6 +253,7 @@ erDiagram
         bigint run_id FK
         text kind
         text status
+        text rung
         text scene_id
         timestamptz observed_at
         geometry geom
@@ -273,6 +274,15 @@ erDiagram
         text decided_by
         timestamptz created_at
     }
+    review_draft {
+        bigint id PK
+        bigint detection_id FK
+        text analyst
+        geometry geom
+        text note
+        timestamptz updated_at
+        timestamptz created_at
+    }
     review_label {
         bigint id PK
         bigint detection_id FK
@@ -281,6 +291,10 @@ erDiagram
         text verdict
         text analyst
         text note
+        bool self_confirmed
+        timestamptz retracted_at
+        text retracted_by
+        text retraction_reason
         timestamptz created_at
     }
     review_label_set {
@@ -308,6 +322,7 @@ erDiagram
     core_run |o--o{ review_detection : "run_id"
     review_detection ||--o{ review_detection_relation : "a_id"
     review_detection ||--o{ review_detection_relation : "b_id"
+    review_detection ||--o{ review_draft : "detection_id"
     review_detection |o--o{ review_label : "detection_id"
     review_label_set ||--o{ review_label_set_member : "label_set_id"
     review_label ||--o{ review_label_set_member : "label_id"

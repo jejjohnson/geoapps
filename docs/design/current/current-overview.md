@@ -7,10 +7,10 @@ This part of the design documents says what geoapps does today, and nothing abou
 ## What works end to end
 
 1. Detections arrive from a step (`import_detections`, `import_eye_on_methane`, `seed_demo` or `record_emit_scene`) as `predicted` rows of `review.detection`, each with marks validated against its event kind and a priority for the queue.
-2. An analyst confirms or rejects each one in the Validate tab; `repo.record_verdict` writes the label, moves the status to `validated` or `rejected`, rebuilds the source's events and raises any watch alerts, in one transaction.
+2. An analyst confirms or rejects each one in the Validate tab; `repo.record_verdict` writes the label, moves the detection to `labelled` with the status `validated` or `rejected`, and rebuilds the source's events, in one transaction. A second analyst's verdict that agrees moves it to `confirmed` and raises any watch alerts (#129).
 3. `attach_sources` joins each validated detection to the nearest source of its kind within 500 m, or founds a new source there.
 4. A source can be proposed to facilities and decided in the Sources tab; facilities link to assets, operators and governments, each link valid over a time range.
-5. A watch over the map's view raises an alert for each validated plume above its flux; the analyst keeps or dismisses it, and a dismissal writes a `notify.feedback` row.
+5. A watch over the map's view raises an alert for each confirmed plume above its flux; the analyst keeps or dismisses it, and a dismissal writes a `notify.feedback` row.
 6. `fit_ch4_persistence` fits each methane source's persistence weekly from its looks.
 7. Every step runs as a job: a `core.job` row and a Prefect flow run, listed in the Jobs tab.
 

@@ -574,6 +574,23 @@
             }
           },
           {
+            "name": "rung",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(candidate|labelled|confirmed|public)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rung"
+            }
+          },
+          {
             "name": "kind",
             "in": "query",
             "required": false,
@@ -664,6 +681,7 @@
           "label"
         ],
         "summary": "Validation Queue",
+        "description": "Candidates to label, or (``rung=labelled``) labelled detections waiting for a second opinion.",
         "operationId": "validation_queue_api_queue_get",
         "parameters": [
           {
@@ -680,6 +698,17 @@
                 }
               ],
               "title": "Kind"
+            }
+          },
+          {
+            "name": "rung",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(candidate|labelled)$",
+              "default": "candidate",
+              "title": "Rung"
             }
           },
           {
@@ -773,6 +802,258 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/labels/{label_id}/retract": {
+      "post": {
+        "tags": [
+          "label"
+        ],
+        "summary": "Retract",
+        "description": "Close a verdict, keeping it as history; the detection steps down its ladder.",
+        "operationId": "retract_api_labels__label_id__retract_post",
+        "parameters": [
+          {
+            "name": "label_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Label Id"
+            }
+          },
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetractIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetractOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/detections/{detection_id}/draft": {
+      "get": {
+        "tags": [
+          "label"
+        ],
+        "summary": "Get Draft",
+        "description": "The user's own draft of a detection; nobody else's is ever returned.",
+        "operationId": "get_draft_api_detections__detection_id__draft_get",
+        "parameters": [
+          {
+            "name": "detection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Detection Id"
+            }
+          },
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Feature"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Draft Api Detections  Detection Id  Draft Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "label"
+        ],
+        "summary": "Put Draft",
+        "description": "Save the user's outline without signing it; the detection does not move.",
+        "operationId": "put_draft_api_detections__detection_id__draft_put",
+        "parameters": [
+          {
+            "name": "detection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Detection Id"
+            }
+          },
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "label"
+        ],
+        "summary": "Delete Draft",
+        "operationId": "delete_draft_api_detections__detection_id__draft_delete",
+        "parameters": [
+          {
+            "name": "detection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Detection Id"
+            }
+          },
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1577,6 +1858,44 @@
         ],
         "title": "DecisionIn"
       },
+      "DraftIn": {
+        "properties": {
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geometry"
+        ],
+        "title": "DraftIn"
+      },
+      "DraftOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DraftOut"
+      },
       "EtlOut": {
         "properties": {
           "name": {
@@ -2130,6 +2449,44 @@
         ],
         "title": "RelationOut"
       },
+      "RetractIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "RetractIn"
+      },
+      "RetractOut": {
+        "properties": {
+          "label_id": {
+            "type": "integer",
+            "title": "Label Id"
+          },
+          "rung": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "labelled",
+              "confirmed",
+              "public"
+            ],
+            "title": "Rung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label_id",
+          "rung"
+        ],
+        "title": "RetractOut"
+      },
       "SensorOut": {
         "properties": {
           "id": {
@@ -2584,6 +2941,21 @@
             ],
             "title": "Status"
           },
+          "rung": {
+            "type": "string",
+            "enum": [
+              "candidate",
+              "labelled",
+              "confirmed",
+              "public"
+            ],
+            "title": "Rung"
+          },
+          "self_confirmed": {
+            "type": "boolean",
+            "title": "Self Confirmed",
+            "description": "The verdict confirmed the analyst's own (solo instance)"
+          },
           "alerts_raised": {
             "type": "integer",
             "title": "Alerts Raised"
@@ -2593,6 +2965,8 @@
         "required": [
           "label_id",
           "status",
+          "rung",
+          "self_confirmed",
           "alerts_raised"
         ],
         "title": "VerdictOut"

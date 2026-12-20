@@ -1,20 +1,33 @@
 """review (app 1): detections, the labels people give them, and frozen label sets.
 
-- a detection is born ``predicted``; only a label changes it (E4)
-- labels are append-only and anchored to scene + geometry, not only to a detection id (E1)
+- a detection is born ``predicted`` on the ``candidate`` rung; only a label changes it (E4)
+- labels are append-only and anchored to scene + geometry, not only to a detection id (E1);
+  a retracted label is closed (``retracted_at``), never deleted (#129)
+- a draft is an analyst's unsigned outline: theirs alone, it moves nothing and may be discarded
 """
 
 from datetime import datetime
 from typing import Any
 
 from geoalchemy2 import Geometry
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from geoapps_db.models.base import Base, CreatedMixin, IdMixin, Timestamp, _in
 
 STATUSES = ("predicted", "validated", "rejected")
+RUNGS = ("candidate", "labelled", "confirmed", "public")
 VERDICTS = ("confirm", "redraw", "reject")
 RELATIONS = ("same_moment", "contains", "duplicate")
 
@@ -23,11 +36,20 @@ class Detection(IdMixin, CreatedMixin, Base):
     """One snapshot of an event: an outline, or a point when only its location is known."""
 
     __tablename__ = "detection"
-    __table_args__ = (CheckConstraint(_in("status", STATUSES), name="status"), {"schema": "review"})
+    __table_args__ = (
+        CheckConstraint(_in("status", STATUSES), name="status"),
+        CheckConstraint(_in("rung", RUNGS), name="rung"),
+        {"schema": "review"},
+    )
 
     kind: Mapped[str] = mapped_column(String(64), index=True)
+    # what review decided it is (a plume or not) ...
     status: Mapped[str] = mapped_column(
         String(16), default="predicted", server_default="predicted", index=True
+    )
+    # ... and how far up the ladder review has taken it (#129)
+    rung: Mapped[str] = mapped_column(
+        String(16), default="candidate", server_default="candidate", index=True
     )
     sensor_id: Mapped[int | None] = mapped_column(ForeignKey("ref.sensor.id"), index=True)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("ref.source.id"), index=True)
@@ -64,8 +86,29 @@ class Label(IdMixin, CreatedMixin, Base):
     verdict: Mapped[str] = mapped_column(String(16))
     analyst: Mapped[str] = mapped_column(String(128), index=True)  # a user, or "provider:<name>"
     note: Mapped[str | None] = mapped_column(Text)
+    # the second verdict that confirmed the first was the same person's, on a solo instance
+    self_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # a retracted verdict is closed, not deleted: it no longer counts on the ladder
+    retracted_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    retracted_by: Mapped[str | None] = mapped_column(String(128))
+    retraction_reason: Mapped[str | None] = mapped_column(Text)
 
     detection: Mapped[Detection | None] = relationship(back_populates="labels")
+
+
+class Draft(IdMixin, CreatedMixin, Base):
+    """An analyst's outline of a detection, saved and not signed: theirs alone, it reaches nothing."""
+
+    __tablename__ = "draft"
+    __table_args__ = (UniqueConstraint("detection_id", "analyst"), {"schema": "review"})
+
+    detection_id: Mapped[int] = mapped_column(
+        ForeignKey("review.detection.id", ondelete="CASCADE"), index=True
+    )
+    analyst: Mapped[str] = mapped_column(String(128))
+    geom = mapped_column(Geometry("GEOMETRY", srid=4326, spatial_index=False), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
 
 
 class DetectionRelation(IdMixin, CreatedMixin, Base):

@@ -4,6 +4,9 @@
 name = "geoapps"
 # where the browser reaches titiler; GEOAPPS_TITILER_URL overrides it
 titiler_url = "http://localhost:8001"
+# one person runs this instance: they may confirm their own verdicts in a separate step, marked
+# self-confirmed; a team instance (false) needs a second analyst to confirm a plume
+solo = false
 
 [storage]
 root = "file:///data/geoapps"
