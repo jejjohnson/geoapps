@@ -43,6 +43,9 @@ class InstanceConfig(BaseModel):
     sources: list[SourceConfig] = Field(default_factory=list)
     executors: ExecutorConfig = Field(default_factory=ExecutorConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
+    # one person runs the instance, so they may confirm their own verdicts in a separate step,
+    # marked self-confirmed; a team instance needs a second analyst (target-access.md, #129)
+    solo: bool = False
 
     def source(self, name: str) -> SourceConfig:
         for s in self.sources:

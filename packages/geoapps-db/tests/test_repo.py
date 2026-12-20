@@ -62,7 +62,8 @@ def test_queue_orders_by_priority(session):
 
 
 def test_e4_only_validated_reaches_alerts(session):
-    """E4 + G5: predicted and rejected detections raise 0 alerts; validating one raises exactly 1 per watcher."""
+    """E4 + G5 (#129): predicted, rejected and labelled detections raise 0 alerts; confirming a
+    plume raises exactly 1 per watcher."""
     repo.create_watch(
         session, owner="eman", name="Permian pad", geometry=square(-103.5, 31.9, 0.05)
     )
@@ -73,17 +74,21 @@ def test_e4_only_validated_reaches_alerts(session):
     assert session.scalar(select(func.count(Alert.id))) == 0
 
     rejected = repo.record_verdict(session, b.id, verdict="reject", analyst="eman")
-    assert rejected.status == "rejected" and rejected.alerts_raised == 0
+    assert (rejected.status, rejected.rung, rejected.alerts_raised) == ("rejected", "labelled", 0)
+    rejected = repo.record_verdict(session, b.id, verdict="reject", analyst="ana")
+    assert (rejected.status, rejected.rung, rejected.alerts_raised) == ("rejected", "confirmed", 0)
 
-    confirmed = repo.record_verdict(session, a.id, verdict="confirm", analyst="eman")
-    assert confirmed.status == "validated"
+    labelled = repo.record_verdict(session, a.id, verdict="confirm", analyst="eman")
+    assert (labelled.status, labelled.rung, labelled.alerts_raised) == ("validated", "labelled", 0)
+    confirmed = repo.record_verdict(session, a.id, verdict="confirm", analyst="ana")
+    assert (confirmed.status, confirmed.rung) == ("validated", "confirmed")
     assert confirmed.alerts_raised == 2
     assert session.scalar(select(func.count(Alert.id))) == 2
     assert session.scalar(select(func.count(Outbox.id))) == 2
-    assert session.scalar(select(func.count(Label.id))) == 2
+    assert session.scalar(select(func.count(Label.id))) == 4
 
     with pytest.raises(repo.NotReviewable):
-        repo.record_verdict(session, a.id, verdict="confirm", analyst="eman")
+        repo.record_verdict(session, a.id, verdict="confirm", analyst="bo")
 
 
 def test_watch_flux_threshold_and_kind(session):
@@ -91,9 +96,8 @@ def test_watch_flux_threshold_and_kind(session):
         session, owner="eman", name="big only", geometry=square(-103.5, 31.9, 0.05), min_q_kg_h=1000
     )
     det = add(session)  # 850 kg/h, below the threshold
-    assert (
-        repo.record_verdict(session, det.id, verdict="confirm", analyst="eman").alerts_raised == 0
-    )
+    repo.record_verdict(session, det.id, verdict="confirm", analyst="eman")
+    assert repo.record_verdict(session, det.id, verdict="confirm", analyst="ana").alerts_raised == 0
 
 
 def test_redraw_needs_geometry(session):

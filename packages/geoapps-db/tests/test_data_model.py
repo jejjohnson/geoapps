@@ -325,6 +325,7 @@ def test_dismissal_becomes_feedback(session):
     )
     det = plume(session, src.id, day(0))
     repo.record_verdict(session, det.id, verdict="confirm", analyst="eman")
+    repo.record_verdict(session, det.id, verdict="confirm", analyst="ana")
     alert = repo.list_alerts(session, owner="eman")[0]
     repo.set_alert_state(session, alert["id"], "dismissed", "wrong source", by="eman")
     fb = session.scalars(select(Feedback)).all()

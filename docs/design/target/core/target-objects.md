@@ -33,7 +33,7 @@ Every detection climbs one ladder, and its rung is shown with one marker whereve
 
 Today's `predicted` is a candidate and today's `validated` and `rejected` are labelled ([current-data-model](../../current/current-data-model.md)). **The Watchlist counts from confirmed plumes** (decided 19 Dec 2026), so an alert and its persistence rest on plumes two people agreed on; whether a watch may opt in to counting from labelled, to hear earlier, is for the Watchlist's page.
 
-A redraw never overwrites the candidate: both shapes stay, so the model is credited with finding the plume and marked down only on its outline. A retracted verdict closes its label and returns the detection to candidate. Drafts are the one thing that may be discarded.
+A redraw never overwrites the candidate: both shapes stay, so the model is credited with finding the plume and marked down only on its outline. A retracted verdict closes its label (history kept) and steps the detection down: a confirmed plume whose confirming verdict is retracted is labelled again, and a plume with no verdict left standing is a candidate (#129). Drafts are the one thing that may be discarded.
 
 ## The source's ladder
 

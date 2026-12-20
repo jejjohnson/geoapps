@@ -26,12 +26,35 @@ class VerdictIn(BaseModel):
 
 
 StatusName = Literal["predicted", "validated", "rejected"]
+RungName = Literal["candidate", "labelled", "confirmed", "public"]
 
 
 class VerdictOut(BaseModel):
     label_id: int
     status: StatusName
+    rung: RungName
+    self_confirmed: bool = Field(
+        description="The verdict confirmed the analyst's own (solo instance)"
+    )
     alerts_raised: int
+
+
+class RetractIn(BaseModel):
+    reason: str = Field(min_length=1)
+
+
+class RetractOut(BaseModel):
+    label_id: int
+    rung: RungName
+
+
+class DraftIn(BaseModel):
+    geometry: dict[str, Any]
+    note: str | None = None
+
+
+class DraftOut(BaseModel):
+    id: int
 
 
 class WatchIn(BaseModel):

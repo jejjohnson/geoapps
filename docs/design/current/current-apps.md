@@ -8,9 +8,9 @@ The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloud
 
 ## Validate (target: the Labeller)
 
-The queue of `predicted` detections, highest priority first (`repo.queue`, π_d from `geoapps_core.priority`), with `j` and `k` to step through it. For the current plume it shows the flux and its uncertainty, the probability `p`, the priority and the scene, and a link to its source. The analyst confirms or rejects, with an optional note. Redraw exists in the API (`POST /api/detections/{id}/verdict`) but not in the app.
+The queue of candidate detections, highest priority first (`repo.queue`, π_d from `geoapps_core.priority`), with `j` and `k` to step through it. For the current plume it shows the flux and its uncertainty, the probability `p`, the priority and the scene, and a link to its source. The analyst confirms or rejects, with an optional note. Redraw exists in the API (`POST /api/detections/{id}/verdict`) but not in the app.
 
-Routes: `GET /api/detections`, `GET /api/queue`, `POST /api/detections/{id}/verdict`, `GET /api/detections/{id}/relations`.
+Routes: `GET /api/detections`, `GET /api/queue` (`?rung=labelled` for second opinions), `POST /api/detections/{id}/verdict`, `POST /api/labels/{id}/retract`, `GET`/`PUT`/`DELETE /api/detections/{id}/draft`, `GET /api/detections/{id}/relations`. The app does not show second opinions, drafts or retraction yet.
 
 ## Sources (target: Attribution)
 
@@ -20,7 +20,7 @@ Routes: `GET /api/sources`, `GET /api/sources/{id}`, `GET /api/facilities`, `GET
 
 ## Watches (target: the Watchlist)
 
-A watch is the map's current view, with a name and an optional minimum flux. Every validated plume inside a watch raises an alert (in `record_verdict`); the alert can be kept, or dismissed with a reason, which writes a `notify.feedback` row that nothing reads. Alerts land only in the app: outbound notifications come later.
+A watch is the map's current view, with a name and an optional minimum flux. Every confirmed plume inside a watch raises an alert (in `record_verdict`, when the second verdict agrees with the first); the alert can be kept, or dismissed with a reason, which writes a `notify.feedback` row that nothing reads. Alerts land only in the app: outbound notifications come later.
 
 Routes: `GET /api/watches`, `POST /api/watches`, `GET /api/alerts`, `PATCH /api/alerts/{id}`, `GET /api/feedback`.
 
