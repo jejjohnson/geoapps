@@ -247,7 +247,9 @@ def _standing_labels(session: Session, detection_id: int) -> list[Label]:
         session.scalars(
             select(Label)
             .where(Label.detection_id == detection_id, Label.retracted_at.is_(None))
-            .order_by(Label.created_at, Label.id)
+            # by id, not created_at: now() is the transaction's start, so a verdict whose
+            # transaction began earlier but committed later would sort before its predecessor
+            .order_by(Label.id)
         ).all()
     )
 
@@ -337,14 +339,16 @@ def record_verdict(
     )
     session.add(label)
     session.flush()
-    confirming = _climb(session, det, solo=solo)
+    old_rung = det.rung
+    _climb(session, det, solo=solo)
     session.execute(delete(Draft).where(Draft.detection_id == det.id, Draft.analyst == analyst))
     session.flush()
 
     if rechain and det.source_id is not None and det.status != old_status:
         _rechain(session, det.source_id)
 
-    confirmed_now = confirming is not None and confirming.id == label.id
+    # the rung moved up to confirmed with this verdict, whichever label of the pair it was
+    confirmed_now = old_rung not in rungs_from(Rung.CONFIRMED) and det.rung == Rung.CONFIRMED.value
     raised = (
         _raise_alerts(session, det) if confirmed_now and det.status == Status.VALIDATED.value else 0
     )
@@ -375,18 +379,21 @@ def retract_verdict(
     to candidate and retracting the confirming one returns it to labelled. A published
     detection is refused: it is withdrawn under its kind's publish policy first.
     """
+    if not reason:
+        raise ValueError("a retraction needs a reason")
+    detection_id = session.scalar(select(Label.detection_id).where(Label.id == label_id))
+    # the detection is locked before its label, as record_verdict locks it before writing any
+    # label, so two retractions on one detection queue up instead of deadlocking
+    det = (
+        session.get(Detection, detection_id, with_for_update=True)
+        if detection_id is not None
+        else None
+    )
     label = session.get(Label, label_id, with_for_update=True)
     if label is None:
         raise LookupError(f"label {label_id} not found")
     if label.retracted_at is not None:
         raise NotReviewable(f"label {label_id} was already retracted")
-    if not reason:
-        raise ValueError("a retraction needs a reason")
-    det = (
-        session.get(Detection, label.detection_id, with_for_update=True)
-        if label.detection_id is not None
-        else None
-    )
     if det is not None and det.rung == Rung.PUBLIC.value:
         raise NotReviewable(f"detection {det.id} is public; withdraw it before retracting")
     label.retracted_at = datetime.now(UTC)

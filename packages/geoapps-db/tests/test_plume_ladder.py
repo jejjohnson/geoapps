@@ -195,3 +195,15 @@ def test_the_migration_maps_existing_rows_to_rungs(db_url):
         rows = dict(conn.execute(text("SELECT status, rung FROM review.detection")).all())
     engine.dispose()
     assert rows == {"predicted": "candidate", "validated": "labelled", "rejected": "labelled"}
+
+
+def test_a_confirmation_raises_alerts_whatever_the_labels_clock_says(session):
+    """A verdict whose transaction began before its predecessor's has an earlier created_at
+    (now() is the transaction's start); confirming must still raise the watch's alert."""
+    repo.create_watch(session, owner="eman", name="pad", geometry=box(-104, 31, -103, 32))
+    det = add(session)
+    first = repo.record_verdict(session, det.id, verdict="confirm", analyst="eman")
+    session.get(Label, first.label_id).created_at = datetime.now(UTC) + timedelta(hours=1)
+    session.flush()
+    second = repo.record_verdict(session, det.id, verdict="confirm", analyst="ana")
+    assert (second.rung, second.alerts_raised) == ("confirmed", 1)
