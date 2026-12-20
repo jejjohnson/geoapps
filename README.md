@@ -19,6 +19,7 @@
 📖 [Documentation](https://jejjohnson.github.io/geoapps/) ·
 🚀 [Getting started](https://jejjohnson.github.io/geoapps/getting-started/) ·
 🧭 [Design](docs/design/design-index.md) ·
+🗺️ [System map](https://jejjohnson.github.io/geostack/system-map) ·
 🛰️ [GeoStack](https://github.com/jejjohnson/geostack)
 
 </div>
@@ -30,6 +31,8 @@ Machine detection over satellite archives produces candidates, not facts. A meth
 GeoApps does those steps once, as six apps over one PostgreSQL database, and each kind of event (methane plumes today; other trace gases, oil spills, floods, heavy rain and tropical cyclones designed) plugs in what is particular to it. Every row says who decided it and from which data, and history is kept as rows, never overwritten, so "who operated this site on that date?" has an answer.
 
 Nothing here is a model or a retrieval. The science comes from [GeoStack](https://github.com/jejjohnson/geostack): the EMIT methane chain is `plumax.pipelines.EmitPlumes` and the persistence fit is `plumax.population.fit_persistence`, both run inside registered steps; Prefect runs every job; PostGIS holds the rows; FastAPI, React and MapLibre show them.
+
+How GeoApps sits beside the knowledge base ([GeoKnowledge](https://github.com/jejjohnson/geoknowledge)), the bench ([GeoBench](https://github.com/jejjohnson/geobench)) and the libraries is on the [system map](https://jejjohnson.github.io/geostack/system-map), the entry page the four repositories share.
 
 <p align="center">
   <picture>
