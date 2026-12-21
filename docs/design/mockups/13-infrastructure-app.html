@@ -772,7 +772,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       const z = EB.b0 + EB.br * e.r - EB.bL * (e.L / e.d - 1);
       h += `<dl class="lv-kv"><dt>scar along the path, r̄</dt><dd>${f2(e.r)}</dd><dt>least-cost path, L</dt><dd>${e.L.toFixed(1)} km</dd><dt>straight line, d</dt><dd>${e.d.toFixed(1)} km</dd><dt>detour, L / d − 1</dt><dd>${f2(e.L / e.d - 1)}</dd><dt>logit, ${EB.b0} + ${EB.br} r̄ − ${EB.bL} (L/d − 1)</dt><dd>${f2(z)}</dd><dt>p</dt><dd><b>${f2(edgeP(e))}</b></dd></dl>`;
       if (e.note) h += `<div class="note warn">${esc(e.note)}: an old line to a retired well leaves its scar for years.</div>`;
-      if (e.id === "e21") h += `<div class="note">${done.pad21 === "asset" ? "Pad 21 is labelled by you; its edges can be decided once a second person confirms it." : "Pad 21 is still a candidate asset; an edge to it is shown but cannot be decided before the asset is confirmed."} The Flows tab shows the budget at gas plant 2 closing with this edge, which is evidence for it.</div>`;
+      if (e.id === "e21") h += `<div class="note">${done.pad21 === "asset" ? "Pad 21 is labelled by you; its edges can be decided once a second person confirms it." : "Pad 21 is still a candidate asset; an edge to it is shown but cannot be decided before the asset is confirmed."} The Flows tab compares the gap at gas plant 2 (with confirmed edges only) to a prior for pad 21's production that does not use the budget: a gap that matches the prior is evidence for some missing supply, and pad 21 is the one candidate that fits.</div>`;
       if (e.by) h += `<p class="small" style="margin:0">${e.st === "confirmed" ? "Confirmed" : "Decided"} by ${esc(e.by)}.</p>`;
       if (e.st === "proposed" || e.st === "guess") {
         const can = e.id !== "e21";
@@ -800,6 +800,8 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     { k: "w311", hub: "CS-1", prod: 150, loss: 120, why: "650 kg/h × persistence 0.185 (plume 4103)" },
   ];
   const INLET = 1432;
+  // pad 21's production prior, from registered pads of the same size and age, independent of the budget
+  const PRIOR21 = { m: 120, s: 40 };
   let whatIf = false;
   const vol = kgh => kgh * 24 / KG;
   function fDraw() {
@@ -817,15 +819,17 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     const sumProd = used.reduce((a, r) => a + r.prod, 0), sumLoss = used.reduce((a, r) => a + r.loss, 0);
     const resid = INLET - used.reduce((a, r) => a + r.prod - vol(r.loss), 0);
     const sysRate = sumLoss / (sumProd * KG / 24);
-    let h = `<p class="small" style="margin:0">Flows on confirmed edges only: nothing predicted goes downstream. A gathering system is a tree, so once each node's production and loss are known, the budget B x = q fixes every flow; the plant's reported inlet is the one observation that checks it.</p>`;
+    // the evidence: the gap left by confirmed edges, net of pad 21's own loss, against the independent prior
+    const gap0 = INLET - regNet, need = gap0 + vol(p21.loss), z = (need - PRIOR21.m) / PRIOR21.s;
+    let h = `<p class="small" style="margin:0">Flows on confirmed edges only: nothing predicted goes downstream. A gathering system is a tree, so once each node's production and loss are known, the budget B x = q fixes every flow. The plant's reported inlet is the one observation: with confirmed edges it leaves a gap, and the evidence for pad 21's edge is that the gap matches a prior for pad 21's production taken from registered pads of its size and age, not from this budget.</p>`;
     h += `<div class="acts"><label class="cfl ck2"><input type="checkbox" id="f-whatif" ${whatIf ? "checked" : ""} ${e21.st === "confirmed" ? "disabled" : ""}> What if pad 21's proposed edge to CS-3 were real? (p = ${f2(edgeP(e21))}; ${e21.st === "confirmed" ? "now labelled, so it counts" : "not confirmed, so production leaves it out"})</label></div>`;
-    h += `<div class="budget"><div><span class="small">Into gas plant 2, reported</span><b>${INLET.toLocaleString()}</b>thousand m³/day</div><div><span class="small">Explained by the network</span><b>${Math.round(INLET - resid).toLocaleString()}</b>thousand m³/day</div><div class="${Math.abs(resid) > 20 ? "bad" : "good"}"><span class="small">Residual</span><b>${resid.toFixed(0)}</b>${Math.abs(resid) > 20 ? "does not close: a node or an edge is missing" : "closes"}</div><div><span class="small">Loss rate of the system</span><b>${(sysRate * 100).toFixed(1)} %</b>CH₄ emitted / CH₄ moved</div></div>`;
+    h += `<div class="budget"><div><span class="small">Into gas plant 2, reported</span><b>${INLET.toLocaleString()}</b>thousand m³/day</div><div><span class="small">Explained by the network</span><b>${Math.round(INLET - resid).toLocaleString()}</b>thousand m³/day</div><div class="${in21 ? "" : "bad"}"><span class="small">Residual</span><b>${resid.toFixed(0)}</b>${in21 ? "zero by construction: pad 21's production is inferred from this budget, so this is not evidence" : "does not close: a node or an edge is missing"}</div><div class="${Math.abs(z) < 2 ? "good" : "bad"}"><span class="small">The evidence: gap vs pad 21's prior</span><b>${need.toFixed(0)} vs ${PRIOR21.m} ± ${PRIOR21.s}</b>z = ${z.toFixed(2)}: ${Math.abs(z) < 2 ? "the gap is what a pad like pad 21 would produce" : "the gap is not explained by pad 21 alone"}</div><div><span class="small">Loss rate of the system</span><b>${(sysRate * 100).toFixed(1)} %</b>CH₄ emitted / CH₄ moved</div></div>`;
     h += `<div class="tbl" style="margin:0"><table class="flowtbl"><thead><tr><th>Node</th><th>Into</th><th class="n">Production, thousand m³/day</th><th class="n">CH₄ moved, kg/h</th><th class="n">CH₄ lost, kg/h</th><th>From</th><th class="n">Loss rate</th></tr></thead><tbody>`;
     for (const hub of ["CS-3", "CS-1"]) {
       const rs = rows.filter(r => r.hub === hub);
-      for (const r of rs) h += `<tr class="${r.on ? "" : "off"}"><td>${esc(NODES[r.k].n)}</td><td>${hub}</td><td class="n">${r.k === "pad21" ? `≈ ${r.prod.toFixed(0)} <span class="pv est" title="inferred from the budget, not reported">inferred</span>` : r.prod}</td><td class="n">${Math.round(r.ch4).toLocaleString()}</td><td class="n">${r.loss}</td><td class="small">${esc(r.why)}</td><td class="n">${(r.rate * 100).toFixed(1)} %</td></tr>`;
+      for (const r of rs) h += `<tr class="${r.on ? "" : "off"}"><td>${esc(NODES[r.k].n)}</td><td>${hub}</td><td class="n">${r.k === "pad21" ? `≈ ${r.prod.toFixed(0)} <span class="pv est" title="inferred from the budget, conditional on the what-if edge; not reported">inferred if connected</span>` : r.prod}</td><td class="n">${Math.round(r.ch4).toLocaleString()}</td><td class="n">${r.loss}</td><td class="small">${esc(r.why)}</td><td class="n">${(r.rate * 100).toFixed(1)} %</td></tr>`;
       const on = rs.filter(r => r.on);
-      h += `<tr class="hub"><td>${hub}</td><td>gas plant 2</td><td class="n">${on.reduce((a, r) => a + r.prod - vol(r.loss), 0).toFixed(0)}</td><td colspan="4" class="small">net of losses, on ${on.length} confirmed edge${on.length === 1 ? "" : "s"}</td></tr>`;
+      h += `<tr class="hub"><td>${hub}</td><td>gas plant 2</td><td class="n">${on.reduce((a, r) => a + r.prod - vol(r.loss), 0).toFixed(0)}</td><td colspan="4" class="small">net of losses, on ${on.length} edge${on.length === 1 ? "" : "s"}${on.some(r => r.k === "pad21") && e21.st !== "confirmed" ? " (one a what-if)" : ", all confirmed"}</td></tr>`;
     }
     h += `</tbody></table></div>`;
     h += `<div class="note warn">Gas plant 2's plume 4040 (180 kg/h) is a candidate, not labelled, so it is not counted in any loss. Loss rates are estimates in a sandbox stream: Research reports them until the Lab promotes the method.</div>`;
