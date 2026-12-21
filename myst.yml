@@ -64,6 +64,7 @@ project:
             - file: docs/design/target/apps/target-attribution.md
             - file: docs/design/target/apps/target-research.md
             - file: docs/design/target/apps/target-team-table.md
+            - file: docs/design/target/apps/target-infrastructure.md
             - file: docs/design/target/target-roadmap.md
         - title: Background
           children:
