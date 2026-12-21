@@ -580,9 +580,9 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 .req { border: 1px solid var(--ex); background: var(--ex-soft); border-radius: 6px; padding: 0.4rem 0.55rem; font-size: 0.78rem; }
 @media (max-width: 720px) { .in-body, .net-body { grid-template-columns: minmax(0, 1fr); } .in-side { border-right: 0; border-bottom: 1px solid var(--rule); } .net-side { border-left: 0; border-top: 1px solid var(--rule); } }
 </style>
-<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="assets" role="tab" aria-selected="true">Assets <span class="nbadge" id="t-a"></span></button><button type="button" class="tab-x" data-tab="network" role="tab" aria-selected="false">Network <span class="nbadge" id="t-n"></span></button><button type="button" class="tab-x" data-tab="flows" role="tab" aria-selected="false">Flows</button></div>
+<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="assets" role="tab" aria-selected="true">Facilities <span class="nbadge" id="t-a"></span></button><button type="button" class="tab-x" data-tab="network" role="tab" aria-selected="false">Network <span class="nbadge" id="t-n"></span></button><button type="button" class="tab-x" data-tab="flows" role="tab" aria-selected="false">Flows</button></div>
 <div class="ex-mock" id="in-assets">
-  <div class="mock-bar"><b>Infrastructure · Assets</b><span id="a-count"></span><span class="pill">now: 29 Nov 09:00 UTC</span><span>Delaware sub-basin · Sentinel-2, 27 Nov</span></div>
+  <div class="mock-bar"><b>Infrastructure · Facilities</b><span id="a-count"></span><span class="pill">now: 29 Nov 09:00 UTC</span><span>Delaware sub-basin · Sentinel-2, 27 Nov</span></div>
   <div class="in-body"><div class="in-side" id="a-list"></div><div class="in-main" id="a-main"></div></div>
 </div>
 <div class="ex-mock" id="in-network" hidden>
@@ -617,17 +617,20 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     { id: "pad21", t: "pad 21", kind: "new", type: "well pad", score: 0.94, x: 250, y: 60,
       why: "A new well pad, 260 m upwind of plume 4120's origin. No inventory has it within 1 km.",
       looks: [["21 Jul", 0], ["3 Aug", 0], ["18 Aug", 1], ["9 Sep", 2], ["27 Nov", 2]], built: "between 3 Aug and 9 Sep",
+      tree: { src: "none yet: plume 4120 waits at Attribution", site: "pad 21 · well pad (new site)", kids: ["wellhead", "tank battery, 3 tanks"], asset: "none known: a lease or permit comes from the state registry, through Attribution, never from the image" },
       rec: null, req: "Attribution asked on 28 Nov (AR): “is there a facility near plume 4120? Its only candidate is pad 14, 1.1 km off and 35° off the wind.”",
-      answers: [["asset", "An asset of this type"], ["same", "The same as an inventory record"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
-    { id: "w311", t: "W-311 tank battery", kind: "differs", type: "tank battery", score: 0.88, x: 120, y: 290,
+      answers: [["fac", "A facility of this type: a new site"], ["same", "The same as an inventory record"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
+    { id: "w311", t: "W-311 tank battery", kind: "adds", type: "tank battery", score: 0.88, x: 120, y: 290,
       why: "Six tanks and a separator beside well W-311. OGIM lists W-311 as a well only.",
       looks: [["21 Jul", 2], ["3 Aug", 2], ["18 Aug", 2], ["9 Sep", 2], ["27 Nov", 2]], built: "before 21 Jul (seen in every look)",
       rec: { src: "OGIM, June snapshot", type: "well", at: "35 m away" },
-      answers: [["asset", "Prefer the detection's type"], ["rec", "Prefer the inventory's type"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
+      tree: { src: "W-311, plume 4103 (accepted), sits on the site", site: "W-311 well site", kids: ["well W-311 (OGIM)", "tank battery, 6 tanks and a separator (this detection)"], asset: "none known (OGIM alone; no registry record yet)" },
+      answers: [["fac", "Add as a child of W-311's site"], ["rec", "Not a facility of its own: part of the well"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
     { id: "w288", t: "W-288, nothing seen", kind: "missing", type: "well", score: 0, x: 300, y: 380,
       why: "OGIM has a well here. Four clear looks since 15 Sep show bare, revegetating ground and a faint scar running toward CS-1.",
       looks: [["21 Jul", 3], ["3 Aug", 3], ["18 Aug", 3], ["9 Sep", 3], ["27 Nov", 3]], built: "",
       rec: { src: "OGIM, June snapshot", type: "well (status: producing)", at: "at the point" },
+      tree: { src: "none", site: "W-288 well site (OGIM)", kids: ["well W-288"], asset: "lease L-2290 (state registry): retiring the facility does not close the lease, which is Attribution's record" },
       answers: [["retired", "Retired: plugged and reclaimed"], ["moved", "The record's location is wrong"], ["cant", "Can't tell"]] },
   ];
   const MATCHED = ["pad 3", "pad 7", "pad 9", "pad 14", "W-311 (well)", "CS-1", "CS-3", "gas plant 2", "flare at gas plant 2", "tank battery at pad 7", "tank battery at pad 9"];
@@ -649,7 +652,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
   function aList() {
     let h = `<div class="grp">In the queue</div>`;
     for (const q of Q) {
-      const lv = done[q.id] ? `<span class="lv good">labelled by you · waits for a second person</span>` : q.kind === "new" ? `<span class="lv warn">new · no inventory</span>` : q.kind === "differs" ? `<span class="lv">differs from OGIM</span>` : `<span class="lv warn">a record with nothing seen</span>`;
+      const lv = done[q.id] ? `<span class="lv good">labelled by you · waits for a second person</span>` : q.kind === "new" ? `<span class="lv warn">new · no inventory</span>` : q.kind === "adds" ? `<span class="lv">adds to OGIM's record</span>` : `<span class="lv warn">a record with nothing seen</span>`;
       h += `<button type="button" class="qi ${q.id === aSel ? "sel" : ""} ${done[q.id] ? "done" : ""}" data-q="${q.id}"><span class="t">${esc(q.t)}</span><span class="pi">${q.score ? f2(q.score) : "–"}</span><span class="m">${esc(q.type)}</span>${lv}</button>`;
     }
     h += `<details class="fold"><summary>${MATCHED.length} matched an inventory record and need nothing</summary><div class="small">${MATCHED.map(esc).join(", ")}</div></details>`;
@@ -663,7 +666,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     if (q.id === "pad21") {
       const before = score([{ d: 1100, off: 35 }]);
       const after = score([{ d: 260, off: 10 }, { d: 1100, off: 35 }]);
-      const on = ans === "asset" && typeSel.pad21 !== "not infrastructure";
+      const on = ans === "fac" && typeSel.pad21 !== "not infrastructure";
       let h = `<div class="tbl" style="margin:0"><table class="ctbl"><thead><tr><th>Plume 4120's candidate</th><th class="n">Distance</th><th class="n">Off the wind</th><th class="n">Now</th><th class="n">If confirmed</th></tr></thead><tbody>`;
       h += `<tr class="${on ? "on" : ""}"><td>pad 21 (new facility)</td><td class="n">260 m</td><td class="n">10°</td><td class="n">–</td><td class="n"><span class="pbar"><i style="width:${after.p[0] * 100}%"></i></span> ${f2(after.p[0])}</td></tr>`;
       h += `<tr><td>pad 14</td><td class="n">1.1 km</td><td class="n">35°</td><td class="n">${f2(before.p[0])}</td><td class="n">${f2(after.p[1])}</td></tr>`;
@@ -675,17 +678,17 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       return h + `<ul class="conseq">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
     }
     if (q.id === "w311") {
-      const lines = ans === "asset" ? ["W-311's facility gains a tank battery: both records are kept, the detection preferred, with your reason.", "Attribution: no change in probability (the same place); the facility's type changes on the source page.", "Outreach about plume 4103 can name a tank battery, a common source of venting."]
-        : ans === "rec" ? ["OGIM's “well” stays preferred; the detection is kept as evidence, not preferred."]
+      const lines = ans === "fac" ? ["W-311's site gains a child facility, the tank battery, valid from before 21 Jul; the well stays a child beside it, and OGIM's record is kept as it is.", "The tank battery inherits the site's asset (none known yet): an asset is never set from the image.", "Attribution may move W-311's source down the tree, from the site to the tank battery, as a refinement: no probability changes.", "Outreach about plume 4103 can name a tank battery, a common source of venting."]
+        : ans === "rec" ? ["The tree stays as OGIM has it (one well); the detection is kept as evidence."]
         : ans === "not" ? ["The detection goes to the Lab's label set as a false positive."] : ["Left in the queue, with your note."];
       return `<ul class="conseq">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
     }
     const lines = ans === "retired" ? ["W-288 gets a retirement bound (after 9 Sep, before the first clear look of 15 Sep); its record is kept, closed.", "Attribution stops proposing W-288 for plumes seen after that date (it is a candidate for 0 plumes today).", "Its faint scar to CS-1 stays a proposed edge in the Network tab, marked “to a retired well”."]
-      : ans === "moved" ? ["The record is kept; a request goes to whoever keeps the OGIM import, and the asset model is asked to search 1 km around it."] : ["Left in the queue; asked again after three more clear looks."];
+      : ans === "moved" ? ["The record is kept; a request goes to whoever keeps the OGIM import, and the facility detector is asked to search 1 km around it."] : ["Left in the queue; asked again after three more clear looks."];
     return `<ul class="conseq">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
   }
 
-  let ansSel = { pad21: "asset", w311: "asset", w288: "retired" };
+  let ansSel = { pad21: "fac", w311: "fac", w288: "retired" };
   function aMain() {
     const q = Q.find(x => x.id === aSel);
     const mark = q.kind === "new" ? 3 : -1;
@@ -694,10 +697,12 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     h += `<p class="small" style="margin:0">${esc(q.why)}</p>`;
     h += `<div class="cols2"><div>${chip(q.kind === "missing" ? 3 : 2, true, q.id)}</div><div class="detail" style="border:0;padding:0">`;
     h += `<dl class="kv"><dt>Type</dt><dd>${q.kind === "missing" ? esc(q.type) : `<select id="a-type">${TYPES.map(t => `<option ${t === typeSel[q.id] ? "selected" : ""}>${t}</option>`).join("")}</select>`}</dd>`;
-    h += `<dt>Detector</dt><dd>${q.score ? `assets-s2 v3 (promoted 2 Dec) · ${f2(q.score)}` : "no detection"}</dd>`;
+    h += `<dt>Detector</dt><dd>${q.score ? `facilities-s2 v3 (promoted 2 Dec) · ${f2(q.score)}` : "no detection"}</dd>`;
     h += `<dt>Inventory</dt><dd>${q.rec ? esc(`${q.rec.src}: ${q.rec.type}, ${q.rec.at}`) : "none within 1 km (OGIM, state registry, OSM)"}</dd>`;
     if (q.built) h += `<dt>Built</dt><dd>${esc(q.built)}</dd>`;
     h += `</dl><div class="fld"><span class="lb">The looks</span><div class="strip">${q.looks.map(([d, s], i) => `<figure class="${i === mark ? "mark" : ""}">${chip(s, false, q.id)}<figcaption>${d}</figcaption></figure>`).join("")}</div></div></div></div>`;
+    const tr = q.tree;
+    h += `<div class="fld"><span class="lb">Where it sits: source, facility, asset</span><div class="chainwrap"><div class="chain"><span class="h">source · Attribution's</span>${esc(tr.src)}</div><div class="chain" style="border-left-color:var(--oracle)"><span class="h">facility · decided here</span><b>${esc(tr.site)}</b>${tr.kids.map(k => `<span style="padding-left:1rem">└ ${esc(k)}</span>`).join("")}</div><div class="chain" style="border-left-color:var(--ex)"><span class="h">asset (reporting unit) · Attribution's record</span>${esc(tr.asset)}</div></div></div>`;
     h += `<div class="fld"><span class="lb">Your answer</span><div class="seg" style="margin-left:0;flex-wrap:wrap">${q.answers.map(([k, l]) => `<button type="button" class="${ansSel[q.id] === k ? "on" : ""}" data-ans="${k}">${esc(l)}</button>`).join("")}</div></div>`;
     h += `<div class="fld"><span class="lb">What it changes</span>${conseq(q, ansSel[q.id])}</div>`;
     h += `<div class="acts"><button type="button" class="bt pri" id="a-ok" ${done[q.id] ? "disabled" : ""}>Record my answer</button><span class="toast" id="a-toast">${done[q.id] ? "Recorded. A second person confirms it from their queue (on a solo instance, you, in a separate step, marked self-confirmed)." : ""}</span></div>`;
@@ -748,7 +753,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       g += `<g class="e" data-e="${e.id}"><line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="transparent" stroke-width="14"/><line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${c}" stroke-width="${e.id === eSel ? 4.5 : 2.5}" stroke-dasharray="${da}" opacity="${st === "rejected" ? 0.4 : 1}"/>${p ? `<text x="${(A.x + B.x) / 2 + 4}" y="${(A.y + B.y) / 2 - 4}" font-size="10" fill="${c}">${p}</text>` : ""}</g>`;
     }
     for (const [k, nd] of Object.entries(NODES)) {
-      const cand = nd.cand && !(done.pad21 === "asset");
+      const cand = nd.cand && !(done.pad21 === "fac");
       let sym;
       if (nd.t === "pad") sym = `<rect x="${nd.x - 7}" y="${nd.y - 6}" width="14" height="12" fill="${cand ? "var(--paper)" : "var(--sea-soft)"}" stroke="${cand ? "var(--oracle)" : "var(--sea)"}" stroke-width="1.6" ${cand ? 'stroke-dasharray="3 2"' : ""}/>`;
       else if (nd.t === "gone") sym = `<rect x="${nd.x - 7}" y="${nd.y - 6}" width="14" height="12" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M${nd.x - 7} ${nd.y - 6} L${nd.x + 7} ${nd.y + 6}" stroke="var(--muted)"/>`;
@@ -758,7 +763,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       const lx = nd.t === "out" ? nd.x - 92 : nd.t === "gp" ? nd.x - 30 : nd.x + 12, ly = nd.t === "out" ? nd.y - 12 : nd.t === "gp" ? nd.y + 26 : nd.y - 8;
       g += sym + `<text x="${lx}" y="${ly}" font-size="11" fill="var(--ink)">${esc(nd.n)}${cand ? " (candidate)" : ""}</text>`;
     }
-    g += `<text x="8" y="412" font-size="10" fill="var(--muted)">□ pad or well · △ compressor station · ▭ gas plant · dashed square: a candidate asset · 1 km ≈ 40 px</text>`;
+    g += `<text x="8" y="412" font-size="10" fill="var(--muted)">□ pad or well · △ compressor station · ▭ gas plant · dashed square: a candidate facility · 1 km ≈ 40 px</text>`;
     $("#n-map").innerHTML = `<svg class="netmap" viewBox="0 0 660 420" role="img" aria-label="The gathering network of the Delaware sub-basin">${g}</svg>`;
     nSide();
     $("#t-n").textContent = EDGES.filter(e => e.st === "proposed").length || "";
@@ -772,7 +777,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       const z = EB.b0 + EB.br * e.r - EB.bL * (e.L / e.d - 1);
       h += `<dl class="lv-kv"><dt>scar along the path, r̄</dt><dd>${f2(e.r)}</dd><dt>least-cost path, L</dt><dd>${e.L.toFixed(1)} km</dd><dt>straight line, d</dt><dd>${e.d.toFixed(1)} km</dd><dt>detour, L / d − 1</dt><dd>${f2(e.L / e.d - 1)}</dd><dt>logit, ${EB.b0} + ${EB.br} r̄ − ${EB.bL} (L/d − 1)</dt><dd>${f2(z)}</dd><dt>p</dt><dd><b>${f2(edgeP(e))}</b></dd></dl>`;
       if (e.note) h += `<div class="note warn">${esc(e.note)}: an old line to a retired well leaves its scar for years.</div>`;
-      if (e.id === "e21") h += `<div class="note">${done.pad21 === "asset" ? "Pad 21 is labelled by you; its edges can be decided once a second person confirms it." : "Pad 21 is still a candidate asset; an edge to it is shown but cannot be decided before the asset is confirmed."} The Flows tab compares the gap at gas plant 2 (with confirmed edges only) to a prior for pad 21's production that does not use the budget: a gap that matches the prior is evidence for some missing supply, and pad 21 is the one candidate that fits.</div>`;
+      if (e.id === "e21") h += `<div class="note">${done.pad21 === "fac" ? "Pad 21 is labelled by you; its edges can be decided once a second person confirms it." : "Pad 21 is still a candidate asset; an edge to it is shown but cannot be decided before the asset is confirmed."} The Flows tab compares the gap at gas plant 2 (with confirmed edges only) to a prior for pad 21's production that does not use the budget: a gap that matches the prior is evidence for some missing supply, and pad 21 is the one candidate that fits.</div>`;
       if (e.by) h += `<p class="small" style="margin:0">${e.st === "confirmed" ? "Confirmed" : "Decided"} by ${esc(e.by)}.</p>`;
       if (e.st === "proposed" || e.st === "guess") {
         const can = e.id !== "e21";

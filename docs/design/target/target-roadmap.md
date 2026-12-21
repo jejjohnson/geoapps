@@ -15,7 +15,7 @@ Each app page phases its own work. This page puts them side by side, says which 
 | [Attribution](apps/target-attribution.md) | 4 · Attribute | draft in review | no issues yet | 6: proposals that wait, requests, a source over time, inventories, organisations, coarse plumes | 15 (question 2 decided) |
 | [Research](apps/target-research.md) | 5 · Analyse | not designed | | | |
 | [Team table](apps/target-team-table.md) | | draft in review | no issues yet | 5: read-only sheets, editing, suggestions, import, the MARS sheets | 12 |
-| [Infrastructure](apps/target-infrastructure.md) | beside the chain | draft for comments (21 Dec) | no issues yet | 6: assets that wait, requests with Attribution, when it was built, the network, movement in a sandbox, beyond gathering | 10 |
+| [Infrastructure](apps/target-infrastructure.md) | beside the chain | draft for comments (21 Dec) | no issues yet | 6: facilities that wait, requests with Attribution, when it was built, the network, movement in a sandbox, beyond gathering | 11 |
 
 ## What waits on what
 
@@ -35,7 +35,7 @@ flowchart LR
   A3[Attribution 3: a source over time] --> W7[Watchlist 7: ready to notify]
   W7 --> T5[Team table 5: the MARS sheets]
   L8[Labeller 8: carry-over] --> LAB4[Lab 4: Compare and Promote]
-  L1 --> I1[Infrastructure 1: assets that wait]
+  L1 --> I1[Infrastructure 1: facilities that wait]
   A1 --> I2[Infrastructure 2: requests with Attribution]
   I1 --> I2
   LAB4 --> I4[Infrastructure 4: the network]

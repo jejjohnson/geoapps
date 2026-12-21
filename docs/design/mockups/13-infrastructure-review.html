@@ -557,15 +557,16 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 <p class="lede">21 Dec 2026 · J. Emmanuel Johnson · draft. A new app beside the plume's chain: it maps the oil and gas system from the image (assets, the network that connects them, and what moves through it), and hands Attribution the facilities its scoring needs.</p>
 <section class="tldr" aria-label="In short"><span class="tag">In short</span><ul>
 <li><strong>A context layer the other apps stand on.</strong> Plumes are events; infrastructure is what the events come from. Today geoapps knows facilities only from inventories (OGIM, registries), which are patchy outside the United States and silent on what was built last year. This app maps the oil and gas system from the image itself, from wells to the terminal, so that a plume next to nothing in the inventories is no longer “unknown”.</li>
-<li><strong>Three tiers, from easy to ambitious.</strong> Tier 1 detects assets (well pads, tank batteries, compressor stations, flares, gas plants, refineries, terminals) as objects in a scene. Tier 2 connects them into a network, treating pipelines as edges to infer from rights-of-way and terrain, a graph completion problem. Tier 3 estimates what moves through the network from proxies (production reports, flaring, tank storage, vessels), a data assimilation problem on a graph.</li>
-<li><strong>The same ladder as plumes.</strong> A detected asset is a candidate until a person labels it, and a second confirms it; a proposed edge likewise. Nothing predicted goes downstream: Attribution scores only confirmed facilities, and a flow estimate uses only confirmed edges.</li>
-<li><strong>It hands Attribution its candidates.</strong> A confirmed asset becomes a facility (with its provenance: detected in which scenes, by which model, decided by whom), and Attribution’s scoring then has something to give probability to. In the running example, a new well pad found here moves plume 4120’s unknown share from 0.45 to 0.05.</li>
-<li><strong>Inventories are evidence, not truth.</strong> Each detected asset is matched to the inventories: the same thing, something new, or an inventory record with nothing on the ground. All three are kept, and a person decides.</li>
+<li><strong>Three tiers, from easy to ambitious.</strong> Tier 1 detects facilities (well pads, tank batteries, compressor stations, flares, gas plants, refineries, terminals) as objects in a scene, and places each in the facility tree. Tier 2 connects them into a network, treating pipelines as edges to infer from rights-of-way and terrain, a graph completion problem. Tier 3 estimates what moves through the network from proxies (production reports, flaring, tank storage, vessels), a data assimilation problem on a graph.</li>
+<li><strong>The same ladder as plumes.</strong> A detected facility is a candidate until a person labels it, and a second confirms it; a proposed edge likewise. Nothing predicted goes downstream: Attribution scores only confirmed facilities, and a flow estimate uses only confirmed edges.</li>
+<li><strong>It hands Attribution its candidates.</strong> A confirmed detection becomes a facility (with its provenance: detected in which scenes, by which model, decided by whom), and Attribution’s scoring then has something to give probability to. In the running example, a new well pad found here moves plume 4120’s unknown share from 0.45 to 0.05.</li>
+<li><strong>Inventories are evidence, not truth.</strong> Each detected facility is matched to the inventories: the same thing, something new, or an inventory record with nothing on the ground. All three are kept, and a person decides.</li>
+<li><strong>Source, facility, asset: three levels, never mixed.</strong> A source is a point that emits (Attribution’s); a facility is a physical thing, in a tree (a well pad holds its wells, tank battery and flare); an asset is the reporting unit a facility belongs to (a lease, a licence, a permit), a matter of record. This app decides facilities and their tree, and never an asset.</li>
 <li><strong>Movement is a product of the network, not of one scene.</strong> Tier 3 reports flows and loss rates (methane emitted per unit of gas moved) per gathering system, with their uncertainty, and keeps them in a sandbox stream until the Lab promotes the method.</li>
 </ul></section>
 <p><strong>The mockup</strong> is below, under “The mockup”; <a href="https://jejjohnson.github.io/geoapps/mockups/13-infrastructure-app.html">the app alone</a> opens full screen. Where this page and <a href="https://jejjohnson.github.io/geoapps/target-infrastructure">the design document</a> differ, the document wins.</p>
 <h2 id="the-mockup">The mockup</h2>
-<p class="small">Illustrative screens, not built; the assets, edges, volumes and plumes are made up to show the layout, except the attribution probabilities (Attribution's formula) and the edge probabilities (the formula under tier 2). It is 29 November at 09:00 UTC. In <b>Assets</b>, open pad 21 and try each answer, watching plume 4120's probabilities below; then W-311 and W-288. In <b>Network</b>, click the edges and toggle the layers. In <b>Flows</b>, compare the gap at gas plant 2 with pad 21's prior, then tick the what-if for pad 21's edge.</p>
+<p class="small">Illustrative screens, not built; the assets, edges, volumes and plumes are made up to show the layout, except the attribution probabilities (Attribution's formula) and the edge probabilities (the formula under tier 2). It is 29 November at 09:00 UTC. In <b>Facilities</b>, open pad 21 and try each answer, watching plume 4120's probabilities below; then W-311 and W-288. In <b>Network</b>, click the edges and toggle the layers. In <b>Flows</b>, compare the gap at gas plant 2 with pad 21's prior, then tick the what-if for pad 21's edge.</p>
 <style>
 .in-body { display: grid; grid-template-columns: 17rem minmax(0, 1fr); }
 .in-side { background: var(--paper); border-right: 1px solid var(--rule); padding: 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
@@ -596,9 +597,9 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 .req { border: 1px solid var(--ex); background: var(--ex-soft); border-radius: 6px; padding: 0.4rem 0.55rem; font-size: 0.78rem; }
 @media (max-width: 720px) { .in-body, .net-body { grid-template-columns: minmax(0, 1fr); } .in-side { border-right: 0; border-bottom: 1px solid var(--rule); } .net-side { border-left: 0; border-top: 1px solid var(--rule); } }
 </style>
-<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="assets" role="tab" aria-selected="true">Assets <span class="nbadge" id="t-a"></span></button><button type="button" class="tab-x" data-tab="network" role="tab" aria-selected="false">Network <span class="nbadge" id="t-n"></span></button><button type="button" class="tab-x" data-tab="flows" role="tab" aria-selected="false">Flows</button></div>
+<div class="ex-tabs" role="tablist"><button type="button" class="tab-x on" data-tab="assets" role="tab" aria-selected="true">Facilities <span class="nbadge" id="t-a"></span></button><button type="button" class="tab-x" data-tab="network" role="tab" aria-selected="false">Network <span class="nbadge" id="t-n"></span></button><button type="button" class="tab-x" data-tab="flows" role="tab" aria-selected="false">Flows</button></div>
 <div class="ex-mock" id="in-assets">
-  <div class="mock-bar"><b>Infrastructure · Assets</b><span id="a-count"></span><span class="pill">now: 29 Nov 09:00 UTC</span><span>Delaware sub-basin · Sentinel-2, 27 Nov</span></div>
+  <div class="mock-bar"><b>Infrastructure · Facilities</b><span id="a-count"></span><span class="pill">now: 29 Nov 09:00 UTC</span><span>Delaware sub-basin · Sentinel-2, 27 Nov</span></div>
   <div class="in-body"><div class="in-side" id="a-list"></div><div class="in-main" id="a-main"></div></div>
 </div>
 <div class="ex-mock" id="in-network" hidden>
@@ -633,17 +634,20 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     { id: "pad21", t: "pad 21", kind: "new", type: "well pad", score: 0.94, x: 250, y: 60,
       why: "A new well pad, 260 m upwind of plume 4120's origin. No inventory has it within 1 km.",
       looks: [["21 Jul", 0], ["3 Aug", 0], ["18 Aug", 1], ["9 Sep", 2], ["27 Nov", 2]], built: "between 3 Aug and 9 Sep",
+      tree: { src: "none yet: plume 4120 waits at Attribution", site: "pad 21 · well pad (new site)", kids: ["wellhead", "tank battery, 3 tanks"], asset: "none known: a lease or permit comes from the state registry, through Attribution, never from the image" },
       rec: null, req: "Attribution asked on 28 Nov (AR): “is there a facility near plume 4120? Its only candidate is pad 14, 1.1 km off and 35° off the wind.”",
-      answers: [["asset", "An asset of this type"], ["same", "The same as an inventory record"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
-    { id: "w311", t: "W-311 tank battery", kind: "differs", type: "tank battery", score: 0.88, x: 120, y: 290,
+      answers: [["fac", "A facility of this type: a new site"], ["same", "The same as an inventory record"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
+    { id: "w311", t: "W-311 tank battery", kind: "adds", type: "tank battery", score: 0.88, x: 120, y: 290,
       why: "Six tanks and a separator beside well W-311. OGIM lists W-311 as a well only.",
       looks: [["21 Jul", 2], ["3 Aug", 2], ["18 Aug", 2], ["9 Sep", 2], ["27 Nov", 2]], built: "before 21 Jul (seen in every look)",
       rec: { src: "OGIM, June snapshot", type: "well", at: "35 m away" },
-      answers: [["asset", "Prefer the detection's type"], ["rec", "Prefer the inventory's type"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
+      tree: { src: "W-311, plume 4103 (accepted), sits on the site", site: "W-311 well site", kids: ["well W-311 (OGIM)", "tank battery, 6 tanks and a separator (this detection)"], asset: "none known (OGIM alone; no registry record yet)" },
+      answers: [["fac", "Add as a child of W-311's site"], ["rec", "Not a facility of its own: part of the well"], ["not", "Not infrastructure"], ["cant", "Can't tell"]] },
     { id: "w288", t: "W-288, nothing seen", kind: "missing", type: "well", score: 0, x: 300, y: 380,
       why: "OGIM has a well here. Four clear looks since 15 Sep show bare, revegetating ground and a faint scar running toward CS-1.",
       looks: [["21 Jul", 3], ["3 Aug", 3], ["18 Aug", 3], ["9 Sep", 3], ["27 Nov", 3]], built: "",
       rec: { src: "OGIM, June snapshot", type: "well (status: producing)", at: "at the point" },
+      tree: { src: "none", site: "W-288 well site (OGIM)", kids: ["well W-288"], asset: "lease L-2290 (state registry): retiring the facility does not close the lease, which is Attribution's record" },
       answers: [["retired", "Retired: plugged and reclaimed"], ["moved", "The record's location is wrong"], ["cant", "Can't tell"]] },
   ];
   const MATCHED = ["pad 3", "pad 7", "pad 9", "pad 14", "W-311 (well)", "CS-1", "CS-3", "gas plant 2", "flare at gas plant 2", "tank battery at pad 7", "tank battery at pad 9"];
@@ -665,7 +669,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
   function aList() {
     let h = `<div class="grp">In the queue</div>`;
     for (const q of Q) {
-      const lv = done[q.id] ? `<span class="lv good">labelled by you · waits for a second person</span>` : q.kind === "new" ? `<span class="lv warn">new · no inventory</span>` : q.kind === "differs" ? `<span class="lv">differs from OGIM</span>` : `<span class="lv warn">a record with nothing seen</span>`;
+      const lv = done[q.id] ? `<span class="lv good">labelled by you · waits for a second person</span>` : q.kind === "new" ? `<span class="lv warn">new · no inventory</span>` : q.kind === "adds" ? `<span class="lv">adds to OGIM's record</span>` : `<span class="lv warn">a record with nothing seen</span>`;
       h += `<button type="button" class="qi ${q.id === aSel ? "sel" : ""} ${done[q.id] ? "done" : ""}" data-q="${q.id}"><span class="t">${esc(q.t)}</span><span class="pi">${q.score ? f2(q.score) : "–"}</span><span class="m">${esc(q.type)}</span>${lv}</button>`;
     }
     h += `<details class="fold"><summary>${MATCHED.length} matched an inventory record and need nothing</summary><div class="small">${MATCHED.map(esc).join(", ")}</div></details>`;
@@ -679,7 +683,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     if (q.id === "pad21") {
       const before = score([{ d: 1100, off: 35 }]);
       const after = score([{ d: 260, off: 10 }, { d: 1100, off: 35 }]);
-      const on = ans === "asset" && typeSel.pad21 !== "not infrastructure";
+      const on = ans === "fac" && typeSel.pad21 !== "not infrastructure";
       let h = `<div class="tbl" style="margin:0"><table class="ctbl"><thead><tr><th>Plume 4120's candidate</th><th class="n">Distance</th><th class="n">Off the wind</th><th class="n">Now</th><th class="n">If confirmed</th></tr></thead><tbody>`;
       h += `<tr class="${on ? "on" : ""}"><td>pad 21 (new facility)</td><td class="n">260 m</td><td class="n">10°</td><td class="n">–</td><td class="n"><span class="pbar"><i style="width:${after.p[0] * 100}%"></i></span> ${f2(after.p[0])}</td></tr>`;
       h += `<tr><td>pad 14</td><td class="n">1.1 km</td><td class="n">35°</td><td class="n">${f2(before.p[0])}</td><td class="n">${f2(after.p[1])}</td></tr>`;
@@ -691,17 +695,17 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       return h + `<ul class="conseq">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
     }
     if (q.id === "w311") {
-      const lines = ans === "asset" ? ["W-311's facility gains a tank battery: both records are kept, the detection preferred, with your reason.", "Attribution: no change in probability (the same place); the facility's type changes on the source page.", "Outreach about plume 4103 can name a tank battery, a common source of venting."]
-        : ans === "rec" ? ["OGIM's “well” stays preferred; the detection is kept as evidence, not preferred."]
+      const lines = ans === "fac" ? ["W-311's site gains a child facility, the tank battery, valid from before 21 Jul; the well stays a child beside it, and OGIM's record is kept as it is.", "The tank battery inherits the site's asset (none known yet): an asset is never set from the image.", "Attribution may move W-311's source down the tree, from the site to the tank battery, as a refinement: no probability changes.", "Outreach about plume 4103 can name a tank battery, a common source of venting."]
+        : ans === "rec" ? ["The tree stays as OGIM has it (one well); the detection is kept as evidence."]
         : ans === "not" ? ["The detection goes to the Lab's label set as a false positive."] : ["Left in the queue, with your note."];
       return `<ul class="conseq">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
     }
     const lines = ans === "retired" ? ["W-288 gets a retirement bound (after 9 Sep, before the first clear look of 15 Sep); its record is kept, closed.", "Attribution stops proposing W-288 for plumes seen after that date (it is a candidate for 0 plumes today).", "Its faint scar to CS-1 stays a proposed edge in the Network tab, marked “to a retired well”."]
-      : ans === "moved" ? ["The record is kept; a request goes to whoever keeps the OGIM import, and the asset model is asked to search 1 km around it."] : ["Left in the queue; asked again after three more clear looks."];
+      : ans === "moved" ? ["The record is kept; a request goes to whoever keeps the OGIM import, and the facility detector is asked to search 1 km around it."] : ["Left in the queue; asked again after three more clear looks."];
     return `<ul class="conseq">${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>`;
   }
 
-  let ansSel = { pad21: "asset", w311: "asset", w288: "retired" };
+  let ansSel = { pad21: "fac", w311: "fac", w288: "retired" };
   function aMain() {
     const q = Q.find(x => x.id === aSel);
     const mark = q.kind === "new" ? 3 : -1;
@@ -710,10 +714,12 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
     h += `<p class="small" style="margin:0">${esc(q.why)}</p>`;
     h += `<div class="cols2"><div>${chip(q.kind === "missing" ? 3 : 2, true, q.id)}</div><div class="detail" style="border:0;padding:0">`;
     h += `<dl class="kv"><dt>Type</dt><dd>${q.kind === "missing" ? esc(q.type) : `<select id="a-type">${TYPES.map(t => `<option ${t === typeSel[q.id] ? "selected" : ""}>${t}</option>`).join("")}</select>`}</dd>`;
-    h += `<dt>Detector</dt><dd>${q.score ? `assets-s2 v3 (promoted 2 Dec) · ${f2(q.score)}` : "no detection"}</dd>`;
+    h += `<dt>Detector</dt><dd>${q.score ? `facilities-s2 v3 (promoted 2 Dec) · ${f2(q.score)}` : "no detection"}</dd>`;
     h += `<dt>Inventory</dt><dd>${q.rec ? esc(`${q.rec.src}: ${q.rec.type}, ${q.rec.at}`) : "none within 1 km (OGIM, state registry, OSM)"}</dd>`;
     if (q.built) h += `<dt>Built</dt><dd>${esc(q.built)}</dd>`;
     h += `</dl><div class="fld"><span class="lb">The looks</span><div class="strip">${q.looks.map(([d, s], i) => `<figure class="${i === mark ? "mark" : ""}">${chip(s, false, q.id)}<figcaption>${d}</figcaption></figure>`).join("")}</div></div></div></div>`;
+    const tr = q.tree;
+    h += `<div class="fld"><span class="lb">Where it sits: source, facility, asset</span><div class="chainwrap"><div class="chain"><span class="h">source · Attribution's</span>${esc(tr.src)}</div><div class="chain" style="border-left-color:var(--oracle)"><span class="h">facility · decided here</span><b>${esc(tr.site)}</b>${tr.kids.map(k => `<span style="padding-left:1rem">└ ${esc(k)}</span>`).join("")}</div><div class="chain" style="border-left-color:var(--ex)"><span class="h">asset (reporting unit) · Attribution's record</span>${esc(tr.asset)}</div></div></div>`;
     h += `<div class="fld"><span class="lb">Your answer</span><div class="seg" style="margin-left:0;flex-wrap:wrap">${q.answers.map(([k, l]) => `<button type="button" class="${ansSel[q.id] === k ? "on" : ""}" data-ans="${k}">${esc(l)}</button>`).join("")}</div></div>`;
     h += `<div class="fld"><span class="lb">What it changes</span>${conseq(q, ansSel[q.id])}</div>`;
     h += `<div class="acts"><button type="button" class="bt pri" id="a-ok" ${done[q.id] ? "disabled" : ""}>Record my answer</button><span class="toast" id="a-toast">${done[q.id] ? "Recorded. A second person confirms it from their queue (on a solo instance, you, in a separate step, marked self-confirmed)." : ""}</span></div>`;
@@ -764,7 +770,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       g += `<g class="e" data-e="${e.id}"><line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="transparent" stroke-width="14"/><line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${c}" stroke-width="${e.id === eSel ? 4.5 : 2.5}" stroke-dasharray="${da}" opacity="${st === "rejected" ? 0.4 : 1}"/>${p ? `<text x="${(A.x + B.x) / 2 + 4}" y="${(A.y + B.y) / 2 - 4}" font-size="10" fill="${c}">${p}</text>` : ""}</g>`;
     }
     for (const [k, nd] of Object.entries(NODES)) {
-      const cand = nd.cand && !(done.pad21 === "asset");
+      const cand = nd.cand && !(done.pad21 === "fac");
       let sym;
       if (nd.t === "pad") sym = `<rect x="${nd.x - 7}" y="${nd.y - 6}" width="14" height="12" fill="${cand ? "var(--paper)" : "var(--sea-soft)"}" stroke="${cand ? "var(--oracle)" : "var(--sea)"}" stroke-width="1.6" ${cand ? 'stroke-dasharray="3 2"' : ""}/>`;
       else if (nd.t === "gone") sym = `<rect x="${nd.x - 7}" y="${nd.y - 6}" width="14" height="12" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M${nd.x - 7} ${nd.y - 6} L${nd.x + 7} ${nd.y + 6}" stroke="var(--muted)"/>`;
@@ -774,7 +780,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       const lx = nd.t === "out" ? nd.x - 92 : nd.t === "gp" ? nd.x - 30 : nd.x + 12, ly = nd.t === "out" ? nd.y - 12 : nd.t === "gp" ? nd.y + 26 : nd.y - 8;
       g += sym + `<text x="${lx}" y="${ly}" font-size="11" fill="var(--ink)">${esc(nd.n)}${cand ? " (candidate)" : ""}</text>`;
     }
-    g += `<text x="8" y="412" font-size="10" fill="var(--muted)">□ pad or well · △ compressor station · ▭ gas plant · dashed square: a candidate asset · 1 km ≈ 40 px</text>`;
+    g += `<text x="8" y="412" font-size="10" fill="var(--muted)">□ pad or well · △ compressor station · ▭ gas plant · dashed square: a candidate facility · 1 km ≈ 40 px</text>`;
     $("#n-map").innerHTML = `<svg class="netmap" viewBox="0 0 660 420" role="img" aria-label="The gathering network of the Delaware sub-basin">${g}</svg>`;
     nSide();
     $("#t-n").textContent = EDGES.filter(e => e.st === "proposed").length || "";
@@ -788,7 +794,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
       const z = EB.b0 + EB.br * e.r - EB.bL * (e.L / e.d - 1);
       h += `<dl class="lv-kv"><dt>scar along the path, r̄</dt><dd>${f2(e.r)}</dd><dt>least-cost path, L</dt><dd>${e.L.toFixed(1)} km</dd><dt>straight line, d</dt><dd>${e.d.toFixed(1)} km</dd><dt>detour, L / d − 1</dt><dd>${f2(e.L / e.d - 1)}</dd><dt>logit, ${EB.b0} + ${EB.br} r̄ − ${EB.bL} (L/d − 1)</dt><dd>${f2(z)}</dd><dt>p</dt><dd><b>${f2(edgeP(e))}</b></dd></dl>`;
       if (e.note) h += `<div class="note warn">${esc(e.note)}: an old line to a retired well leaves its scar for years.</div>`;
-      if (e.id === "e21") h += `<div class="note">${done.pad21 === "asset" ? "Pad 21 is labelled by you; its edges can be decided once a second person confirms it." : "Pad 21 is still a candidate asset; an edge to it is shown but cannot be decided before the asset is confirmed."} The Flows tab compares the gap at gas plant 2 (with confirmed edges only) to a prior for pad 21's production that does not use the budget: a gap that matches the prior is evidence for some missing supply, and pad 21 is the one candidate that fits.</div>`;
+      if (e.id === "e21") h += `<div class="note">${done.pad21 === "fac" ? "Pad 21 is labelled by you; its edges can be decided once a second person confirms it." : "Pad 21 is still a candidate asset; an edge to it is shown but cannot be decided before the asset is confirmed."} The Flows tab compares the gap at gas plant 2 (with confirmed edges only) to a prior for pad 21's production that does not use the budget: a gap that matches the prior is evidence for some missing supply, and pad 21 is the one candidate that fits.</div>`;
       if (e.by) h += `<p class="small" style="margin:0">${e.st === "confirmed" ? "Confirmed" : "Decided"} by ${esc(e.by)}.</p>`;
       if (e.st === "proposed" || e.st === "guess") {
         const can = e.id !== "e21";
@@ -865,11 +871,11 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 </script>
 
 <ul>
-<li><strong>Assets</strong> (tier 1). The queue of what the asset model found in the latest scenes, one row per detection with its type, its score and how it matched the inventories (new, matches a record, or a record with nothing seen). Opening one shows the chip with the footprint, the looks that bound when it was built, the inventory record beside it if any, four answers, and what the answer changes (for pad 21, plume 4120’s candidates before and after, by Attribution’s formula).</li>
+<li><strong>Facilities</strong> (tier 1). The queue of what the facility detector found in the latest scenes, one row per detection with its type, its score and how it matched the inventories (new, matches a record, or a record with nothing seen). Opening one shows the chip with the footprint, the looks that bound when it was built, the inventory record beside it if any, four answers, and what the answer changes (for pad 21, plume 4120’s candidates before and after, by Attribution’s formula).</li>
 <li><strong>Network</strong> (tier 2). A map of the sub-basin with the facilities as symbols and the edges by state: from an inventory, confirmed, proposed from a right-of-way, or only a least-cost guess. Layer toggles for each. Clicking an edge shows its evidence (the mean right-of-way score along the path, the path’s length against the straight line), its probability by the formula below, and Confirm or Reject.</li>
 <li><strong>Flows</strong> (tier 3). The gathering system behind gas plant 2 as a tree, each node with its reported production, its time-averaged methane loss from the Watchlist’s persistence and the plumes’ fluxes, and its loss rate. The gap the confirmed edges leave at the plant’s inlet is set against a prior for pad 21’s production taken from registered pads of its size and age, which is the evidence for pad 21’s edge. A toggle adds the edge as a what-if, which infers pad 21’s production from the budget and so closes it by construction.</li>
 </ul>
-<p>The assets, edges, volumes and plumes in the mockup are illustrative; the attribution probabilities follow Attribution’s formula and the edge probabilities follow the one below.</p>
+<p>The facilities, edges, volumes and plumes in the mockup are illustrative; the attribution probabilities follow Attribution’s formula and the edge probabilities follow the one below.</p>
 <h2 id="why">Why</h2>
 <p>Attribution answers “whose plume” by scoring the facilities near its origin (<a href="https://jejjohnson.github.io/geoapps/target-attribution">Attribution</a>). That only works if the facilities are there. Today they come from inventories: OGIM’s global database, national and state registries, Global Energy Monitor’s trackers, OpenStreetMap. In the Permian they are good; in much of the world they are a country-level list, a few years old, with locations good to a kilometre. A plume there keeps most of its probability for “an unknown source”, and the Watchlist cannot tell anyone.</p>
 <p>The image already holds the answer for most of it. A well pad is a bright rectangle of caliche with a road to it; a tank battery is a row of circles; a flare is a hot spot at night; a compressor station has a characteristic layout and a gas plant a much larger one. These are object detection problems of a well known shape, and the hard part is labels outside the places inventories already cover. Pipelines are harder (buried, a few metres wide), but their right-of-way leaves a straight scar across the landscape for years, and they run between things we can see. And once the network is known, what moves through it can be constrained by what we can observe at its ends.</p>
@@ -877,7 +883,7 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 <p>Infrastructure is not a phase of the plume’s chain: no plume passes through it. It sits beside the chain, as a context layer, and three apps read it.</p>
 <pre class="mermaid">flowchart LR
   subgraph I[Infrastructure]
-    T1[1 · assets] --&gt; T2[2 · network]
+    T1[1 · facilities] --&gt; T2[2 · network]
     T2 --&gt; T3[3 · movement]
   end
   E[Explorer] -- &quot;scenes, looks&quot; --&gt; T1
@@ -903,26 +909,81 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 <tbody>
 <tr class="odd">
 <td>Infrastructure</td>
-<td>whether an asset is there, what type it is, when it was built and retired; whether two assets are connected and by what; which flow estimate production reports</td>
-<td>who operates an asset (Attribution’s record), which source a plume came from (Attribution), whether a plume is real (the Labeller)</td>
+<td>whether a facility is there, what type it is, where it sits in the facility tree, when it was built and retired; whether two facilities are connected and by what; which flow estimate production reports</td>
+<td>which asset a facility reports under and who operates it (Attribution’s record), which source a plume came from (Attribution), whether a plume is real (the Labeller)</td>
 </tr>
 </tbody>
 </table></div>
 <p>The split with Attribution is the one Attribution already draws between its links: which facility a source sits on is a judgement, and who operated the facility is a matter of record. Infrastructure owns a third kind of fact, a physical one: that the facility exists, where its outline is, and what it is connected to. Attribution keeps the chain from facility to asset, operator and governments.</p>
+<h2 id="source-facility-asset">Source, facility, asset</h2>
+<p>Three levels hold “where a plume came from”, and this app touches only the middle one. They are easy to blur, since in speech a “pad” can be any of the three.</p>
+<pre class="mermaid">flowchart LR
+  P[&quot;plume&quot;] --&gt;|&quot;a judgement&lt;br/&gt;(Attribution)&quot;| S[&quot;source&lt;br/&gt;a point that emits&quot;]
+  S --&gt;|&quot;sits on&lt;br/&gt;a judgement (Attribution)&quot;| F2[&quot;facility&lt;br/&gt;tank battery&quot;]
+  subgraph T[&quot;the facility tree (Infrastructure)&quot;]
+    F1[&quot;well pad 7&lt;br/&gt;(site)&quot;] --&gt; F2
+    F1 --&gt; F3[&quot;wells 7-1, 7-2&quot;]
+    F1 --&gt; F4[&quot;flare&quot;]
+  end
+  F1 --&gt;|&quot;reports under&lt;br/&gt;a record (Attribution)&quot;| A[&quot;asset&lt;br/&gt;lease L-2231&quot;]
+  A --&gt; O[&quot;operator, governments&quot;]</pre>
+<div class="tbl"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Level</th>
+<th>What it is</th>
+<th>Decided by</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>source</td>
+<td>a point that emits, founded by plumes; what we saw</td>
+<td>Attribution, from plumes</td>
+<td>pad 7’s source, at the tank battery</td>
+</tr>
+<tr class="even">
+<td>facility</td>
+<td>a physical thing on the ground; what is there. Facilities form a tree: a site (a well pad, a compressor station, a gas plant) holds its components (wells, tanks, separators, flares, compressors)</td>
+<td>Infrastructure, from images and inventories</td>
+<td>well pad 7, and under it its tank battery, two wells and a flare</td>
+</tr>
+<tr class="odd">
+<td>asset</td>
+<td>the reporting unit a facility belongs to: a lease, a licence, a concession, a permit; what a government counts and an operator answers for</td>
+<td>Attribution, from registries (a record, not an image)</td>
+<td>lease L-2231</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three rules keep them apart:</p>
+<ul>
+<li><strong>A source sits on the most specific facility it can be placed on.</strong> At 60 m pixels that is often the site; with a sharper sensor or a site visit, a component (pad 7’s tank battery rather than pad 7). Moving a source down the tree is a refinement, not a new attribution.</li>
+<li><strong>A site reports under one asset at a time; its components inherit it.</strong> The <code>facility_asset</code> link (<code>valid tstzrange</code>, one asset at a time) is drawn from the top of a tree, so a tank battery is never under a different lease from its pad.</li>
+<li><strong>The tree changes over time, as rows.</strong> A tank battery added to W-311’s site in August is a new child with a <code>valid</code> range from its first look; a component removed closes its range. History is new rows, as for every link (<a href="https://jejjohnson.github.io/geoapps/target-provenance">provenance</a>).</li>
+</ul>
+<p>Network edges (tier 2) join sites, not components: a gathering line runs from pad 21 to compressor station CS-3, whatever is on each.</p>
 <h2 id="the-running-example">The running example</h2>
-<p>29 November at 09:00, in the Delaware sub-basin, the same morning as the other apps. The asset model ran on the Sentinel-2 scene of 27 November and found 14 things; 11 match an OGIM record and need nothing. Three are in the queue:</p>
+<p>29 November at 09:00, in the Delaware sub-basin, the same morning as the other apps. The facility detector ran on the Sentinel-2 scene of 27 November and found 14 things; 11 match an OGIM record and need nothing. Three are in the queue:</p>
 <ul>
 <li><strong>Pad 21,</strong> a new well pad 260 m upwind of plume 4120’s origin. No inventory has it. The looks say it was bare ground on 3 August and a pad with tanks on 9 September.</li>
-<li><strong>A tank battery</strong> at well W-311, which OGIM lists as a well only.</li>
+<li><strong>A tank battery</strong> at well W-311’s site, which OGIM lists as a well only.</li>
 <li><strong>Well W-288,</strong> an OGIM record with nothing visible at its location in any look since 15 September: plugged and reclaimed, or a wrong coordinate.</li>
 </ul>
 <p>And one request: Attribution asked on 28 November whether there is a facility near plume 4120 (310 ± 120 kg/h, EMIT, 27 November, labelled by AR), whose only candidate is pad 14, 1.1 km away and 35° off the wind.</p>
-<h2 id="tier-1-assets">Tier 1: assets</h2>
+<h2 id="tier-1-facilities">Tier 1: facilities</h2>
 <h3 id="what-the-step-does">What the step does</h3>
-<p>A step (<code>detect_assets</code>, behind a kind’s <code>compute</code> extra, as every GeoStack step) runs the promoted asset detector over each new scene of a monitoring location, and writes one detection per asset: its outline, its type and its score, through <code>repo</code>. A detection of an asset is a snapshot, like a plume’s; the asset itself is the thing that persists across snapshots, like a source.</p>
-<p>That suggests the shape the core already has. An <strong>asset kind</strong> registers asset detections the way <code>CH4_PLUME</code> registers plumes: the geometry is a polygon, the marks are the asset type and its score, the link rule joins snapshots whose outlines overlap (IoU at least 0.5, the same as the Labeller’s carry-over), and the entity is a facility. “When was it built” is then the start bound of the facility’s event, from the last look without it and the first look with it, which is exactly what the Watchlist’s event bounds already compute for a source. Whether an asset kind is a kind like any other, or the app gets its own schema, is open question 1.</p>
+<p>A step (<code>detect_facilities</code>, behind a kind’s <code>compute</code> extra, as every GeoStack step) runs the promoted facility detector over each new scene of a monitoring location, and writes one detection per facility it sees: its outline, its type and its score, through <code>repo</code>. A detection is a snapshot, like a plume’s; the facility is the thing that persists across snapshots, like a source.</p>
+<p>That suggests the shape the core already has. A <strong>facility kind</strong> registers facility detections the way <code>CH4_PLUME</code> registers plumes: the geometry is a polygon, the marks are the facility type and its score, the link rule joins snapshots whose outlines overlap (IoU at least 0.5, the same as the Labeller’s carry-over), and the entity is a facility. “When was it built” is then the start bound of the facility’s event, from the last look without it and the first look with it, which is exactly what the Watchlist’s event bounds already compute for a source. Whether a facility kind is a kind like any other, or the app gets its own schema, is open question 1.</p>
 <h3 id="matching-the-inventories">Matching the inventories</h3>
-<p>Each confirmed-to-be-there asset is matched to the inventories within a radius scaled to their location error (100 m for a registry with surveyed coordinates, 1 km for a country list). There are three outcomes, and all three go to the queue only when a person is needed:</p>
+<p>Each detection is matched to the inventories within a radius scaled to their location error (100 m for a registry with surveyed coordinates, 1 km for a country list). There are four outcomes, and only three need a person:</p>
 <div class="tbl"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -945,12 +1006,12 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 <tr class="even">
 <td>new</td>
 <td>pad 21</td>
-<td>the queue: a person decides whether it is an asset, and a new facility is founded with “detected” provenance</td>
+<td>the queue: a person decides whether it is a facility, and a new facility is founded with “detected” provenance</td>
 </tr>
 <tr class="odd">
-<td>differs from its record</td>
-<td>W-311 is a tank battery, OGIM says a well</td>
-<td>the queue: both are kept, one is preferred with a reason, as Attribution does for operators</td>
+<td>adds to its record</td>
+<td>a tank battery on W-311’s site, where OGIM has the well only</td>
+<td>the queue: the tank battery is added as a child of the site in the facility tree, and OGIM’s record is kept as it is</td>
 </tr>
 <tr class="even">
 <td>a record with nothing seen</td>
@@ -959,8 +1020,8 @@ i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
 </tr>
 </tbody>
 </table></div>
-<h3 id="deciding-an-asset">Deciding an asset</h3>
-<p>The decision page shows the chip (the latest clear look, with the footprint), a strip of the looks before it (so the construction date can be read), the inventory record if any, and four answers: <strong>an asset of this type</strong> (with the type, which may be changed), <strong>the same as an inventory record</strong>, <strong>not infrastructure</strong> (a quarry, a solar farm, a feedlot: the usual confusions), and <strong>can’t tell</strong>. As with plumes, one person’s answer makes the asset labelled and a second person’s confirmed (<a href="https://jejjohnson.github.io/geoapps/target-objects">objects</a>); only a confirmed asset becomes a facility that Attribution scores.</p>
+<h3 id="deciding-a-facility">Deciding a facility</h3>
+<p>The decision page shows the chip (the latest clear look, with the footprint), a strip of the looks before it (so the construction date can be read), the inventory record if any, and four answers: <strong>a facility of this type, here in the tree</strong> (with the type and its parent, which may be changed), <strong>the same as an inventory record</strong>, <strong>not infrastructure</strong> (a quarry, a solar farm, a feedlot: the usual confusions), and <strong>can’t tell</strong>. As with plumes, one person’s answer makes the detection labelled and a second person’s confirmed (<a href="https://jejjohnson.github.io/geoapps/target-objects">objects</a>); only a confirmed detection becomes a facility that Attribution scores.</p>
 <p>Before you confirm, the page says what the answer changes. For pad 21, Attribution’s formula with <span class="math inline">\(\ell = 500\)</span> m, <span class="math inline">\(\kappa = 4\)</span> and <span class="math inline">\(w_0 = 0.05\)</span> (<a href="https://jejjohnson.github.io/geoapps/target-attribution">Attribution</a>, “Scoring the candidates”) gives plume 4120 these probabilities:</p>
 <div class="tbl"><table>
 <thead>
@@ -1011,7 +1072,7 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 \]</span></p>
 <p>with <span class="math inline">\(\sigma\)</span> the logistic function and <span class="math inline">\(\beta_0 = -2\)</span>, <span class="math inline">\(\beta_r = 6\)</span>, <span class="math inline">\(\beta_L = 4\)</span> (illustrative; fitted to confirmed edges in practice, by the Lab). Pad 21 to compressor station CS-3 has a clear scar (<span class="math inline">\(\bar{r} = 0.82\)</span>) and a path of 3.1 km against 2.9 km straight, so <span class="math inline">\(p = 0.93\)</span>; well W-288 to compressor station CS-1 has a fainter scar (<span class="math inline">\(\bar{r} = 0.55\)</span>, 1.9 km against 1.8 km), <span class="math inline">\(p = 0.75\)</span>, which is worth a look, since W-288 is the record with nothing seen (an old line to a retired well leaves its scar for years). Candidate edges are only those the cost allows (each producing node to its nearest hubs within a radius, as drawn 8 km), so the graph never has to consider every pair.</p>
 <h3 id="the-edges-ladder">The edge’s ladder</h3>
-<p>An edge climbs the same ladder as an asset: proposed by the step (with its evidence and the inputs pinned, so a rerun is reproducible), labelled by one person, confirmed by a second. An inventory edge starts confirmed, with its inventory as provenance. A person may also draw an edge by hand (a pipeline seen on VHR imagery or in a permit), which enters labelled.</p>
+<p>An edge climbs the same ladder as a facility: proposed by the step (with its evidence and the inputs pinned, so a rerun is reproducible), labelled by one person, confirmed by a second. An inventory edge starts confirmed, with its inventory as provenance. A person may also draw an edge by hand (a pipeline seen on VHR imagery or in a permit), which enters labelled.</p>
 <h2 id="tier-3-movement">Tier 3: movement</h2>
 <h3 id="what-can-be-seen">What can be seen</h3>
 <p>What flows through a pipeline is not observable from orbit. What can be seen are its ends and its losses:</p>
@@ -1106,7 +1167,7 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 <tr class="even">
 <td>Infrastructure</td>
 <td>Lab</td>
-<td>assets the detector missed or invented, as a label set</td>
+<td>facilities the detector missed or invented, as a label set</td>
 <td>the three in the queue</td>
 </tr>
 </tbody>
@@ -1120,7 +1181,7 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 </colgroup>
 <thead>
 <tr class="header">
-<th>Asset or quantity</th>
+<th>Facility or quantity</th>
 <th>Imagery</th>
 <th>Labels and inventories</th>
 </tr>
@@ -1178,18 +1239,18 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 <tbody>
 <tr class="odd">
 <td>Facilities</td>
-<td><code>ref.facility</code> from inventory imports, points only</td>
-<td>an outline, “detected” provenance (scenes, model, deciders), construction and retirement bounds</td>
+<td><code>ref.facility</code> from inventory imports, points only, flat</td>
+<td>an outline, “detected” provenance (scenes, model, deciders), construction and retirement bounds, and a parent over time (the facility tree)</td>
 <td>db</td>
 </tr>
 <tr class="even">
-<td>Asset detections</td>
+<td>Facility detections</td>
 <td>none</td>
-<td>an asset kind (or a schema of its own, question 1), its marks, the ladder</td>
+<td>a facility kind (or a schema of its own, question 1), its marks, the ladder</td>
 <td>kinds, db</td>
 </tr>
 <tr class="odd">
-<td>Asset detector</td>
+<td>Facility detector</td>
 <td>none</td>
 <td>a step behind <code>compute</code>, a model promoted by the Lab</td>
 <td>kinds, Lab</td>
@@ -1215,7 +1276,7 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 <tr class="odd">
 <td>The app</td>
 <td>none</td>
-<td>Assets, Network and Flows tabs; the asset tab on the source page</td>
+<td>Facilities, Network and Flows tabs; an Infrastructure tab on the source page</td>
 <td>api, web</td>
 </tr>
 <tr class="even">
@@ -1228,7 +1289,7 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 </table></div>
 <h2 id="phasing">Phasing</h2>
 <ol type="1">
-<li><strong>Assets that wait.</strong> The asset kind, the step with an off-the-shelf detector, matching to OGIM, the queue and the decision page; confirmed assets become facilities Attribution scores.</li>
+<li><strong>Facilities that wait.</strong> The facility kind, the facility tree, the step with an off-the-shelf detector, matching to OGIM, the queue and the decision page; confirmed detections become facilities Attribution scores.</li>
 <li><strong>Requests with Attribution.</strong> “Is there a facility here?” in, “re-score these plumes” out.</li>
 <li><strong>When it was built.</strong> Construction and retirement bounds from the looks, and records with nothing seen.</li>
 <li><strong>The network.</strong> Candidate edges by least cost, the right-of-way model, the edge’s ladder, the Network tab.</li>
@@ -1237,16 +1298,17 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 </ol>
 <h2 id="open-questions">Open questions</h2>
 <ol type="1">
-<li><strong>An asset kind, or a schema of its own.</strong> Asset detections as a kind on the core (as drawn), so they reuse the ladder, the link rule and the event bounds; or an <code>infra</code> schema owned by this app, since an asset is not an intermittent event?</li>
+<li><strong>A facility kind, or a schema of its own.</strong> Facility detections as a kind on the core (as drawn), so they reuse the ladder, the link rule and the event bounds; or an <code>infra</code> schema owned by this app, since a facility is not an intermittent event?</li>
 <li><strong>Core or plug-in.</strong> Infrastructure as a core app (as drawn), since Attribution needs it for every kind with sources; or a plug-in, since only oil and gas needs it today?</li>
-<li><strong>Two rounds for assets.</strong> One person for an asset that matches a record and two for a new one (as drawn), or two for everything?</li>
+<li><strong>Two rounds for facilities.</strong> One person for a facility that matches a record and two for a new one (as drawn), or two for everything?</li>
 <li><strong>Which types.</strong> Well pads, tank batteries, compressor stations, flares and gas plants first (as drawn); refineries, terminals and LNG later? Coal mines and landfills, the other methane sources, here or in their own apps?</li>
 <li><strong>Records with nothing seen.</strong> How many clear looks before W-288 goes to the queue (as drawn, three), and is “retired” a decision here or a record Attribution imports?</li>
 <li><strong>The edge model.</strong> A logistic in the scar and the detour (as drawn), or a learned graph model (a graph neural network over the candidate edges), and who labels edges?</li>
 <li><strong>Hand-drawn edges.</strong> May a person draw an edge from VHR or a permit (as drawn, entering labelled), and does it need a second person?</li>
 <li><strong>Movement as production.</strong> Do loss rates ever leave the sandbox, or are they always Research’s estimates?</li>
 <li><strong>What is public.</strong> Detected infrastructure is often more complete than any public inventory: which layers does the public export carry, and in which countries is a pipeline map sensitive (the kind’s publish policy)?</li>
-<li><strong>Labels outside the United States.</strong> Where inventories are thin, who labels the first few hundred assets, and is the Labeller’s candidate mode the place to do it?</li>
+<li><strong>How deep the tree goes.</strong> Site and component (as drawn), or deeper (a well’s equipment), and may a source sit on a component when the plume cannot resolve it?</li>
+<li><strong>Labels outside the United States.</strong> Where inventories are thin, who labels the first few hundred facilities, and is the Labeller’s candidate mode the place to do it?</li>
 </ol>
 <h2 id="uses-from-core">Uses from core</h2>
 <ul>
@@ -1261,12 +1323,12 @@ p_{ij} = \sigma\left(\beta_0 + \beta_r \bar{r}_{ij} - \beta_L \left(\frac{L_{ij}
 <h2 id="adds-to-core">Adds to core</h2>
 <p>What this design asks of the shared pages and the other apps. Each item moves into the core page it belongs to once this design is decided.</p>
 <ul>
-<li><strong>Principles.</strong> A seventh app beside the chain, with the decision it owns (an asset is there, two assets are connected) and the ones it never makes.</li>
-<li><strong>Objects.</strong> Asset and edge as objects with the ladder; a facility gains an outline and detected provenance.</li>
-<li><strong>The data model.</strong> An asset kind’s detections in <code>review</code>, an outline and construction bounds on <code>ref.facility</code>, and a <code>network</code> schema (edges with their evidence, proxies as observations, flow estimates per window and stream).</li>
+<li><strong>Principles.</strong> A seventh app beside the chain, with the decision it owns (a facility is there, where it sits in the tree, two facilities are connected) and the ones it never makes.</li>
+<li><strong>Objects.</strong> A facility detection and an edge as objects with the ladder; a facility gains an outline, detected provenance and a parent; source, facility and asset kept as three levels.</li>
+<li><strong>The data model.</strong> A facility kind’s detections in <code>review</code>, an outline and construction bounds on <code>ref.facility</code>, <code>ref.facility_parent</code> for the tree, and a <code>network</code> schema (edges with their evidence, proxies as observations, flow estimates per window and stream).</li>
 <li><strong>Attribution.</strong> Its candidates include confirmed detected facilities; it sends “is there a facility here?” and receives “re-score these plumes” (<a href="https://jejjohnson.github.io/geoapps/target-attribution">Attribution</a>).</li>
 <li><strong>The Explorer.</strong> A confirmed facility outside every location proposes one (<a href="https://jejjohnson.github.io/geoapps/target-explorer">Explorer</a>).</li>
-<li><strong>The Lab.</strong> The asset detector and the edge model are pipelines it compares and promotes (<a href="https://jejjohnson.github.io/geoapps/target-lab">Lab</a>).</li>
+<li><strong>The Lab.</strong> The facility detector and the edge model are pipelines it compares and promotes (<a href="https://jejjohnson.github.io/geoapps/target-lab">Lab</a>).</li>
 <li><strong>The shell.</strong> The source page gains an Infrastructure tab: the facility’s outline, when it was built, and what it connects to (<a href="https://jejjohnson.github.io/geoapps/target-shell">the shell</a>).</li>
 </ul>
 </main>

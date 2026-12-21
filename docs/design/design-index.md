@@ -55,7 +55,7 @@ The app documents 07 to 12 moved into `target/apps/` on 19 Dec 2026, unchanged b
 
 ## Target state: the apps
 
-- [Explorer](target/apps/target-explorer.md) (0 · Explore), [Labeller](target/apps/target-labeller.md) (1 · Reference), [Lab](target/apps/target-lab.md) (2 · Learn), [Watchlist](target/apps/target-watchlist.md) (3 · Monitor), [Attribution](target/apps/target-attribution.md) (4 · Attribute), [Research](target/apps/target-research.md) (5 · Analyse, not designed yet), [team table](target/apps/target-team-table.md), and [Infrastructure](target/apps/target-infrastructure.md) (a context layer beside the chain: assets, the network and what moves through it; draft for comments, 21 Dec 2026).
+- [Explorer](target/apps/target-explorer.md) (0 · Explore), [Labeller](target/apps/target-labeller.md) (1 · Reference), [Lab](target/apps/target-lab.md) (2 · Learn), [Watchlist](target/apps/target-watchlist.md) (3 · Monitor), [Attribution](target/apps/target-attribution.md) (4 · Attribute), [Research](target/apps/target-research.md) (5 · Analyse, not designed yet), [team table](target/apps/target-team-table.md), and [Infrastructure](target/apps/target-infrastructure.md) (a context layer beside the chain: facilities, the network and what moves through it; draft for comments, 21 Dec 2026).
 - [Roadmap](target/target-roadmap.md): every app's phases side by side, what waits on what, and what is still open.
 
 ## Decided for the target core (19 Dec 2026)
