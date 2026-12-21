@@ -144,10 +144,10 @@ What flows through a pipeline is not observable from orbit. What can be seen are
 On a network with nodes $\mathcal{V}$ and edges $\mathcal{E}_\text{net}$, the flows on the edges form the state $\mathbf{x} \in \mathbb{R}^{N_\text{edge}}$, with $N_\text{edge} = \vert \mathcal{E}_\text{net} \vert$. The incidence matrix $\mathbf{B} \in \mathbb{R}^{N_\text{node} \times N_\text{edge}}$ (one row per node, $+1$ where an edge leaves it and $-1$ where it enters) turns flows into each node's net outflow, which must equal what the node produces less what it flares, stores and loses:
 
 $$
-\mathbf{B} \mathbf{x} = \mathbf{q}_\text{prod} - \mathbf{q}_\text{flare} - \mathbf{q}_\text{store} - \mathbf{q}_\text{loss}
+\mathbf{B} \mathbf{x} = \mathbf{q}_\text{prod} - \mathbf{q}_\text{flare} - \mathbf{q}_\text{store} - \mathbf{q}_\text{loss} - \mathbf{q}_\text{out}
 $$
 
-with every $\mathbf{q} \in \mathbb{R}^{N_\text{node}}$. The proxies observe some of these terms and some edges (a terminal's exports), $\mathbf{y} = \mathbf{H} \mathbf{x} + \boldsymbol{\varepsilon}$ with $\mathbf{y} \in \mathbb{R}^{D_y}$ and $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \boldsymbol{\Sigma}_\varepsilon)$, and the estimate is the usual variational one, minimised subject to the budget and with flows that never run backwards:
+with every $\mathbf{q} \in \mathbb{R}^{N_\text{node}}$. The last term is what leaves the network at its boundary: the gas sent on from a plant's outlet into a trunk line we do not map, a terminal's exports, a refinery's deliveries. It is zero except at those boundary nodes, and it is needed, since every column of $\mathbf{B}$ sums to zero, so the node terms must too: without a sink, a network that only produces has no solution. The proxies observe some of these terms and some edges (a terminal's exports), $\mathbf{y} = \mathbf{H} \mathbf{x} + \boldsymbol{\varepsilon}$ with $\mathbf{y} \in \mathbb{R}^{D_y}$ and $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \boldsymbol{\Sigma}_\varepsilon)$, and the estimate is the usual variational one, minimised subject to the budget and with flows that never run backwards:
 
 $$
 \mathbf{x}^\star = \mathrm{argmin}_{\mathbf{x} \ge \mathbf{0}} \ \Vert \mathbf{y} - \mathbf{H} \mathbf{x} \Vert^2_{\boldsymbol{\Sigma}_\varepsilon^{-1}} + \Vert \mathbf{x} - \boldsymbol{\mu}_x \Vert^2_{\boldsymbol{\Sigma}_x^{-1}}
