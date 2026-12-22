@@ -13,7 +13,7 @@ One PostgreSQL database with PostGIS, written only by `geoapps_db.repo`. The tab
 | `review` | detections, labels, label sets, relations between detections | importers, `record_verdict` |
 | `attribution` | source to facility, organisations, assets, and their links over time | `propose_source_facilities`, `decide_proposal`, importers |
 | `monitor` | monitoring locations and their status history, looks, events, persistence estimates | `record_emit_scene`, `record_verdict` (events), `fit_ch4_persistence` |
-| `notify` | watches, alerts, the outbox, feedback | the Watches tab, `record_verdict` (alerts) |
+| `notify` | watches, alerts, the outbox, feedback | the Watches tab, `record_verdict` and the `check_overdue` step (alerts) |
 | `lineage` | recipes, model versions and tags, snapshots, products, run inputs and outputs | `LineageTracker`, `PostgresTagStore` |
 
 A plug-in adds one schema of its own, migrated as an Alembic branch ([current-plug-ins](current-plug-ins.md)).
@@ -83,7 +83,8 @@ erDiagram
     ref_sensor |o--o{ monitor_observation : "sensor_id"
     review_detection |o--o{ monitor_observation : "detection_id"
     notify_watch ||--o{ notify_alert : "watch_id"
-    review_detection ||--o{ notify_alert : "detection_id"
+    review_detection |o--o{ notify_alert : "detection_id"
+    ref_source |o--o{ notify_alert : "source_id"
 ```
 
 ### core
@@ -577,6 +578,10 @@ erDiagram
         bigint id PK
         bigint watch_id FK
         bigint detection_id FK
+        bigint source_id FK
+        text rule
+        timestamptz since
+        float value
         text state
         text reason
         timestamptz created_at
@@ -609,9 +614,11 @@ erDiagram
         float min_q_kg_h
         timestamptz created_at
     }
+    ref_source
     review_detection
     notify_watch ||--o{ notify_alert : "watch_id"
-    review_detection ||--o{ notify_alert : "detection_id"
+    review_detection |o--o{ notify_alert : "detection_id"
+    ref_source |o--o{ notify_alert : "source_id"
     notify_alert ||--o{ notify_outbox : "alert_id"
 ```
 
@@ -737,6 +744,6 @@ From a detection, `repo.detection_lineage` gives its run, recipe hash, model has
 ### notify
 
 - `watch`: id, owner, name, geom (a polygon), kind, min_q_kg_h
-- `alert`: id, watch_id, detection_id (unique together), state (raised, seen, kept, dismissed), reason
+- `alert`: id, watch_id, rule (detection, overdue, target), state (raised, seen, kept, dismissed), reason. A plume's alert has a detection_id (one per watch and detection); an overdue source's, or a broken target's, has a source_id, since (the last clear look it counts from, one alert per watch, source, rule and spell) and value (o, or the target's days)
 - `outbox`: id, alert_id, channel, payload, attempts, sent_at; written for `in_app` only, with no worker that sends
 - `feedback`: id, author, about (alert, detection, attribution, facility), about_id, kind, body, action, created_at. Dismissing an alert writes one.

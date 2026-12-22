@@ -42,7 +42,15 @@ function Sources({ shell }: { shell: ShellContext }) {
 }
 
 function Watches({ shell }: { shell: ShellContext }) {
-  return <AlertsPanel alerts={shell.alerts} bounds={shell.bounds} onChanged={shell.changed} onFocusDetection={shell.select} />;
+  return (
+    <AlertsPanel
+      alerts={shell.alerts}
+      bounds={shell.bounds}
+      onChanged={shell.changed}
+      onFocusDetection={shell.select}
+      onFocusSource={shell.selectSource}
+    />
+  );
 }
 
 function Explore({ shell }: { shell: ShellContext }) {

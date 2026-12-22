@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from geoapps_db.models.base import Base, CreatedMixin, IdMixin, Timestamp, _in
 
 ALERT_STATES = ("raised", "seen", "kept", "dismissed")
+ALERT_RULES = ("detection", "overdue", "target")
 FEEDBACK_ABOUT = ("alert", "detection", "attribution", "facility", "source")
 
 
@@ -37,19 +38,35 @@ class Watch(IdMixin, CreatedMixin, Base):
 
 
 class Alert(IdMixin, CreatedMixin, Base):
-    """One alert per (watch, detection) (G5)."""
+    """One alert per (watch, detection) (G5), or per spell without a clear look at a source (#102).
+
+    A source's alert names its ``rule`` and the last valid look it counts from (``since``), so
+    the next look ends the spell and a later one raises a new alert. ``value`` is the number
+    that crossed the rule: o for overdue, the target's days for a target.
+    """
 
     __tablename__ = "alert"
     __table_args__ = (
         UniqueConstraint("watch_id", "detection_id"),
+        UniqueConstraint("watch_id", "source_id", "rule", "since"),
         CheckConstraint(_in("state", ALERT_STATES), name="state"),
+        CheckConstraint(_in("rule", ALERT_RULES), name="rule"),
+        CheckConstraint(
+            "CASE WHEN rule = 'detection' THEN detection_id IS NOT NULL"
+            " ELSE source_id IS NOT NULL AND since IS NOT NULL AND value IS NOT NULL END",
+            name="about",
+        ),
         {"schema": "notify"},
     )
 
     watch_id: Mapped[int] = mapped_column(
         ForeignKey("notify.watch.id", ondelete="CASCADE"), index=True
     )
-    detection_id: Mapped[int] = mapped_column(ForeignKey("review.detection.id"), index=True)
+    rule: Mapped[str] = mapped_column(String(16), default="detection", server_default="detection")
+    detection_id: Mapped[int | None] = mapped_column(ForeignKey("review.detection.id"), index=True)
+    source_id: Mapped[int | None] = mapped_column(ForeignKey("ref.source.id"), index=True)
+    since: Mapped[datetime | None] = mapped_column(Timestamp)
+    value: Mapped[float | None] = mapped_column(Float)
     state: Mapped[str] = mapped_column(String(16), default="raised", server_default="raised")
     reason: Mapped[str | None] = mapped_column(Text)
 

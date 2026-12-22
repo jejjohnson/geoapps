@@ -20,7 +20,7 @@ Routes: `GET /api/sources`, `GET /api/sources/{id}`, `GET /api/facilities`, `GET
 
 ## Watches (target: the Watchlist)
 
-A watch is the map's current view, with a name and an optional minimum flux. Every confirmed plume inside a watch raises an alert (in `record_verdict`, when the second verdict agrees with the first); the alert can be kept, or dismissed with a reason, which writes a `notify.feedback` row that nothing reads. Alerts land only in the app: outbound notifications come later.
+A watch is the map's current view, with a name and an optional minimum flux. Every confirmed plume inside a watch raises an alert (in `record_verdict`, when the second verdict agrees with the first); a source inside it that goes too long without a clear look raises one too (`check_overdue`, daily); the alert can be kept, or dismissed with a reason, which writes a `notify.feedback` row that nothing reads. Alerts land only in the app: outbound notifications come later.
 
 Routes: `GET /api/watches`, `POST /api/watches`, `GET /api/alerts`, `PATCH /api/alerts/{id}`, `GET /api/feedback`.
 

@@ -6,12 +6,22 @@ type Props = {
   bounds: BBox | null;
   onChanged: (message: string) => void;
   onFocusDetection: (id: number) => void;
+  onFocusSource: (id: number) => void;
 };
 
 const REASONS = ["not a plume", "wrong source", "below my threshold", "already known"];
+const SOURCE_REASONS = ["already known", "no longer watched"];
 
-/** Watchlist: watches over an area, and the alerts a validated plume raises on them. */
-export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection }: Props) {
+/** What a source's alert says: how long without a clear look, and the rule it crossed. */
+function whyOverdue(a: AlertOut): string {
+  const since = a.since?.slice(0, 10) ?? "";
+  return a.rule === "overdue"
+    ? `no clear look since ${since}, overdue ${(a.value ?? 0).toFixed(1)}`
+    : `no clear look since ${since}, target every ${a.value} days`;
+}
+
+/** Watchlist: watches over an area, and the alerts a confirmed plume or an overdue source raises. */
+export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection, onFocusSource }: Props) {
   const [name, setName] = useState("");
   const [minQ, setMinQ] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -57,20 +67,26 @@ export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection }: Pro
           Create watch
         </button>
         {error && <p className="error">{error}</p>}
-        <p className="hint">Only validated plumes raise alerts. Outbound notifications come later; alerts land here.</p>
+        <p className="hint">Confirmed plumes raise alerts, and so do sources that go too long without a clear look. Outbound notifications come later; alerts land here.</p>
       </div>
       {alerts.length === 0 && <p className="empty">No alerts yet.</p>}
       <ul className="list alerts">
         {alerts.map((a) => (
           <li key={a.id} className={`alert alert-${a.state}`}>
             <div className="row spread">
-              <button className="link" onClick={() => onFocusDetection(a.detection.id as number)}>
-                Plume #{String(a.detection.id)}
-              </button>
+              {a.source ? (
+                <button className="link" onClick={() => onFocusSource(a.source?.id as number)}>
+                  {String(a.source.name)}
+                </button>
+              ) : (
+                <button className="link" onClick={() => onFocusDetection(a.detection?.id as number)}>
+                  Plume #{String(a.detection?.id)}
+                </button>
+              )}
               <span className={`pill pill-${a.state}`}>{a.state}</span>
             </div>
             <div className="muted">
-              {a.watch.name as string} · {Math.round(Number(a.detection.q_kg_h ?? 0))} kg/h
+              {a.watch.name as string} · {a.source ? whyOverdue(a) : `${Math.round(Number(a.detection?.q_kg_h ?? 0))} kg/h`}
             </div>
             {a.state !== "dismissed" && a.state !== "kept" && (
               <div className="row wrap">
@@ -83,7 +99,7 @@ export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection }: Pro
                   onChange={(e) => e.target.value && patch(a, "dismissed", e.target.value)}
                 >
                   <option value="">Dismiss because…</option>
-                  {REASONS.map((r) => (
+                  {(a.source ? SOURCE_REASONS : REASONS).map((r) => (
                     <option key={r}>{r}</option>
                   ))}
                 </select>

@@ -75,11 +75,17 @@ class AlertPatch(BaseModel):
 
 class AlertOut(BaseModel):
     id: int
+    rule: Literal["detection", "overdue", "target"]
     state: str
     reason: str | None
     created_at: str
     watch: dict[str, Any]
-    detection: dict[str, Any]
+    detection: dict[str, Any] | None = Field(description="the plume that raised it, if one did")
+    source: dict[str, Any] | None = Field(description="the source it is about, for the other rules")
+    since: str | None = Field(
+        description="the last clear look an overdue or target alert counts from"
+    )
+    value: float | None = Field(description="o for overdue; the target's days for a target")
 
 
 class EtlOut(BaseModel):

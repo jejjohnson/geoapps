@@ -24,8 +24,10 @@ from geoapps_core import (
     distinct_looks,
     group_passes,
     likely_clear,
+    overdue,
     searched_run,
     sensor_key,
+    target_broken,
     window_stats,
 )
 from geoapps_db.models import (
@@ -41,7 +43,12 @@ from geoapps_db.models import (
     Source,
 )
 from geoapps_db.repo._util import as_geojson, geom
-from geoapps_db.repo.monitor import _SAW, MIN_VALID_FRACTION, UNSEEN_AT_SOURCE
+from geoapps_db.repo.monitor import (
+    _SAW,
+    MIN_VALID_FRACTION,
+    UNSEEN_AT_SOURCE,
+    _contains_source,
+)
 
 UNKNOWN_SENSOR = "unknown"  # a look recorded without its sensor
 
@@ -628,3 +635,121 @@ def source_searched_days(
     for sid, sensor, first, last in rows:
         out[sid].setdefault(sensor, []).append((first, last))
     return out
+
+
+# ── now: does monitoring keep up ────────────────────────────────────────────
+@dataclass(frozen=True)
+class SourceState:
+    """Where a source stands at the end of a window, by the sensors asked about."""
+
+    sensors: tuple[str, ...]
+    passes: list[SourcePass]
+    stats: CoverageStats | None  # None when no catalog was searched here in the window
+    last_valid: datetime | None  # in the window
+    overdue: float | None  # o; None without a valid look in the window
+    target_days: float | None
+    target_since: datetime | None  # what the target counts from
+    target_broken: bool
+
+
+def monitored_sources(session: Session) -> dict[int, list[Location]]:
+    """The sources inside a monitored location, each with those locations."""
+    rows = session.execute(
+        select(Source.id, Location)
+        .join(Location, _contains_source(Source.geom))
+        .where(Location.status == "monitored")
+        .order_by(Source.id, Location.id)
+    )
+    out: dict[int, list[Location]] = defaultdict(list)
+    for sid, location in rows:
+        out[sid].append(location)
+    return dict(out)
+
+
+def source_states(
+    session: Session,
+    source_ids: Collection[int],
+    start: datetime,
+    end: datetime,
+    *,
+    sensors: Sequence[str] = (),
+) -> dict[int, SourceState]:
+    """Each source's statistics over [start, end), how overdue it is, and its target.
+
+    Counted over ``sensors``, or the ones monitoring the source when none are named (every
+    sensor when nothing monitors it). The window ends where the first of those sensors stopped
+    being searched, and overdue is read there, so a search that stopped never reads as a source
+    that went dark. A target is a monitored location's ``revisit_days``, from the last valid
+    look however old, or from the location's creation when there never was one; of several, the
+    strictest that is broken, or else the strictest.
+    """
+    watched = monitored_sources(session)
+    searched = source_searched_days(session, source_ids)
+    found = source_passes(session, source_ids, start, end)
+    with_target = [
+        sid for sid in source_ids if any(loc.revisit_days for loc in watched.get(sid, []))
+    ]
+    history = source_passes(session, with_target, datetime(1970, 1, 1, tzinfo=UTC), end)
+    out = {}
+    for sid in source_ids:
+        locations = watched.get(sid, [])
+        chosen = tuple(sensors) or tuple(
+            sorted({s for loc in locations for s in loc.sensors or []})
+        )
+        passes = [p for p in found[sid] if not chosen or p.sensor in chosen]
+        searches = [
+            days for sensor, days in searched[sid].items() if not chosen or sensor in chosen
+        ]
+        window = _searched_window(searches, start, end)
+        stats, o = None, None
+        last_valid = _last_valid(passes)
+        if window is not None:
+            begin, finish = window
+            stats = source_stats([p for p in passes if begin <= p.t < finish], begin, finish)
+            if stats.revisit_days is not None and last_valid is not None:
+                o = max(0.0, overdue(last_valid, stats.revisit_days, finish))
+        targets = _targets(
+            locations,
+            _last_valid(p for p in history.get(sid, []) if not chosen or p.sensor in chosen),
+            end if window is None else window[1],
+        )
+        kept, days, since = min(targets, default=(True, None, None))
+        out[sid] = SourceState(
+            sensors=chosen,
+            passes=passes,
+            stats=stats,
+            last_valid=last_valid,
+            overdue=o,
+            target_days=days,
+            target_since=since,
+            target_broken=not kept,
+        )
+    return out
+
+
+def _last_valid(passes: Iterable[SourcePass]) -> datetime | None:
+    return max((p.t for p in passes if p.valid), default=None)
+
+
+def _searched_window(
+    searches: list[list[tuple[date, date]]], start: datetime, end: datetime
+) -> tuple[datetime, datetime] | None:
+    """The part of [start, end) that every sensor searched in it was searched to the end of."""
+    first, last = start.astimezone(UTC).date(), _last_day(end)
+    runs = [run for days in searches if (run := searched_run(days, first, last)) is not None]
+    if not runs:
+        return None
+    begin = max(start, midnight(min(a for a, _ in runs)))
+    return begin, min(end, midnight(min(b for _, b in runs) + timedelta(days=1)))
+
+
+def _targets(
+    locations: list[Location], last_valid: datetime | None, t1: datetime
+) -> list[tuple[bool, float, datetime]]:
+    # (kept, days, since), so the least is the strictest broken one, or else the strictest
+    return [
+        (not target_broken(since, loc.revisit_days, t1), loc.revisit_days, since)
+        for loc in locations
+        if loc.revisit_days is not None
+        for since in [last_valid or loc.created_at]
+    ]

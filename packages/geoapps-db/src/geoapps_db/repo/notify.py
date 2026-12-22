@@ -1,13 +1,16 @@
 """App 3: watches, alerts and the feedback that flows back into labels."""
 
+from collections.abc import Mapping
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
-from geoapps_core import get_kind
-from geoapps_db.models import Alert, Detection, Feedback, Watch
+from geoapps_core import ALERT_FROM, SAME_PASS, get_kind
+from geoapps_db.models import Alert, Detection, Feedback, Outbox, Source, Watch
 from geoapps_db.repo._util import as_geojson, collection, geom, iso
+from geoapps_db.repo.coverage import SourceState
 
 
 def create_watch(
@@ -59,9 +62,11 @@ def list_alerts(
             Detection.marks,
             Detection.observed_at,
             Detection.source_id,
+            Source.name,
         )
         .join(Watch, Watch.id == Alert.watch_id)
-        .join(Detection, Detection.id == Alert.detection_id)
+        .outerjoin(Detection, Detection.id == Alert.detection_id)
+        .outerjoin(Source, Source.id == Alert.source_id)
         .order_by(Alert.created_at.desc())
         .limit(limit)
     )
@@ -70,20 +75,73 @@ def list_alerts(
     return [
         {
             "id": a.id,
+            "rule": a.rule,
             "state": a.state,
             "reason": a.reason,
             "created_at": iso(a.created_at),
             "watch": {"id": a.watch_id, "name": wname, "owner": wowner},
-            "detection": {
+            "detection": None
+            if a.detection_id is None
+            else {
                 "id": a.detection_id,
                 "kind": kind,
                 "observed_at": iso(obs),
                 "source_id": source_id,
                 **(marks or {}),
             },
+            "source": None if a.source_id is None else {"id": a.source_id, "name": source},
+            "since": iso(a.since),
+            "value": a.value,
         }
-        for a, wname, wowner, kind, marks, obs, source_id in session.execute(stmt).all()
+        for a, wname, wowner, kind, marks, obs, source_id, source in session.execute(stmt).all()
     ]
+
+
+def raise_monitoring_alerts(session: Session, states: Mapping[int, SourceState]) -> int:
+    """Alert every watch over a source that is overdue from o = 3, or whose target is broken (#102).
+
+    One alert per watch, source and rule for each spell without a clear look; returns how many
+    are new. What we learn later may move the start of a spell back, or by seconds (a look we
+    hold is not at its catalog scene's time), which is still the same spell.
+    """
+    raised = 0
+    for source_id, state in states.items():
+        crossed: list[tuple[str, datetime, float]] = []
+        if state.overdue is not None and state.overdue >= ALERT_FROM and state.last_valid:
+            crossed.append(("overdue", state.last_valid, state.overdue))
+        if state.target_broken and state.target_since and state.target_days:
+            crossed.append(("target", state.target_since, state.target_days))
+        for rule, since, value in crossed:
+            same_spell = exists().where(
+                Alert.watch_id == Watch.id,
+                Alert.source_id == source_id,
+                Alert.rule == rule,
+                Alert.since > since - SAME_PASS,
+            )
+            watch_ids = session.scalars(
+                select(Watch.id)
+                .join(Source, func.ST_Covers(Watch.geom, Source.geom))
+                .where(
+                    Source.id == source_id,
+                    or_(Watch.kind.is_(None), Watch.kind == Source.event_kind),
+                    ~same_spell,
+                )
+                .order_by(Watch.id)
+            ).all()
+            for watch_id in watch_ids:
+                alert = Alert(
+                    watch_id=watch_id, source_id=source_id, rule=rule, since=since, value=value
+                )
+                session.add(alert)
+                session.flush()
+                session.add(
+                    Outbox(
+                        alert_id=alert.id, payload={"source_id": source_id, "watch_id": watch_id}
+                    )
+                )
+                raised += 1
+    session.flush()
+    return raised
 
 
 def add_feedback(
