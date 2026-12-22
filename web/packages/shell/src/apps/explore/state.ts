@@ -35,6 +35,42 @@ export const STATS: Record<Zoom, Record<string, string>> = {
   source: {},
 };
 
+type Scale = { from: number; to: number; unit: string; digits: number };
+/** Each statistic's colours run over this range; what lies beyond takes the end's colour. */
+const SCALES: Record<string, Scale> = {
+  revisit: { from: 3, to: 40, unit: "d", digits: 1 },
+  gap: { from: 10, to: 90, unit: "d", digits: 0 },
+  staleness: { from: 0, to: 60, unit: "d", digits: 0 },
+  unseen: { from: 0, to: 100, unit: "%", digits: 0 },
+  limit: { from: 80, to: 3000, unit: "kg/h", digits: 0 },
+};
+// well seen is dark; the fifth step is the worst, and never is grey
+const RAMP = ["#1f6e68", "#3f9a92", "#7fbfb8", "#b9dad6", "#e9f2f1"];
+export const NEVER = "#c4bdb4";
+
+const shownValue = (stat: string, value: number) => (stat === "unseen" ? value * 100 : value);
+
+/** The colour of a cell for a statistic; low is good in every one. */
+export function colorOf(stat: string, value: number | null): string {
+  if (value === null) return NEVER;
+  const { from, to } = SCALES[stat]!;
+  const step = Math.floor(((shownValue(stat, value) - from) / (to - from)) * RAMP.length);
+  return RAMP[Math.min(Math.max(step, 0), RAMP.length - 1)]!;
+}
+
+/** A statistic's value in words: "11.3 d", "8 %", "never". */
+export function valueText(stat: string, value: number | null): string {
+  if (value === null) return stat === "limit" ? "not known" : "never";
+  const { unit, digits } = SCALES[stat]!;
+  return `${shownValue(stat, value).toFixed(digits)} ${unit}`;
+}
+
+/** The legend: each colour with the value its step starts at. */
+export function legend(stat: string): { color: string; from: string }[] {
+  const { from, to, unit } = SCALES[stat]!;
+  return RAMP.map((color, k) => ({ color, from: `${Math.round(from + ((to - from) * k) / RAMP.length)}${k ? "" : ` ${unit}`}` }));
+}
+
 /** The address parameter the shell reads to open an app's tab. */
 export const TAB_PARAM = "tab";
 const DAY = 86_400_000;

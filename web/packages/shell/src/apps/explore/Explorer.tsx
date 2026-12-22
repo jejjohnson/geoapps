@@ -3,6 +3,7 @@ import { api, type BBox, type RegionOut } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { geometryBounds } from "../../map/MapView";
 import { ExplorerPanel } from "./ExplorerPanel";
+import { GlobeTab } from "./GlobeTab";
 import { RegionTab } from "./RegionTab";
 import { addDays, decode, encode, open, TAB_PARAM, toDay, type ExplorerState, type Zoom } from "./state";
 import { TimeWindow } from "./TimeWindow";
@@ -61,7 +62,8 @@ export function Explorer({ shell }: { shell: ShellContext }) {
   const go = useCallback((to: Parameters<typeof open>[1]) => setState((s) => open(s, to)), []);
   const change = (part: Partial<ExplorerState>) => setState((s) => ({ ...s, ...part }));
 
-  const { data: options, error } = useLoad(api.explorerOptions, "options");
+  const [areas, setAreas] = useState(0); // counts the areas made here, to read the options again
+  const { data: options, error } = useLoad(api.explorerOptions, `options ${areas}`);
   const boxOf = (area: string) => options?.regions.find((r) => r.area === area)?.bbox ?? area.split(",").map(Number);
 
   // a source clicked on the map opens here, under the region it is in if that one is open
@@ -209,7 +211,23 @@ export function Explorer({ shell }: { shell: ShellContext }) {
           </button>
         </div>
       )}
-      {zoom === "region" && <RegionTab state={state} onSource={(r) => openSource(r.id)} />}
+      {zoom === "globe" && (
+        <GlobeTab shell={shell} state={state} regions={regions} onRegion={openRegion} onStat={(stat) => change({ stat })} />
+      )}
+      {zoom === "region" && (
+        <RegionTab
+          key={region}
+          shell={shell}
+          state={state}
+          searched={options?.sensors ?? []}
+          onSource={openSource}
+          onStat={(stat) => change({ stat })}
+          onMonitored={(area) => {
+            setAreas((n) => n + 1);
+            go({ zoom: "region", region: area });
+          }}
+        />
+      )}
       {atSource && (
         <ExplorerPanel
           key={source}

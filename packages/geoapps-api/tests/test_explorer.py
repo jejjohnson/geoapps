@@ -76,6 +76,8 @@ def test_pad_7_has_held_catalog_and_estimate_numbers(client, permian):
         "days_since": (7, "estimate"),
         "cloudy_since": (0, "held"),
         "overdue": (0.9, "estimate"),
+        "no_free_look": (0.2, "estimate"),
+        "priority": (0.2, "estimate"),
     }
     assert all(
         v["rests_on"]
@@ -196,3 +198,184 @@ def test_a_view_wider_than_the_world_holds_every_look(client, permian):
         return client.get("/api/explore/weeks", params=WINDOW | {"area": area}).json()
 
     assert weeks("-196.5,-80,216.5,80") == weeks(permian) != []
+
+
+def globe(client, **params) -> dict[str, dict]:
+    r = client.get("/api/explore/coverage", params=WINDOW | params)
+    assert r.status_code == 200, r.text
+    return {c["cell"]: c for c in r.json()["cells"]}
+
+
+def test_the_globe_shows_the_permian_with_its_cells_median_revisit(client, permian):
+    from statistics import median
+
+    from geoapps_core import cell_at, cell_parent
+    from geoapps_db import repo, session_scope
+
+    parent = cell_at(-103.5, 32.0, 3)
+    cell = globe(client)[parent]
+    with session_scope() as s:
+        fine = repo.area_coverage(s, END - timedelta(days=90), repo.midnight(END))
+    revisits = [
+        float("inf") if v.revisit_days is None else v.revisit_days
+        for c, v in fine.items()
+        if cell_parent(c) == parent
+    ]
+    assert cell["value"] == pytest.approx(median(revisits))
+    assert (cell["kind"], cell["regions"]) == ("estimate", [permian])
+    assert globe(client, stat="limit")[parent]["value"] == 260
+    # one scene of the window is not held, so its limit would be its sensor's nominal one
+    assert globe(client, stat="limit")[parent]["kind"] == "estimate"
+
+
+def test_a_place_emit_never_passes_is_blind_for_emit_alone(client):
+    from geoapps_core import cell_at
+    from geoapps_db import repo, session_scope
+
+    ring = [[10, 60], [11, 60], [11, 61], [10, 61], [10, 60]]
+    first, last = END - timedelta(days=90), END - timedelta(days=1)
+    with session_scope() as s:
+        repo.add_location(
+            s,
+            name="north of 52°",
+            area={"type": "Polygon", "coordinates": [ring]},
+            by="t",
+            status="monitored",
+        )
+        (area,) = repo.coverage_areas(s)
+        repo.record_search(s, area, "EMIT", first, last)
+        repo.record_search(s, area, "Sentinel-2", first, last)
+        cells = repo.area_coverage(s, first, repo.midnight(END))
+        day = END - timedelta(days=9)
+        rows = [(c, day, "Sentinel-2", 1, 1, 1, 0, None) for c in cells]
+        repo.replace_coverage(s, set(cells), first, last, rows)
+    cell = cell_at(10.5, 60.5, 3)
+    blind = globe(client, stat="unseen", sensors="EMIT")[cell]
+    assert (blind["value"], blind["kind"]) == (1, "catalog")
+    assert globe(client, sensors="EMIT")[cell]["value"] is None
+    assert globe(client, stat="unseen")[cell]["value"] == 0
+
+
+def region(client, area: str, **params) -> dict:
+    r = client.get("/api/explore/region", params={"area": area, **WINDOW, **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_a_region_has_its_summary_and_its_cells(client, permian):
+    r = region(client, permian)
+    assert (r["name"], r["sensors"]) == ("Permian Basin (toy)", ["EMIT"])
+    values = [c["value"] for c in r["map"]["cells"]]
+    # EMIT never passed over a part of the basin, and saw the rest clear within the window
+    assert None in values and 0 < min(v for v in values if v is not None) < 90
+    assert 0 < r["share_unseen"]["value"] < 1
+    assert values.count(None) / len(values) == pytest.approx(r["share_unseen"]["value"])
+
+
+def test_switching_emit_off_keeps_the_past_and_raises_the_priority(client, permian):
+    from geoapps_db import repo, session_scope
+
+    # scenes of a sensor that monitors nothing and that we hold none of change none of this
+    with session_scope() as s:
+        area = repo.coverage_areas(s)[0]
+        repo.record_search(s, area, "Sentinel-2", END - timedelta(days=90), END)
+    for days_ago in range(2, 90, 5):
+        add_scene("Sentinel-2", END - timedelta(days=days_ago), 0)
+    before = {r["name"]: r for r in sources(client, permian)}
+    station, pad = before["compressor station 12"], before["pad 7"]
+    assert [round(r["priority"]["value"], 2) for r in (station, pad)] == [1.33, 0.15]
+    assert (station["is_overdue"], pad["is_overdue"]) == (True, False)
+    (monitor,) = pad["monitored_by"]
+    assert (monitor["name"], monitor["point"]) == ("Permian Basin (toy)", False)
+
+    url = f"/api/locations/{monitor['location_id']}/sensors"
+    off = client.post(url, json={"sensor": "EMIT", "on": False})
+    assert off.json()["sensors"] == region(client, permian)["sensors"] == []
+    after = {r["name"]: r for r in sources(client, permian)}
+    for name, row in after.items():
+        assert row["scenes_held"] == before[name]["scenes_held"]
+        assert row["priority"]["value"] > before[name]["priority"]["value"]
+    assert client.post(url, json={"sensor": "EMIT", "on": True}).json()["sensors"] == ["EMIT"]
+    missing = client.post("/api/locations/99/sensors", json={"sensor": "EMIT", "on": True})
+    assert missing.status_code == 404
+
+    from sqlalchemy import select
+
+    from geoapps_db.models import LocationStatus
+
+    with session_scope() as s:
+        reasons = list(s.scalars(select(LocationStatus.reason).order_by(LocationStatus.id)))
+    assert reasons == ["created", "EMIT switched off", "EMIT switched on"]
+
+
+def test_a_drawn_box_is_monitored_once_asked(client, permian):
+    box = "-103.65,31.9,-103.55,32.1"
+    drawn = region(client, box)
+    assert (drawn["location_id"], drawn["sensors"]) == (None, []) and drawn["map"]["cells"]
+    made = client.post("/api/locations", json={"area": box, "name": "around pad 7"})
+    assert made.status_code == 201 and made.json()["sensors"] == []
+    area = f"location:{made.json()['id']}"
+    assert region(client, area)["map"] == drawn["map"]
+    # asked again, for the box or for the area it became: no second one
+    again = client.post("/api/locations", json={"area": box, "name": "again"})
+    assert (again.status_code, again.json()) == (200, made.json())
+    ours = client.post("/api/locations", json={"area": area, "name": "again"})
+    assert ours.status_code == 409
+
+
+def passes(client, area: str, **params) -> list[dict]:
+    r = client.get("/api/explore/region/passes", params={"area": area, **WINDOW, **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_an_overpass_shows_what_each_source_under_it_looked_like(client, permian):
+    listed = passes(client, permian)
+    assert [p["t"] for p in listed] == sorted((p["t"] for p in listed), reverse=True)
+
+    def looks(day: str) -> tuple[bool, dict[str, tuple[str, str]]]:
+        (p,) = (p for p in listed if p["t"].startswith(day))
+        return p["held"], {k["source"]: (k["look"], k["kind"]) for k in p["looks"]}
+
+    # 45 days back a plume at two sources, 56 days back a clear look and two cloudy ones
+    assert looks("2026-11-01")[1]["pad 7"] == ("plume", "held")
+    held, at = looks("2026-10-21")
+    assert held and at["tank battery 9"] == ("clear", "held") and at["pad 7"] == ("cloudy", "held")
+    # 7 days back is the scene we do not hold
+    assert looks("2026-12-09") == (False, {"pad 7": ("likely_clear", "estimate")})
+    add_scene("EMIT", END - timedelta(days=3), 80)
+    newest = passes(client, permian)[0]
+    assert not newest["held"] and newest["scene_cloud"] == 80 and len(newest["looks"]) == 5
+    assert {k["look"] for k in newest["looks"]} == {"likely_cloudy"}
+    assert passes(client, permian, sensors="Tanager") == []
+
+
+def test_a_scene_that_missed_the_region_is_no_overpass_of_it(client, permian):
+    # the basin's eastern edge, which none of its scenes reached
+    assert passes(client, "-103.02,31.7,-103.005,32.2") == []
+
+
+def test_a_plume_nobody_reviewed_is_not_called_clear(client, permian):
+    from sqlalchemy import update
+
+    from geoapps_db import session_scope
+    from geoapps_db.models import Detection
+
+    with session_scope() as s:
+        s.execute(update(Detection).values(status="predicted"))
+    (p,) = (p for p in passes(client, permian) if p["t"].startswith("2026-11-01"))
+    assert {k["look"] for k in p["looks"] if k["source"] in ("pad 7", "tank battery 9")} == {
+        "undecided"
+    }
+
+
+def test_a_globe_cell_across_the_antimeridian_finds_the_regions_on_both_sides(client):
+    from geoapps_core import cell_parent, cells_in
+    from geoapps_db import repo, session_scope
+
+    ring = [[-179.9, 51], [-179, 51], [-179, 52], [-179.9, 52], [-179.9, 51]]
+    area = {"type": "Polygon", "coordinates": [ring]}
+    with session_scope() as s:
+        key = f"location:{repo.add_location(s, name='Aleutians', area=area, by='t').id}"
+        found = repo.regions_over(s, {cell_parent(c) for c in cells_in(area)})
+    assert set(map(tuple, found.values())) == {(key,)}

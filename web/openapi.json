@@ -685,6 +685,201 @@
         }
       }
     },
+    "/api/explore/coverage": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Coverage",
+        "description": "A statistic over the world, on H3 cells of about 12,400 km\u00b2, from the finer cells searched.",
+        "operationId": "explore_coverage_api_explore_coverage_get",
+        "parameters": [
+          {
+            "name": "stat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "revisit",
+                "gap",
+                "unseen",
+                "limit"
+              ],
+              "type": "string",
+              "default": "revisit",
+              "title": "Stat"
+            }
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/region": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Region",
+        "description": "A region on H3 cells of about 5 km\u00b2, what they add up to, and what monitors it.",
+        "operationId": "explore_region_api_explore_region_get",
+        "parameters": [
+          {
+            "name": "stat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "staleness",
+                "revisit",
+                "gap",
+                "limit"
+              ],
+              "type": "string",
+              "default": "staleness",
+              "title": "Stat"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionCoverage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/explore/region/sources": {
       "get": {
         "tags": [
@@ -759,6 +954,226 @@
                     "$ref": "#/components/schemas/SourceRow"
                   },
                   "title": "Response Explore Region Sources Api Explore Region Sources Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/region/passes": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Region Passes",
+        "description": "Each overpass of the window over the region, newest first, and what it showed where.",
+        "operationId": "explore_region_passes_api_explore_region_passes_get",
+        "parameters": [
+          {
+            "name": "area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PassOut"
+                  },
+                  "title": "Response Explore Region Passes Api Explore Region Passes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations": {
+      "post": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Monitor Region",
+        "description": "Make a reference area or a drawn box an area we monitor, with no sensor on yet.\n\nAsked again for the same outline, it answers with the area made the first time (200).",
+        "operationId": "monitor_region_api_locations_post",
+        "parameters": [
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/{location_id}/sensors": {
+      "post": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Switch Location Sensor",
+        "description": "Switch monitoring by one sensor on or off; what it saw until now stays.",
+        "operationId": "switch_location_sensor_api_locations__location_id__sensors_post",
+        "parameters": [
+          {
+            "name": "location_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Location Id"
+            }
+          },
+          {
+            "name": "x-geoapps-user",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Geoapps-User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationOut"
                 }
               }
             }
@@ -2037,6 +2452,86 @@
         ],
         "title": "ClientConfig"
       },
+      "CoverageCell": {
+        "properties": {
+          "cell": {
+            "type": "string",
+            "title": "Cell",
+            "description": "Its H3 index"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "None for never: no clear look in the window"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "catalog",
+              "estimate"
+            ],
+            "title": "Kind"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions",
+            "description": "The areas it touches, as the region routes take them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cell",
+          "geometry",
+          "value",
+          "kind",
+          "regions"
+        ],
+        "title": "CoverageCell"
+      },
+      "CoverageMap": {
+        "properties": {
+          "stat": {
+            "type": "string",
+            "title": "Stat"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "rests_on": {
+            "type": "string",
+            "title": "Rests On",
+            "description": "What the cells marked estimate rest on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stat",
+          "cells",
+          "rests_on"
+        ],
+        "title": "CoverageMap",
+        "description": "One statistic on H3 cells; a cell nobody searched is absent."
+      },
       "DatasetOut": {
         "properties": {
           "id": {
@@ -2696,6 +3191,64 @@
         ],
         "title": "LastLook"
       },
+      "LocationOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "sensors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sensors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "sensors"
+        ],
+        "title": "LocationOut"
+      },
+      "MonitoredBy": {
+        "properties": {
+          "location_id": {
+            "type": "integer",
+            "title": "Location Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "point": {
+            "type": "boolean",
+            "title": "Point",
+            "description": "The close look at one source, rather than an area around it"
+          },
+          "sensors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sensors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "name",
+          "point",
+          "sensors"
+        ],
+        "title": "MonitoredBy"
+      },
       "Num": {
         "properties": {
           "value": {
@@ -2738,6 +3291,115 @@
         "title": "Num",
         "description": "A number with where it comes from (#98).\n\n``held`` is a fact from our database, ``catalog`` a fact about what exists, from catalog\nmetadata, and ``estimate`` a guess, which has to say what it rests on."
       },
+      "PassLook": {
+        "properties": {
+          "source_id": {
+            "type": "integer",
+            "title": "Source Id"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "plume",
+              "undecided",
+              "clear",
+              "cloudy",
+              "likely_clear",
+              "likely_cloudy",
+              "unknown"
+            ],
+            "title": "Look"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "catalog",
+              "estimate"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "source",
+          "look",
+          "kind"
+        ],
+        "title": "PassLook"
+      },
+      "PassOut": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "sensor": {
+            "type": "string",
+            "title": "Sensor"
+          },
+          "footprint": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint",
+            "description": "None when no catalog listed its scene"
+          },
+          "scene_cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Cloud",
+            "description": "%, a catalog fact"
+          },
+          "held": {
+            "type": "boolean",
+            "title": "Held"
+          },
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/PassLook"
+            },
+            "type": "array",
+            "title": "Looks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "sensor",
+          "footprint",
+          "scene_cloud",
+          "held",
+          "looks"
+        ],
+        "title": "PassOut",
+        "description": "One overpass over a region."
+      },
       "Proposal": {
         "properties": {
           "id": {
@@ -2765,6 +3427,103 @@
           "distance_m"
         ],
         "title": "Proposal"
+      },
+      "RegionCoverage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id",
+            "description": "None for a reference area or a drawn box"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "sensors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sensors",
+            "description": "The sensors monitoring it, when it is ours"
+          },
+          "revisit_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The median of its cells; None when most saw none"
+          },
+          "share_unseen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no catalog was searched here"
+          },
+          "map": {
+            "$ref": "#/components/schemas/CoverageMap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "location_id",
+          "status",
+          "sensors",
+          "revisit_days",
+          "share_unseen",
+          "map"
+        ],
+        "title": "RegionCoverage",
+        "description": "A region over a window: the summary, the switches of an area of ours, and the map."
+      },
+      "RegionIn": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area",
+            "description": "ref:<id> or west,south,east,north"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "name"
+        ],
+        "title": "RegionIn"
       },
       "RegionOut": {
         "properties": {
@@ -3033,6 +3792,26 @@
           "n_detections"
         ],
         "title": "SensorOut"
+      },
+      "SensorSwitch": {
+        "properties": {
+          "sensor": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Sensor"
+          },
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sensor",
+          "on"
+        ],
+        "title": "SensorSwitch"
       },
       "SourceDetail": {
         "properties": {
@@ -3370,6 +4149,40 @@
           "target_broken": {
             "type": "boolean",
             "title": "Target Broken"
+          },
+          "monitored_by": {
+            "items": {
+              "$ref": "#/components/schemas/MonitoredBy"
+            },
+            "type": "array",
+            "title": "Monitored By"
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "title": "Is Overdue",
+            "description": "o is 2 or more: 14 % by chance"
+          },
+          "no_free_look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chance that no sensor monitoring it gets a clear look in the next 14 days"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How much it needs a tasked look: o times that chance"
           }
         },
         "type": "object",
@@ -3392,7 +4205,11 @@
           "cloudy_since",
           "overdue",
           "target_days",
-          "target_broken"
+          "target_broken",
+          "monitored_by",
+          "is_overdue",
+          "no_free_look",
+          "priority"
         ],
         "title": "SourceRow",
         "description": "One source of a region over a window; ``None`` where the window has no clear look."

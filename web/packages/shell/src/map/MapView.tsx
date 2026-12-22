@@ -2,13 +2,16 @@ import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEv
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import type { BBox, FeatureCollection } from "../api/client";
+import type { CellLayer } from "../context";
 import { env } from "../env";
 import { basemapStyle, type BasemapId } from "./basemaps";
 
 export const STATUS_COLOR = { predicted: "#d97706", validated: "#059669", rejected: "#9ca3af" } as const;
 
 const DATA_LAYERS = [
+  "cells",
   "scenes-line",
+  "scenes-held",
   "watches-fill",
   "watches-line",
   "facilities",
@@ -29,6 +32,7 @@ type Props = {
   watches: FeatureCollection;
   scenes: FeatureCollection;
   cogTiles: string | null;
+  cells: CellLayer | null;
   selectedId: number | null;
   selectedSourceId: number | null;
   focus: [number, number, number, number] | null;
@@ -50,7 +54,7 @@ export function MapView(p: Props) {
 
   // the data layers live on top of whichever basemap is loaded, and are re-added after a switch
   function addDataLayers(m: maplibregl.Map) {
-    for (const id of ["detections", "sources", "facilities", "watches", "scenes"])
+    for (const id of ["cells", "detections", "sources", "facilities", "watches", "scenes"])
       if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: empty() });
     const statusColor: maplibregl.ExpressionSpecification = [
       "match", ["get", "status"],
@@ -65,7 +69,13 @@ export function MapView(p: Props) {
       "interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "q_kg_h"], 300]],
       0, 3, 30, 5, 100, 9, 250, 15,
     ];
-    m.addLayer({ id: "scenes-line", type: "line", source: "scenes", paint: { "line-color": "#6366f1", "line-width": 1.2, "line-dasharray": [2, 2] } });
+    m.addLayer({
+      id: "cells", type: "fill", source: "cells",
+      paint: { "fill-color": ["get", "color"], "fill-opacity": 0.65, "fill-outline-color": "rgba(17,24,39,0.2)" },
+    });
+    m.addLayer({ id: "scenes-line", type: "line", source: "scenes", filter: ["!=", ["get", "held"], true], paint: { "line-color": "#6366f1", "line-width": 1.2, "line-dasharray": [2, 2] } });
+    // a dash cannot depend on the feature, so the scenes we hold are a layer of their own
+    m.addLayer({ id: "scenes-held", type: "line", source: "scenes", filter: ["==", ["get", "held"], true], paint: { "line-color": "#6366f1", "line-width": 1.6 } });
     m.addLayer({ id: "watches-fill", type: "fill", source: "watches", paint: { "fill-color": "#2563eb", "fill-opacity": 0.06 } });
     m.addLayer({ id: "watches-line", type: "line", source: "watches", paint: { "line-color": "#2563eb", "line-width": 1.5, "line-dasharray": [3, 2] } });
     m.addLayer({
@@ -120,6 +130,7 @@ export function MapView(p: Props) {
     (m.getSource("facilities") as GeoJSONSource).setData(asGeo(cur.facilities));
     (m.getSource("watches") as GeoJSONSource).setData(asGeo(cur.watches));
     (m.getSource("scenes") as GeoJSONSource).setData(asGeo(cur.scenes));
+    (m.getSource("cells") as GeoJSONSource).setData(cur.cells ? asGeo(cur.cells.data) : empty());
     const sel = cur.selectedId ?? -1;
     m.setFilter("det-selected", ["all", ["!=", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
     m.setFilter("det-selected-point", ["all", ["==", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
@@ -166,16 +177,18 @@ export function MapView(p: Props) {
     });
 
     const pick = (e: MapMouseEvent) => {
-      const layers = ["det-point", "det-fill", "sources"].filter((l) => m.getLayer(l));
+      const layers = ["det-point", "det-fill", "sources", "cells"].filter((l) => m.getLayer(l));
       const hits: MapGeoJSONFeature[] = m.queryRenderedFeatures(e.point, { layers });
-      const det = hits.find((h) => h.layer.id !== "sources");
+      const det = hits.find((h) => h.layer.id.startsWith("det-"));
+      const cell = hits.find((h) => h.layer.id === "cells");
       const src = hits.find((h) => h.layer.id === "sources");
       if (det && typeof det.id === "number") latest.current.onSelect(det.id);
       else if (src && typeof src.id === "number") latest.current.onSelectSource(src.id);
+      else if (cell) latest.current.cells?.onPick?.(String(cell.properties.id));
     };
     m.on("click", pick);
     m.on("mousemove", (e) => {
-      const layers = ["det-point", "det-fill", "sources"].filter((l) => m.getLayer(l));
+      const layers = ["det-point", "det-fill", "sources", ...(latest.current.cells?.onPick ? ["cells"] : [])].filter((l) => m.getLayer(l));
       m.getCanvas().style.cursor = m.queryRenderedFeatures(e.point, { layers }).length ? "pointer" : "";
     });
     m.on("load", emitBounds);
@@ -212,7 +225,7 @@ export function MapView(p: Props) {
   }, [p.basemap]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(sync, [p.detections, p.sources, p.facilities, p.watches, p.scenes, p.selectedId, p.selectedSourceId]);
+  useEffect(sync, [p.detections, p.sources, p.facilities, p.watches, p.scenes, p.cells, p.selectedId, p.selectedSourceId]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncCog, [p.cogTiles]);
 

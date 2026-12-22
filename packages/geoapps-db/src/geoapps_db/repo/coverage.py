@@ -5,13 +5,14 @@ source never does: its overpasses come from its own point under each scene's foo
 the looks we recorded at it (``source_passes``).
 """
 
+import json
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Date, Text, and_, any_, cast, delete, func, not_, or_, select, true
+from sqlalchemy import Date, Text, and_, any_, cast, delete, exists, func, not_, or_, select, true
 from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -20,6 +21,7 @@ from geoapps_core import (
     AGENCY_SUFFIX,
     SAME_PASS,
     CoverageStats,
+    cell_polygon,
     cells_in,
     distinct_looks,
     group_passes,
@@ -220,6 +222,15 @@ class CoverageArea:
     area: dict[str, Any]
     location_id: int | None = None
     ref_area_id: int | None = None
+
+    @property
+    def key(self) -> str:
+        """How an address names it: ``location:1`` or ``ref:3``."""
+        return (
+            f"ref:{self.ref_area_id}"
+            if self.location_id is None
+            else f"location:{self.location_id}"
+        )
 
 
 def coverage_areas(
@@ -694,16 +705,27 @@ def find_region(
     return CoverageArea(row[0], row[1], location_id=location_id, ref_area_id=ref_area_id)
 
 
+def _region_tables():
+    return (
+        (Location, and_(Location.source_id.is_(None), Location.status != "retired")),
+        (RefArea, true()),
+    )
+
+
+def find_area(session: Session, area: dict[str, Any]) -> Location | None:
+    """The area of ours with exactly this outline, if we have one that is not retired."""
+    ours = (Location.source_id.is_(None), Location.status != "retired")
+    same = func.ST_Equals(Location.area, geom(area))
+    return session.scalars(select(Location).where(*ours, same).order_by(Location.id)).first()
+
+
 def list_regions(session: Session) -> list[tuple[CoverageArea, list[float]]]:
     """Every region with a name, and its box: our areas not yet retired, then the reference areas.
 
     A point is not one: it is the close look at a source, which has a tab of its own.
     """
     out = []
-    for table, where in (
-        (Location, and_(Location.source_id.is_(None), Location.status != "retired")),
-        (RefArea, true()),
-    ):
+    for table, where in _region_tables():
         rows = session.execute(
             select(
                 table.id,
@@ -723,6 +745,44 @@ def list_regions(session: Session) -> list[tuple[CoverageArea, list[float]]]:
     return out
 
 
+def regions_over(session: Session, cells: Collection[str]) -> dict[str, list[str]]:
+    """The key of each region a cell touches: our areas first, then the reference areas, smallest first."""
+    out: dict[str, list[str]] = {cell: [] for cell in cells}
+    shapes = [(c, shape) for c in cells for shape in _both_sides(cell_polygon(c))]
+    outline = (
+        func.unnest(
+            cast([c for c, _ in shapes], ARRAY(Text)),
+            cast([json.dumps(shape) for _, shape in shapes], ARRAY(Text)),
+        )
+        .table_valued("cell", "shape", name="outline")
+        .render_derived()
+    )
+    shape = func.ST_SetSRID(func.ST_GeomFromGeoJSON(outline.c.shape), 4326)
+    for table, where in _region_tables():
+        rows = session.execute(
+            select(outline.c.cell, table.id)
+            .join(outline, func.ST_Intersects(table.area, shape))
+            .where(where)
+            .order_by(func.ST_Area(table.area), table.id)
+        )
+        for cell, number in rows:
+            name = f"{'location' if table is Location else 'ref'}:{number}"
+            if name not in out[cell]:
+                out[cell].append(name)
+    return out
+
+
+def _both_sides(outline: dict[str, Any]) -> list[dict[str, Any]]:
+    # an outline across the antimeridian runs past +180°, and areas are stored on either side
+    (ring,) = outline["coordinates"]
+    if max(lon for lon, _ in ring) <= 180.0:
+        return [outline]
+    return [
+        outline,
+        {"type": "Polygon", "coordinates": [[[lon - 360.0, lat] for lon, lat in ring]]},
+    ]
+
+
 def region_sources(session: Session, area: dict[str, Any]) -> list[dict[str, Any]]:
     """The sources inside a polygon, by id."""
     rows = session.execute(
@@ -739,16 +799,121 @@ def region_sources(session: Session, area: dict[str, Any]) -> list[dict[str, Any
     return [dict(r) for r in rows.mappings()]
 
 
+# ── a region's overpasses ───────────────────────────────────────────────────
+@dataclass(frozen=True)
+class RegionPass:
+    """One overpass of one sensor over a region, and what it showed at each source under it."""
+
+    t: datetime
+    sensor: str
+    footprint: dict[str, Any] | None  # None for a look whose scene no catalog listed
+    scene_cloud: float | None  # %, the mean of its scenes
+    held: bool
+    looks: dict[int, SourcePass]
+
+
+@dataclass(frozen=True)
+class _PassRecord:
+    # one thing known of an overpass: a scene's outline and cloud, a look, or what a source saw
+    t: datetime
+    sensor: str
+    held: bool = False
+    scene: tuple[dict[str, Any], float | None] | None = None
+    look: tuple[int, SourcePass] | None = None
+
+
+def region_passes(
+    session: Session,
+    area: dict[str, Any],
+    start: datetime,
+    end: datetime,
+    *,
+    sensors: Sequence[str] = (),
+) -> list[RegionPass]:
+    """The overpasses over an area in [start, end), newest first, held or only listed."""
+    shape = geom(area)
+    begin, finish = start - SAME_PASS, end + SAME_PASS
+    records = [
+        _PassRecord(row.t_start, row.sensor, scene=(row.footprint, row.scene_cloud))
+        for row in session.execute(
+            select(
+                CatalogScene.t_start,
+                CatalogScene.sensor,
+                CatalogScene.scene_cloud,
+                as_geojson(CatalogScene.footprint).label("footprint"),
+            ).where(
+                func.ST_Intersects(CatalogScene.footprint, shape),
+                CatalogScene.t_start >= begin,
+                CatalogScene.t_start < finish,
+            )
+        )
+    ]
+    # a look is recorded for a whole area, so where a catalog lists its scene the scene's outline
+    # says whether it passed over this region
+    listed = select(CatalogScene.id).where(
+        CatalogScene.sensor == _sensor_key(Sensor.name),
+        CatalogScene.t_start > Observation.observed_at - SAME_PASS,
+        CatalogScene.t_start < Observation.observed_at + SAME_PASS,
+    )
+    elsewhere = listed.where(func.ST_Intersects(CatalogScene.footprint, Location.area))
+    here = listed.where(func.ST_Intersects(CatalogScene.footprint, shape))
+    ours = session.execute(
+        select(Observation.observed_at, Sensor.name)
+        .join(Location, Location.id == Observation.location_id)
+        .outerjoin(Sensor, Sensor.id == Observation.sensor_id)
+        .where(
+            func.ST_Intersects(Location.area, shape),
+            or_(not_(exists(elsewhere)), exists(here)),
+            Observation.observed_at >= begin,
+            Observation.observed_at < finish,
+        )
+        .distinct()
+    )
+    records += [_PassRecord(t, sensor_key(name or UNKNOWN_SENSOR), held=True) for t, name in ours]
+    inside = [s["id"] for s in region_sources(session, area)]
+    for sid, passes in source_passes(session, inside, begin, finish).items():
+        records += [_PassRecord(p.t, p.sensor, held=p.held, look=(sid, p)) for p in passes]
+
+    by_sensor: dict[str, list[_PassRecord]] = defaultdict(list)
+    for record in records:
+        if not sensors or record.sensor in sensors:
+            by_sensor[record.sensor].append(record)
+    out = [
+        _region_pass(group)
+        for of_sensor in by_sensor.values()
+        for group in group_passes(of_sensor, lambda record: record.t)
+    ]
+    return sorted((p for p in out if start <= p.t < end), key=lambda p: p.t, reverse=True)
+
+
+def _region_pass(group: list[_PassRecord]) -> RegionPass:
+    scenes = [r.scene for r in group if r.scene is not None]
+    clouds = [cloud for _, cloud in scenes if cloud is not None]
+    polygons = []
+    for shape, _ in scenes:
+        polygons += [shape["coordinates"]] if shape["type"] == "Polygon" else shape["coordinates"]
+    return RegionPass(
+        t=group[0].t,
+        sensor=group[0].sensor,
+        footprint={"type": "MultiPolygon", "coordinates": polygons} if scenes else None,
+        scene_cloud=sum(clouds) / len(clouds) if clouds else None,
+        held=any(r.held for r in group),
+        looks=dict(r.look for r in group if r.look is not None),
+    )
+
+
 # ── now: does monitoring keep up ────────────────────────────────────────────
 @dataclass(frozen=True)
 class SourceState:
     """Where a source stands at the end of a window, by the sensors asked about."""
 
     sensors: tuple[str, ...]
+    monitored_by: tuple[Location, ...]
     passes: list[SourcePass]
     stats: CoverageStats | None  # None when no catalog was searched here in the window
     last_valid: datetime | None  # in the window
     overdue: float | None  # o; None without a valid look in the window
+    free_revisit_days: float | None  # by the sensors monitoring it now, whichever were asked about
     target_days: float | None
     target_since: datetime | None  # what the target counts from
     target_broken: bool
@@ -780,7 +945,7 @@ def source_states(
 
     Counted over ``sensors``, or when none are named over the ones monitoring the source and any
     whose looks we hold, so switching a sensor off keeps what it saw (every sensor when nothing
-    monitors it). The window ends where the first of the monitoring sensors stopped being
+    monitors it and we hold no look). The window ends where the first of the monitoring sensors stopped being
     searched, and overdue is read there, so a search that stopped never reads as a source that
     went dark. A target is a monitored location's ``revisit_days``, from the last valid look
     however old, or from the location's creation when there never was one; of several, the
@@ -798,18 +963,20 @@ def source_states(
         locations = watched.get(sid, [])
         monitoring = {s for loc in locations for s in loc.sensors or []}
         looks = history.get(sid, found[sid])
-        known = {p.sensor for p in looks if p.held or not monitoring}
-        chosen = set(sensors) or monitoring | known
+        held = {p.sensor for p in looks if p.held}
+        chosen = set(sensors) or monitoring | held or {p.sensor for p in looks}
         passes = [p for p in found[sid] if p.sensor in chosen]
-        relied_on = set(sensors) or monitoring or set(searched[sid])
+        relied_on = set(sensors) or monitoring or held or set(searched[sid])
         searches = [days for sensor, days in searched[sid].items() if sensor in relied_on]
         window = _searched_window(searches, start, end)
         until = _searched_until(searches, end)
-        stats, o = None, None
+        stats, o, free = None, None, None
         last_valid = _last_valid(passes)
         if window is not None:
             begin, finish = window
             stats = source_stats([p for p in passes if begin <= p.t < finish], begin, finish)
+            coming = [p for p in found[sid] if p.sensor in monitoring and begin <= p.t < finish]
+            free = source_stats(coming, begin, finish).revisit_days
             # a search that stopped before the window leaves its end unknown
             if stats.revisit_days is not None and last_valid is not None and until > start:
                 o = max(0.0, overdue(last_valid, stats.revisit_days, finish))
@@ -821,10 +988,12 @@ def source_states(
         kept, days, since = min(targets, default=(True, None, None))
         out[sid] = SourceState(
             sensors=tuple(sorted(chosen)),
+            monitored_by=tuple(locations),
             passes=passes,
             stats=stats,
             last_valid=last_valid,
             overdue=o,
+            free_revisit_days=free,
             target_days=days,
             target_since=since,
             target_broken=not kept,

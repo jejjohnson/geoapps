@@ -309,6 +309,13 @@ class LastLook(BaseModel):
     kind: NumKind = Field(description="held, or estimate for a scene we only expect to be clear")
 
 
+class MonitoredBy(BaseModel):
+    location_id: int
+    name: str
+    point: bool = Field(description="The close look at one source, rather than an area around it")
+    sensors: list[str]
+
+
 class SourceRow(BaseModel):
     """One source of a region over a window; ``None`` where the window has no clear look."""
 
@@ -331,6 +338,12 @@ class SourceRow(BaseModel):
     overdue: Num | None = Field(description="o: days since the last clear look over the revisit")
     target_days: float | None = Field(description="a clear look at least this often, when asked")
     target_broken: bool
+    monitored_by: list[MonitoredBy]
+    is_overdue: bool = Field(description="o is 2 or more: 14 % by chance")
+    no_free_look: Num | None = Field(
+        description="The chance that no sensor monitoring it gets a clear look in the next 14 days"
+    )
+    priority: Num | None = Field(description="How much it needs a tasked look: o times that chance")
 
 
 class RegionOut(BaseModel):
@@ -345,6 +358,73 @@ class ExplorerOptions(BaseModel):
 
     regions: list[RegionOut]
     sensors: list[str] = Field(description="The sensors whose catalogs were searched")
+
+
+class CoverageCell(BaseModel):
+    cell: str = Field(description="Its H3 index")
+    geometry: dict[str, Any]
+    value: float | None = Field(description="None for never: no clear look in the window")
+    kind: NumKind
+    regions: list[str] = Field(description="The areas it touches, as the region routes take them")
+
+
+class CoverageMap(BaseModel):
+    """One statistic on H3 cells; a cell nobody searched is absent."""
+
+    stat: str
+    cells: list[CoverageCell]
+    rests_on: str = Field(description="What the cells marked estimate rest on")
+
+
+class RegionCoverage(BaseModel):
+    """A region over a window: the summary, the switches of an area of ours, and the map."""
+
+    name: str
+    location_id: int | None = Field(description="None for a reference area or a drawn box")
+    status: str | None
+    sensors: list[str] = Field(description="The sensors monitoring it, when it is ours")
+    revisit_days: Num | None = Field(description="The median of its cells; None when most saw none")
+    share_unseen: Num | None = Field(description="None when no catalog was searched here")
+    map: CoverageMap
+
+
+class RegionIn(BaseModel):
+    area: str = Field(description="ref:<id> or west,south,east,north")
+    name: str = Field(min_length=1, max_length=256)
+
+
+class SensorSwitch(BaseModel):
+    sensor: str = Field(min_length=1, max_length=128)
+    on: bool
+
+
+class LocationOut(BaseModel):
+    id: int
+    status: str
+    sensors: list[str]
+
+
+LookName = Literal[
+    "plume", "undecided", "clear", "cloudy", "likely_clear", "likely_cloudy", "unknown"
+]
+
+
+class PassLook(BaseModel):
+    source_id: int
+    source: str | None
+    look: LookName
+    kind: NumKind
+
+
+class PassOut(BaseModel):
+    """One overpass over a region."""
+
+    t: datetime
+    sensor: str
+    footprint: dict[str, Any] | None = Field(description="None when no catalog listed its scene")
+    scene_cloud: float | None = Field(description="%, a catalog fact")
+    held: bool
+    looks: list[PassLook]
 
 
 class WeekOut(BaseModel):

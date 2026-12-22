@@ -4,6 +4,7 @@ Routes (all under /api), one router per app (``geoapps_api.routers``):
     health, stats, config, kinds, sensors, datasets   shell: what every app reads
     sources, sources/{id}, facilities, events         reference layers and one source's history
     etl, etl/{name}/jobs, jobs/{id}                   registered steps and jobs (H1, K)
+    explore/coverage, explore/region/sources, …       Explorer: how well places are seen (#94)
     explore/search                                    Explorer: catalog search only (H2)
     detections, queue, detections/{id}/verdict, …     Labeller: the queue and verdicts (E)
     watches, alerts, feedback                         Watchlist: watches and alerts (G3)
@@ -18,6 +19,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from geoapps_api.plugins import include_plugin_routers
 from geoapps_api.routers import attribute, explore, jobs, label, reference, shell, watch
@@ -35,6 +37,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(
+    GZipMiddleware, minimum_size=100_000
+)  # a basin's cells are megabytes of outlines
 for router in (shell, reference, jobs, explore, label, watch, attribute):
     app.include_router(router.router)
 include_plugin_routers(app)

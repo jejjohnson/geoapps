@@ -57,7 +57,7 @@ One app per phase of the [methane campaign](https://jejjohnson.github.io/geoknow
 
 | App | Phase | What it is for | Today |
 |---|---|---|---|
-| Explorer | Explore | Browse scenes, enhancement maps and candidates; preview a public catalog | built |
+| Explorer | Explore | See how often each place gets a clear look, which sources are overdue one, and what each overpass showed; preview a public catalog | built |
 | Labeller | Reference | A person has the final say on every predicted detection | built |
 | Model lab | Learn | Compare detector versions on frozen label sets, and promote one | planned |
 | Watchlist | Monitor | Watch an area, a site or a kind of event; confirmed detections raise alerts | built |

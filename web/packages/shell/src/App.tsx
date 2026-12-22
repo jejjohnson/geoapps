@@ -11,7 +11,7 @@ import {
   type FeatureCollection,
   type Stats,
 } from "./api/client";
-import type { ShellContext } from "./context";
+import type { CellLayer, ShellContext } from "./context";
 import { JobsPanel } from "./JobsPanel";
 import { BASEMAPS, type BasemapId } from "./map/basemaps";
 import { geometryBounds, MapView, STATUS_COLOR } from "./map/MapView";
@@ -54,6 +54,7 @@ export function App() {
   const [alerts, setAlerts] = useState<AlertOut[]>([]);
   const [datasets, setDatasets] = useState<DatasetOut[]>([]);
   const [scenes, setScenes] = useState<FeatureCollection>(EMPTY);
+  const [cells, setCells] = useState<CellLayer | null>(null);
   const [cogTiles, setCogTiles] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedSourceId, setSelectedSourceId] = useState<number | null>(null);
@@ -185,6 +186,7 @@ export function App() {
     say,
     setScenes,
     setCogTiles,
+    setCells,
   };
   const active = apps.find((a) => a.id === tab);
 
@@ -259,6 +261,7 @@ export function App() {
             watches={watches}
             scenes={scenes}
             cogTiles={cogTiles}
+            cells={cells}
             selectedId={selectedId}
             selectedSourceId={selectedSourceId}
             focus={focus}

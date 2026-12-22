@@ -11,8 +11,11 @@ target ("a clear look every N days") does.
 
 from datetime import datetime, timedelta
 
+from geoapps_core.coverage import chance_of_look
+
 OVERDUE_FROM = 2.0  # marked in the Explorer: exp(−2) ≈ 14 % by chance
 ALERT_FROM = 3.0  # raises a Watchlist alert: exp(−3) ≈ 5 % by chance
+NEXT_DAYS = 14.0  # how far ahead a free look is waited for: about a tasking request's own delay
 
 
 def overdue(last_valid: datetime, revisit_days: float, t1: datetime) -> float:
@@ -23,3 +26,16 @@ def overdue(last_valid: datetime, revisit_days: float, t1: datetime) -> float:
 def target_broken(last_valid: datetime, target_days: float, t1: datetime) -> bool:
     """Whether more than ``target_days`` have passed since the last valid look."""
     return t1 - last_valid > timedelta(days=target_days)
+
+
+def no_free_look(free_revisit_days: float | None, days: float = NEXT_DAYS) -> float:
+    """exp(−d / τ̄_free): the chance that no sensor monitoring a source gets a clear look in time.
+
+    ``free_revisit_days`` is None when none monitors it, or none ever saw it clear: the chance is 1.
+    """
+    return 1.0 - chance_of_look(days, free_revisit_days)
+
+
+def tasking_priority(o: float, free_revisit_days: float | None, *, weight: float = 1.0) -> float:
+    """π = w · o · exp(−d / τ̄_free): high where a source is overdue and no free look is coming."""
+    return weight * o * no_free_look(free_revisit_days)
