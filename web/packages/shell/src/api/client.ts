@@ -29,6 +29,8 @@ export type SourceRow = S["SourceRow"];
 export type RegionOut = S["RegionOut"];
 export type ExplorerOptions = S["ExplorerOptions"];
 export type WeekOut = S["WeekOut"];
+export type CoverageMap = S["CoverageMap"];
+export type CoverageCell = S["CoverageCell"];
 
 export type BBox = [number, number, number, number];
 
@@ -131,6 +133,8 @@ export const api = {
   explorerOptions: () => call<ExplorerOptions>("GET", "/api/explore/options"),
   explorerWeeks: ({ sensors, ...o }: ExplorerQuery & { area?: string; source?: number }) =>
     call<WeekOut[]>("GET", `/api/explore/weeks${qs({ ...o, sensors: sensors?.join(",") })}`),
+  explorerCoverage: ({ sensors, ...o }: ExplorerQuery & { stat: string }) =>
+    call<CoverageMap>("GET", `/api/explore/coverage${qs({ ...o, sensors: sensors?.join(",") })}`),
   regionSources: ({ sensors, ...o }: ExplorerQuery & { area: string }) =>
     call<SourceRow[]>("GET", `/api/explore/region/sources${qs({ ...o, sensors: sensors?.join(",") })}`),
   search: (o: { source: string; bbox: BBox; collection?: string; start?: string; end?: string; limit?: number }) =>

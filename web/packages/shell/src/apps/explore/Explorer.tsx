@@ -3,6 +3,7 @@ import { api, type BBox, type RegionOut } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { geometryBounds } from "../../map/MapView";
 import { ExplorerPanel } from "./ExplorerPanel";
+import { GlobeTab } from "./GlobeTab";
 import { RegionTab } from "./RegionTab";
 import { addDays, decode, encode, open, TAB_PARAM, toDay, type ExplorerState, type Zoom } from "./state";
 import { TimeWindow } from "./TimeWindow";
@@ -208,6 +209,9 @@ export function Explorer({ shell }: { shell: ShellContext }) {
             This view
           </button>
         </div>
+      )}
+      {zoom === "globe" && (
+        <GlobeTab shell={shell} state={state} regions={regions} onRegion={openRegion} onStat={(stat) => change({ stat })} />
       )}
       {zoom === "region" && <RegionTab state={state} onSource={(r) => openSource(r.id)} />}
       {atSource && (

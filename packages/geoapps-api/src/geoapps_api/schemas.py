@@ -347,6 +347,21 @@ class ExplorerOptions(BaseModel):
     sensors: list[str] = Field(description="The sensors whose catalogs were searched")
 
 
+class CoverageCell(BaseModel):
+    cell: str = Field(description="Its H3 index")
+    geometry: dict[str, Any]
+    value: float | None = Field(description="None for never: no clear look in the window")
+    kind: NumKind
+    regions: list[str] = Field(description="The areas it touches, as the region routes take them")
+
+
+class CoverageMap(BaseModel):
+    """One statistic on H3 cells; a cell nobody searched is absent."""
+
+    cells: list[CoverageCell]
+    rests_on: str = Field(description="What the cells marked estimate rest on")
+
+
 class WeekOut(BaseModel):
     week: date = Field(description="Its Monday")
     looks: Num = Field(description="Valid looks: at the source, or per cell on average")

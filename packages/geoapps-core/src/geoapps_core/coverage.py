@@ -12,7 +12,8 @@ seasonal. The cells are H3's, at resolution 7 in a region and 3 on the globe.
 
 import math
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from itertools import pairwise
@@ -152,6 +153,14 @@ def aggregate_stats(children: Iterable[CoverageStats]) -> CoverageStats:
     )
 
 
+def globe_stats(cells: Mapping[str, CoverageStats]) -> dict[str, CoverageStats]:
+    """The globe's cells, each from the region cells inside it that were searched."""
+    children: dict[str, list[CoverageStats]] = defaultdict(list)
+    for cell, stats in cells.items():
+        children[cell_parent(cell)].append(stats)
+    return {cell: aggregate_stats(inside) for cell, inside in children.items()}
+
+
 def _median_or_never(values: list[float | None]) -> float | None:
     mid = median(math.inf if v is None else v for v in values)
     return mid if math.isfinite(mid) else None
@@ -201,7 +210,8 @@ def cell_parent(cell: str, res: int = GLOBE_RES) -> str:
 
 def cell_polygon(cell: str) -> dict[str, Any]:
     """A cell's outline as a GeoJSON Polygon; one across the antimeridian runs past ±180°."""
-    ring = [[lon, lat] for lat, lon in h3.cell_to_boundary(cell)]
+    # six decimals are 10 cm
+    ring = [[round(lon, 6), round(lat, 6)] for lat, lon in h3.cell_to_boundary(cell)]
     if max(p[0] for p in ring) - min(p[0] for p in ring) > 180.0:
         ring = [[lon + 360.0 if lon < 0 else lon, lat] for lon, lat in ring]
     return {"type": "Polygon", "coordinates": [[*ring, ring[0]]]}

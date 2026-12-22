@@ -1,7 +1,7 @@
 // The Explorer's address and window (#99); run with `npm test` in web/.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode, initialState, moveWindow, open, presets, type ExplorerState } from "../src/apps/explore/state.ts";
+import { colorOf, decode, encode, initialState, legend, moveWindow, NEVER, open, presets, valueText, type ExplorerState } from "../src/apps/explore/state.ts";
 
 const TODAY = "2026-12-16";
 
@@ -52,4 +52,14 @@ test("dragging the window keeps it in range and at least a day long", () => {
   assert.deepEqual(moveWindow(w, "end", 5, range), w);
   assert.deepEqual(moveWindow(w, "both", -30, range), ["2026-08-18", "2026-11-16"]);
   assert.deepEqual(moveWindow(w, "both", -1000, range), ["2026-01-01", "2026-04-01"]);
+});
+
+test("a cell's colour is its step in the legend, and never has its own", () => {
+  const steps = legend("revisit").map((s) => s.color);
+  assert.equal(colorOf("revisit", 2), steps[0]);
+  assert.equal(colorOf("revisit", 11), steps[1]);
+  assert.equal(colorOf("revisit", 400), steps[4]);
+  assert.equal(colorOf("unseen", 1), legend("unseen")[4]!.color);
+  assert.equal(colorOf("revisit", null), NEVER);
+  assert.deepEqual([valueText("unseen", 0.08), valueText("revisit", 8.18), valueText("gap", null)], ["8 %", "8.2 d", "never"]);
 });

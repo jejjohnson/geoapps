@@ -156,6 +156,8 @@ ol.list li.sel { background: var(--sel); }
 .seg:disabled { opacity: 0.5; cursor: default; }
 .crumbs { color: var(--muted); }
 .crumbs .link:disabled { color: var(--ink); cursor: default; }
+.ramp { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ramp i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); margin-right: 4px; vertical-align: -1px; }
 .tw { width: 100%; touch-action: none; display: block; }
 .tw-band { fill: var(--sel); cursor: grab; }
 .tw-bar { fill: var(--muted); pointer-events: none; }

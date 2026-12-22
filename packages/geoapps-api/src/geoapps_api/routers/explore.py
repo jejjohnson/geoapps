@@ -3,14 +3,15 @@
 Every number says whether it is held, from a catalog or an estimate (``schemas.Num``).
 """
 
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
 from geoapps_api import schemas as S
 from geoapps_api.deps import DB, Cfg, RegionArea, RegionOrWorld, Sensors, Window, parse_bbox
-from geoapps_core import CLEAR_BELOW_PCT
+from geoapps_core import CLEAR_BELOW_PCT, CoverageStats, cell_polygon, globe_stats
 from geoapps_db import repo
 from geoapps_db.repo import SourcePass, SourceState
 
@@ -77,7 +78,7 @@ def explore_search(
 def explore_options(session: DB):
     regions = [
         S.RegionOut(
-            area=f"ref:{r.ref_area_id}" if r.location_id is None else f"location:{r.location_id}",
+            area=r.key,
             name=r.name,
             monitored=r.location_id is not None,
             bbox=(bbox[0], bbox[1], bbox[2], bbox[3]),
@@ -119,6 +120,55 @@ def _source_weeks(passes: list[SourcePass]) -> dict[date, tuple[float, bool]]:
         valid, guessed = weeks.get(monday, (0, False))
         weeks[monday] = valid + p.valid, guessed or p.clear is None
     return {week: (valid, guessed) for week, (valid, guessed) in weeks.items() if valid}
+
+
+# ── maps of a statistic ─────────────────────────────────────────────────────
+STATS: dict[str, Callable[[CoverageStats], float | None]] = {
+    "revisit": lambda s: s.revisit_days,
+    "gap": lambda s: s.longest_gap_days,
+    "unseen": lambda s: s.share_unseen,
+    "limit": lambda s: s.detection_limit,
+}
+
+
+@router.get("/api/explore/coverage", response_model=S.CoverageMap)
+def explore_coverage(
+    session: DB,
+    window: Window,
+    sensors: Sensors,
+    stat: Literal["revisit", "gap", "unseen", "limit"] = "revisit",
+):
+    """A statistic over the world, on H3 cells of about 12,400 km², from the finer cells searched."""
+    cells = globe_stats(repo.area_coverage(session, window[0].date(), window[1], sensors=sensors))
+    return _coverage_map(cells, STATS[stat], stat, repo.regions_over(session, cells))
+
+
+def _coverage_map(
+    cells: dict[str, CoverageStats],
+    value: Callable[[CoverageStats], float | None],
+    stat: str,
+    regions: dict[str, list[str]],
+) -> S.CoverageMap:
+    return S.CoverageMap(
+        cells=[
+            S.CoverageCell(
+                cell=cell,
+                geometry=cell_polygon(cell),
+                value=value(stats),
+                kind=_cell_kind(stats, stat),
+                regions=regions.get(cell, []),
+            )
+            for cell, stats in cells.items()
+        ],
+        rests_on=LIKELY,
+    )
+
+
+def _cell_kind(stats: CoverageStats, stat: str) -> S.NumKind:
+    if stats.scenes == 0:
+        return "catalog"  # we searched, and nothing passed over
+    # only a look we hold has a detection limit
+    return "held" if stat == "limit" or stats.scenes == stats.held else "estimate"
 
 
 # ── a region's sources ──────────────────────────────────────────────────────

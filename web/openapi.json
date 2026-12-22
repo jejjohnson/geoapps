@@ -685,6 +685,98 @@
         }
       }
     },
+    "/api/explore/coverage": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Coverage",
+        "description": "A statistic over the world, on H3 cells of about 12,400 km\u00b2, from the finer cells searched.",
+        "operationId": "explore_coverage_api_explore_coverage_get",
+        "parameters": [
+          {
+            "name": "stat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "revisit",
+                "gap",
+                "unseen",
+                "limit"
+              ],
+              "type": "string",
+              "default": "revisit",
+              "title": "Stat"
+            }
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/explore/region/sources": {
       "get": {
         "tags": [
@@ -2036,6 +2128,81 @@
           "sources"
         ],
         "title": "ClientConfig"
+      },
+      "CoverageCell": {
+        "properties": {
+          "cell": {
+            "type": "string",
+            "title": "Cell",
+            "description": "Its H3 index"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "None for never: no clear look in the window"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "catalog",
+              "estimate"
+            ],
+            "title": "Kind"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Regions",
+            "description": "The areas it touches, as the region routes take them"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cell",
+          "geometry",
+          "value",
+          "kind",
+          "regions"
+        ],
+        "title": "CoverageCell"
+      },
+      "CoverageMap": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "rests_on": {
+            "type": "string",
+            "title": "Rests On",
+            "description": "What the cells marked estimate rest on"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cells",
+          "rests_on"
+        ],
+        "title": "CoverageMap",
+        "description": "One statistic on H3 cells; a cell nobody searched is absent."
       },
       "DatasetOut": {
         "properties": {

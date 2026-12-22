@@ -283,6 +283,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Coverage
+         * @description A statistic over the world, on H3 cells of about 12,400 km², from the finer cells searched.
+         */
+        get: operations["explore_coverage_api_explore_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore/region/sources": {
         parameters: {
             query?: never;
@@ -634,6 +654,46 @@ export interface components {
             auth_enabled: boolean;
             /** Sources */
             sources: components["schemas"]["CatalogSource"][];
+        };
+        /** CoverageCell */
+        CoverageCell: {
+            /**
+             * Cell
+             * @description Its H3 index
+             */
+            cell: string;
+            /** Geometry */
+            geometry: {
+                [key: string]: unknown;
+            };
+            /**
+             * Value
+             * @description None for never: no clear look in the window
+             */
+            value: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+            /**
+             * Regions
+             * @description The areas it touches, as the region routes take them
+             */
+            regions: string[];
+        };
+        /**
+         * CoverageMap
+         * @description One statistic on H3 cells; a cell nobody searched is absent.
+         */
+        CoverageMap: {
+            /** Cells */
+            cells: components["schemas"]["CoverageCell"][];
+            /**
+             * Rests On
+             * @description What the cells marked estimate rest on
+             */
+            rests_on: string;
         };
         /** DatasetOut */
         DatasetOut: {
@@ -1635,6 +1695,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeekOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_coverage_api_explore_coverage_get: {
+        parameters: {
+            query: {
+                stat?: "revisit" | "gap" | "unseen" | "limit";
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageMap"];
                 };
             };
             /** @description Validation Error */

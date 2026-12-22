@@ -5,6 +5,7 @@ source never does: its overpasses come from its own point under each scene's foo
 the looks we recorded at it (``source_passes``).
 """
 
+import json
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -20,6 +21,7 @@ from geoapps_core import (
     AGENCY_SUFFIX,
     SAME_PASS,
     CoverageStats,
+    cell_polygon,
     cells_in,
     distinct_looks,
     group_passes,
@@ -220,6 +222,15 @@ class CoverageArea:
     area: dict[str, Any]
     location_id: int | None = None
     ref_area_id: int | None = None
+
+    @property
+    def key(self) -> str:
+        """How an address names it: ``location:1`` or ``ref:3``."""
+        return (
+            f"ref:{self.ref_area_id}"
+            if self.location_id is None
+            else f"location:{self.location_id}"
+        )
 
 
 def coverage_areas(
@@ -694,16 +705,20 @@ def find_region(
     return CoverageArea(row[0], row[1], location_id=location_id, ref_area_id=ref_area_id)
 
 
+def _region_tables():
+    return (
+        (Location, and_(Location.source_id.is_(None), Location.status != "retired")),
+        (RefArea, true()),
+    )
+
+
 def list_regions(session: Session) -> list[tuple[CoverageArea, list[float]]]:
     """Every region with a name, and its box: our areas not yet retired, then the reference areas.
 
     A point is not one: it is the close look at a source, which has a tab of its own.
     """
     out = []
-    for table, where in (
-        (Location, and_(Location.source_id.is_(None), Location.status != "retired")),
-        (RefArea, true()),
-    ):
+    for table, where in _region_tables():
         rows = session.execute(
             select(
                 table.id,
@@ -720,6 +735,30 @@ def list_regions(session: Session) -> list[tuple[CoverageArea, list[float]]]:
         for key, name, area, *bbox in rows:
             ids = {"location_id": key} if table is Location else {"ref_area_id": key}
             out.append((CoverageArea(name, area, **ids), [float(v) for v in bbox]))
+    return out
+
+
+def regions_over(session: Session, cells: Collection[str]) -> dict[str, list[str]]:
+    """The key of each region a cell touches: our areas first, then the reference areas, smallest first."""
+    out: dict[str, list[str]] = {cell: [] for cell in cells}
+    outline = (
+        func.unnest(
+            cast(list(cells), ARRAY(Text)),
+            cast([json.dumps(cell_polygon(c)) for c in cells], ARRAY(Text)),
+        )
+        .table_valued("cell", "shape", name="outline")
+        .render_derived()
+    )
+    shape = func.ST_SetSRID(func.ST_GeomFromGeoJSON(outline.c.shape), 4326)
+    for table, where in _region_tables():
+        rows = session.execute(
+            select(outline.c.cell, table.id)
+            .join(outline, func.ST_Intersects(table.area, shape))
+            .where(where)
+            .order_by(func.ST_Area(table.area), table.id)
+        )
+        for cell, number in rows:
+            out[cell].append(f"{'location' if table is Location else 'ref'}:{number}")
     return out
 
 

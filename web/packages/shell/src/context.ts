@@ -2,6 +2,9 @@
 // the selection, and the actions that move the map, switch tabs or refresh.
 import type { AlertOut, BBox, ClientConfig, DatasetOut, Feature, FeatureCollection } from "./api/client";
 
+/** Areas filled with each feature's `color`; a click on one gives back its id. */
+export type CellLayer = { data: FeatureCollection; onPick?: (id: string) => void };
+
 export type ShellContext = {
   config: ClientConfig | null;
   user: string;
@@ -39,4 +42,6 @@ export type ShellContext = {
   /** Overlays an app may draw on the map: scene footprints and a COG preview. */
   setScenes: (fc: FeatureCollection) => void;
   setCogTiles: (tiles: string | null) => void;
+  /** Coloured areas under the other layers, or none. */
+  setCells: (cells: CellLayer | null) => void;
 };

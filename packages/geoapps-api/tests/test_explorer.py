@@ -196,3 +196,58 @@ def test_a_view_wider_than_the_world_holds_every_look(client, permian):
         return client.get("/api/explore/weeks", params=WINDOW | {"area": area}).json()
 
     assert weeks("-196.5,-80,216.5,80") == weeks(permian) != []
+
+
+def globe(client, **params) -> dict[str, dict]:
+    r = client.get("/api/explore/coverage", params=WINDOW | params)
+    assert r.status_code == 200, r.text
+    return {c["cell"]: c for c in r.json()["cells"]}
+
+
+def test_the_globe_shows_the_permian_with_its_cells_median_revisit(client, permian):
+    from statistics import median
+
+    from geoapps_core import cell_at, cell_parent
+    from geoapps_db import repo, session_scope
+
+    parent = cell_at(-103.5, 32.0, 3)
+    cell = globe(client)[parent]
+    with session_scope() as s:
+        fine = repo.area_coverage(s, END - timedelta(days=90), repo.midnight(END))
+    revisits = [
+        float("inf") if v.revisit_days is None else v.revisit_days
+        for c, v in fine.items()
+        if cell_parent(c) == parent
+    ]
+    assert cell["value"] == pytest.approx(median(revisits))
+    assert (cell["kind"], cell["regions"]) == ("estimate", [permian])
+    assert globe(client, stat="limit")[parent]["value"] == 260
+    assert globe(client, stat="limit")[parent]["kind"] == "held"
+
+
+def test_a_place_emit_never_passes_is_blind_for_emit_alone(client):
+    from geoapps_core import cell_at
+    from geoapps_db import repo, session_scope
+
+    ring = [[10, 60], [11, 60], [11, 61], [10, 61], [10, 60]]
+    first, last = END - timedelta(days=90), END - timedelta(days=1)
+    with session_scope() as s:
+        repo.add_location(
+            s,
+            name="north of 52°",
+            area={"type": "Polygon", "coordinates": [ring]},
+            by="t",
+            status="monitored",
+        )
+        (area,) = repo.coverage_areas(s)
+        repo.record_search(s, area, "EMIT", first, last)
+        repo.record_search(s, area, "Sentinel-2", first, last)
+        cells = repo.area_coverage(s, first, repo.midnight(END))
+        day = END - timedelta(days=9)
+        rows = [(c, day, "Sentinel-2", 1, 1, 1, 0, None) for c in cells]
+        repo.replace_coverage(s, set(cells), first, last, rows)
+    cell = cell_at(10.5, 60.5, 3)
+    blind = globe(client, stat="unseen", sensors="EMIT")[cell]
+    assert (blind["value"], blind["kind"]) == (1, "catalog")
+    assert globe(client, sensors="EMIT")[cell]["value"] is None
+    assert globe(client, stat="unseen")[cell]["value"] == 0
