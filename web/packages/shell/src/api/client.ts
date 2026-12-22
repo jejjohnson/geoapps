@@ -24,6 +24,8 @@ export type EventOut = S["EventOut"];
 export type SourceDetail = S["SourceDetail"];
 export type Proposal = S["Proposal"];
 export type AttributionLink = S["AttributionLink"];
+export type Num = S["Num"];
+export type SourceRow = S["SourceRow"];
 
 export type BBox = [number, number, number, number];
 

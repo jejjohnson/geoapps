@@ -246,6 +246,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/region/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Region Sources
+         * @description The region's sources over the window: never seen first, then the most overdue.
+         */
+        get: operations["explore_region_sources_api_explore_region_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/detections": {
         parameters: {
             query?: never;
@@ -788,6 +808,40 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** LastLook */
+        LastLook: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Sensor */
+            sensor: string;
+            /**
+             * Kind
+             * @description held, or estimate for a scene we only expect to be clear
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+        };
+        /**
+         * Num
+         * @description A number with where it comes from (#98).
+         *
+         *     ``held`` is a fact from our database, ``catalog`` a fact about what exists, from catalog
+         *     metadata, and ``estimate`` a guess, which has to say what it rests on.
+         */
+        Num: {
+            /** Value */
+            value: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+            /** Rests On */
+            rests_on?: string | null;
+        };
         /** Proposal */
         Proposal: {
             /** Id */
@@ -923,6 +977,46 @@ export interface components {
             sensor_id: number | null;
             /** Event Id */
             event_id: number | null;
+        };
+        /**
+         * SourceRow
+         * @description One source of a region over a window; ``None`` where the window has no clear look.
+         */
+        SourceRow: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string | null;
+            /** Source Type */
+            source_type: string | null;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            scenes_held: components["schemas"]["Num"];
+            clear: components["schemas"]["Num"];
+            /** @description held looks with a validated plume */
+            plumes: components["schemas"]["Num"];
+            not_held: components["schemas"]["Num"];
+            likely_clear: components["schemas"]["Num"];
+            /** @description clear looks we hold and likely clear ones we do not */
+            valid: components["schemas"]["Num"];
+            revisit_days: components["schemas"]["Num"] | null;
+            /** @description None when no catalog was searched here */
+            longest_gap_days: components["schemas"]["Num"] | null;
+            last_look: components["schemas"]["LastLook"] | null;
+            days_since: components["schemas"]["Num"] | null;
+            /** @description overpasses since the last clear look */
+            cloudy_since: components["schemas"]["Num"] | null;
+            /** @description o: days since the last clear look over the revisit */
+            overdue: components["schemas"]["Num"] | null;
+            /**
+             * Target Days
+             * @description a clear look at least this often, when asked
+             */
+            target_days: number | null;
+            /** Target Broken */
+            target_broken: boolean;
         };
         /** Stats */
         Stats: {
@@ -1398,6 +1492,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeatureCollection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_region_sources_api_explore_region_sources_get: {
+        parameters: {
+            query: {
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area: string;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated; every sensor searched for when left out */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRow"][];
                 };
             };
             /** @description Validation Error */

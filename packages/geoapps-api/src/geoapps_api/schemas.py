@@ -4,7 +4,7 @@ contract the TypeScript client is generated from (gate D1)."""
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Feature(BaseModel):
@@ -17,6 +17,27 @@ class Feature(BaseModel):
 class FeatureCollection(BaseModel):
     type: Literal["FeatureCollection"] = "FeatureCollection"
     features: list[Feature]
+
+
+NumKind = Literal["held", "catalog", "estimate"]
+
+
+class Num(BaseModel):
+    """A number with where it comes from (#98).
+
+    ``held`` is a fact from our database, ``catalog`` a fact about what exists, from catalog
+    metadata, and ``estimate`` a guess, which has to say what it rests on.
+    """
+
+    value: float | int
+    kind: NumKind
+    rests_on: str | None = None
+
+    @model_validator(mode="after")
+    def _an_estimate_says_what_it_rests_on(self) -> "Num":
+        if self.kind == "estimate" and not self.rests_on:
+            raise ValueError("an estimate must say what it rests on")
+        return self
 
 
 class VerdictIn(BaseModel):
@@ -279,3 +300,34 @@ class FeedbackOut(BaseModel):
     body: str | None
     action: str | None
     created_at: str | None
+
+
+# ── the Explorer ────────────────────────────────────────────────────────────
+class LastLook(BaseModel):
+    at: datetime
+    sensor: str
+    kind: NumKind = Field(description="held, or estimate for a scene we only expect to be clear")
+
+
+class SourceRow(BaseModel):
+    """One source of a region over a window; ``None`` where the window has no clear look."""
+
+    id: int
+    name: str | None
+    source_type: str | None
+    lon: float
+    lat: float
+    scenes_held: Num
+    clear: Num
+    plumes: Num = Field(description="held looks with a validated plume")
+    not_held: Num
+    likely_clear: Num
+    valid: Num = Field(description="clear looks we hold and likely clear ones we do not")
+    revisit_days: Num | None
+    longest_gap_days: Num | None = Field(description="None when no catalog was searched here")
+    last_look: LastLook | None
+    days_since: Num | None
+    cloudy_since: Num | None = Field(description="overpasses since the last clear look")
+    overdue: Num | None = Field(description="o: days since the last clear look over the revisit")
+    target_days: float | None = Field(description="a clear look at least this often, when asked")
+    target_broken: bool

@@ -637,6 +637,52 @@ def source_searched_days(
     return out
 
 
+def coverage_sensors(session: Session) -> list[str]:
+    """The sensors whose catalogs were searched over any area."""
+    stmt = select(CoverageExtent.sensor).distinct().order_by(CoverageExtent.sensor)
+    return list(session.scalars(stmt))
+
+
+# ── a region ────────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class Region:
+    """What the Explorer's region is: a location of ours, a reference area, or a drawn box."""
+
+    name: str
+    area: dict[str, Any]
+    location_id: int | None = None
+    ref_area_id: int | None = None
+
+
+def find_region(
+    session: Session, *, location_id: int | None = None, ref_area_id: int | None = None
+) -> Region:
+    """A location or a reference area as a region."""
+    table, key = (RefArea, ref_area_id) if location_id is None else (Location, location_id)
+    row = session.execute(select(table.name, as_geojson(table.area)).where(table.id == key)).first()
+    if row is None:
+        raise LookupError(
+            f"{'location' if table is Location else 'reference area'} {key} not found"
+        )
+    return Region(row[0], row[1], location_id=location_id, ref_area_id=ref_area_id)
+
+
+def region_sources(session: Session, area: dict[str, Any]) -> list[dict[str, Any]]:
+    """The sources inside a polygon, by id."""
+    rows = session.execute(
+        select(
+            Source.id,
+            Source.name,
+            Source.source_type,
+            func.ST_X(Source.geom).label("lon"),
+            func.ST_Y(Source.geom).label("lat"),
+        )
+        .where(func.ST_Covers(geom(area), Source.geom))
+        .order_by(Source.id)
+    )
+    return [dict(r) for r in rows.mappings()]
+
+
 # ── now: does monitoring keep up ────────────────────────────────────────────
 @dataclass(frozen=True)
 class SourceState:
