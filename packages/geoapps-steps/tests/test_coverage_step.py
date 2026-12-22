@@ -339,6 +339,28 @@ def test_a_look_from_a_backfill_is_counted_on_its_old_day(session, catalogs):
     assert counts_at(session, WEST_HALF) == [(END - timedelta(days=45), 1, 1, 0, 0)]
 
 
+def test_a_backfilled_look_after_midnight_recounts_the_day_its_overpass_began(session, catalogs):
+    lid = basin(session)
+    late = row("late", 46, 5.0, hour=23)
+    late.interval = type(late.interval)(
+        late.interval.left + timedelta(minutes=50), late.interval.right + timedelta(minutes=50)
+    )
+    catalogs.listed["EMITL2ARFL"] = [late]
+    run(session, days=90)
+    began = END - timedelta(days=46)
+    assert counts_at(session, WEST_HALF) == [(began, 1, 0, 0, 1)]
+    repo.add_observation(
+        session,
+        location_id=lid,
+        observed_at=repo.midnight(began + timedelta(days=1)) + timedelta(minutes=10),
+        valid_fraction=0.1,
+        invalid_reason="cloud",
+        sensor_id=repo.upsert_sensor(session, "EMIT (NASA)", detection_limits={}),
+    )
+    run(session)
+    assert counts_at(session, WEST_HALF) == [(began, 1, 1, 0, 0)]
+
+
 def test_a_scene_elsewhere_does_not_split_an_overpass(session, catalogs):
     basin(session)
     repo.add_location(session, name="sea", area=box(60, 20, 60.2, 20.2), by="t", status="monitored")

@@ -286,7 +286,7 @@ def record_search(
 
 
 def oldest_look_not_counted(session: Session) -> date | None:
-    """The day of the oldest look recorded since the last search, within the days searched.
+    """The day to count again from: the oldest look recorded since the last search, if any.
 
     A look at an old scene (a backfill) changes the counts of a day no daily run comes back to.
     """
@@ -304,7 +304,10 @@ def oldest_look_not_counted(session: Session) -> date | None:
             Observation.created_at > last_run, Observation.observed_at >= midnight(first_day)
         )
     )
-    return None if oldest is None else oldest.astimezone(UTC).date()
+    if oldest is None:
+        return None
+    # its overpass may have started before midnight, and is counted on that day
+    return max(first_day, (oldest - SAME_PASS).astimezone(UTC).date())
 
 
 def _in_cells(cells: Collection[str]):

@@ -438,7 +438,7 @@ current).
 | `coverage_areas` | function | The areas to count coverage over: locations in these statuses and the named reference areas. |
 | `looks_between` | function | Every look in [start, end) that says whether a place was clear, and which place. |
 | `midnight` | function | The start of a UTC day. |
-| `oldest_look_not_counted` | function | The day of the oldest look recorded since the last search, within the days searched. |
+| `oldest_look_not_counted` | function | The day to count again from: the oldest look recorded since the last search, if any. |
 | `record_look_estimates` | function | Pair looks with what their catalog scene had us expect; returns the pairs written. |
 | `record_search` | function | Extend the days searched over an area; the new days must touch or overlap the old ones. |
 | `replace_coverage` | function | Rewrite these cells' counts from ``first`` to ``last``; returns the rows written. |
