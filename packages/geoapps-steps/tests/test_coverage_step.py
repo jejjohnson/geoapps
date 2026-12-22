@@ -395,11 +395,17 @@ def test_a_moved_point_is_searched_again(session, catalogs):
 
 def test_the_best_limit_wins_where_clear_looks_overlap(session, catalogs):
     lid = basin(session)
-    for limit in (260.0, 500.0):  # the worse one recorded last
+    pad = repo.add_source(session, "pad", *WEST_HALF, event_kind=KIND).id
+    for limit in (400.0, 260.0, 500.0):  # the best one neither first nor last
         look(session, lid, 1, detection_limit=limit, scene_id=f"{limit}")
+        look(session, lid, 1, detection_limit=limit, scene_id=f"{limit}", source_id=pad)
     run(session)
     limits = session.scalars(select(CoverageDay.detection_limit).distinct()).all()
     assert limits == [260.0]
+    (seen,) = repo.source_passes(
+        session, [pad], repo.midnight(END - timedelta(days=2)), repo.midnight(END)
+    )[pad]
+    assert seen.detection_limit == 260.0
 
 
 def test_a_source_reads_an_overpass_once_across_the_edge_of_two_windows(session, catalogs):

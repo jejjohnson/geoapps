@@ -570,7 +570,14 @@ def _merge(group: list[SourcePass]) -> SourcePass:
     best = max(group, key=lambda p: (p.held, _SAW.get(p.plume, 0), p.clear is not None, p.valid))
     listed = [p for p in group if p.scene_cloud is not None]
     cloud = min((p.scene_cloud for p in listed if p.scene_cloud is not None), default=None)
-    return replace(best, t=group[0].t, likely=any(p.likely for p in group), scene_cloud=cloud)
+    limits = [p.detection_limit for p in group if p.clear and p.detection_limit is not None]
+    return replace(
+        best,
+        t=group[0].t,
+        likely=any(p.likely for p in group),
+        scene_cloud=cloud,
+        detection_limit=min(limits) if best.clear and limits else best.detection_limit,
+    )
 
 
 def source_stats(
