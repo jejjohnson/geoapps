@@ -14,6 +14,11 @@ dependencies = [
     "loguru>=0.7",
 ]
 
+[project.optional-dependencies]
+# Searching catalogs and counting scenes per H3 cell (the coverage step, #97): the workers need
+# it, the API never does.
+catalog = ["geotoolz-catalog[coverage,stac]>=0.9.0"]
+
 [project.scripts]
 geoapps-steps = "geoapps_steps.cli:main"
 

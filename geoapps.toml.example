@@ -25,9 +25,20 @@ name = "earth-search"
 kind = "stac"
 url = "https://earth-search.aws.element84.com/v1"
 collections = ["sentinel-2-l2a"]
+# the sensor each collection is, as monitoring names it; the coverage step counts per sensor
+sensors = { "sentinel-2-l2a" = "Sentinel-2" }
 mirror = "reference"
 licence = "Copernicus Sentinel data, free and open"
 description = "Sentinel-2 L2A COGs on AWS, via Element 84"
+
+# NASA's CMR, read by the coverage step (the search panel reads STAC only until #104)
+# [[sources]]
+# name = "nasa-cmr"
+# kind = "cmr"
+# url = "https://cmr.earthdata.nasa.gov/search"
+# collections = ["EMITL2ARFL"]
+# sensors = { "EMITL2ARFL" = "EMIT" }
+# licence = "NASA EOSDIS, open"
 
 # [[sources]]
 # name = "my-private-catalog"

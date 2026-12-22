@@ -31,9 +31,11 @@ Registered steps:
 | `import_detections` | Any GeoJSON FeatureCollection of detections, for any registered kind. |
 | `import_eye_on_methane` | (`kinds/ch4-plume`) Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](design/04-running-example-methane.md#id-3-public-data-the-eye-on-methane-plumes)). |
 | `seed_demo` | (`kinds/ch4-plume`) Synthetic methane plumes around made-up Permian well pads, for tests and offline trials only. |
+| `seed_permian` | (`kinds/ch4-plume`) The toy Permian of the design: five sources and 90 days of EMIT looks with their catalog scenes, for tests and offline trials only. |
 | `record_emit_scene` | (`kinds/ch4-plume`) One EMIT scene's chain output (a `PlumeSceneResult` as JSON: geoapps-core's result contract, `SceneResult`, with the plume marks): every look at a watch area, every plume as predicted, and the lineage that names the recipe, model and snapshots. The chain itself is GeoStack's, `plumax.pipelines.EmitPlumes`; `run_chain` runs it on a prepared scene over the watched locations and records it the same way. |
 | `fit_ch4_persistence` | (`kinds/ch4-plume`) Weekly, and on demand: π_on with its interval for every methane source with a confirmed plume in the period, from its looks through `plumax.population.fit_persistence`, stored under a model version hashed from the observation model. |
 | `attach_sources` | Confirmed detections of a kind join the nearest source of that kind, or found a new one (which names them as its discovery) with a candidate watch area. |
+| `coverage` | Daily, and on demand: the scenes the configured catalogs list over every area we watch, and from them the overpasses and clear looks per day, H3 cell and sensor, held or only listed. Each look we hold is paired with what the catalog had us expect. |
 
 The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth 1:10m map served by the app itself, with coasts, country and state lines, rivers, lakes, highways, urban areas and place names. If a remote basemap can't be reached, the map falls back to the offline one. `web/scripts/build-basemap.mjs` rebuilds the offline layers from Natural Earth (public domain) and Noto Sans glyphs (SIL OFL).
 

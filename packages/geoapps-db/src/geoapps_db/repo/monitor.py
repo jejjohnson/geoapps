@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, persistence_posterior
 from geoapps_db.models import (
+    CoverageExtent,
     Detection,
     Event,
     Location,
@@ -26,6 +27,7 @@ from geoapps_db.models import (
 from geoapps_db.repo._util import geography_at, geom, iso, point
 
 EVENT_GAP_DAYS = 30.0
+MIN_VALID_FRACTION = 0.5  # of a look's ground, for the look to count as clear
 
 
 def _days(t: datetime) -> float:
@@ -147,6 +149,10 @@ def move_source(
         set_location_status(
             session, loc.id, loc.status, by=by, reason=f"{note}: {reason}" if reason else note
         )
+    # the catalogs were searched over the old ground, not here
+    session.execute(
+        delete(CoverageExtent).where(CoverageExtent.location_id.in_([loc.id for loc in points]))
+    )
     return [loc.id for loc in points]
 
 
@@ -243,6 +249,10 @@ def add_observation(
     )
     session.add(ob)
     session.flush()
+    # what its catalog scene had us expect, kept beside what the look showed (#97)
+    from geoapps_db.repo.coverage import record_look_estimates
+
+    record_look_estimates(session, ob.id)
     return ob
 
 
@@ -350,7 +360,7 @@ def persistence(
     *,
     start: datetime | None = None,
     end: datetime | None = None,
-    min_valid_fraction: float = 0.5,
+    min_valid_fraction: float = MIN_VALID_FRACTION,
     threshold: float | None = None,
 ) -> dict[str, Any]:
     """P(q) | data ~ Beta(1 + N_det, 1 + N_valid − N_det), over the looks able to see size q.
@@ -450,7 +460,7 @@ def source_looks(
     *,
     start: datetime | None = None,
     end: datetime | None = None,
-    min_valid_fraction: float = 0.5,
+    min_valid_fraction: float = MIN_VALID_FRACTION,
 ) -> list[dict[str, Any]]:
     """Every look at a source, oldest first: what a persistence fit reads.
 
@@ -550,7 +560,7 @@ def rechain_events(
         )
         .join(Location, Location.id == Observation.location_id)
         .outerjoin(Detection, Detection.id == Observation.detection_id)
-        .where(_looks_at(source_id), Observation.valid_fraction >= 0.5)
+        .where(_looks_at(source_id), Observation.valid_fraction >= MIN_VALID_FRACTION)
     ).all()
     clear = [
         lk.observed_at

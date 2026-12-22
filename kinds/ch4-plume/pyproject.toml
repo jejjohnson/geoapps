@@ -15,7 +15,7 @@ dependencies = [
 # EMIT chain (plumax.pipelines, the geo extra) and the persistence fit (NumPyro and
 # pyrox-xtreme, the population extra), and radtrax with it (#8).
 compute = [
-    "geoapps-steps",
+    "geoapps-steps[catalog]",
     "geoapps-db",
     "numpy>=1.26",
     "httpx>=0.27",

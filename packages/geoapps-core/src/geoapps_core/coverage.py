@@ -1,0 +1,187 @@
+"""Coverage: how often a place gets a clear look, over a time window (the Explorer, #97).
+
+A look is valid when it was clear: known for a scene we hold, likely for one we only know from a
+catalog. For a window of T days with N valid looks:
+
+    clear revisit   τ̄ = T / N
+    chance of at least one valid look within d days   p(d) = 1 − exp(−d / τ̄)
+
+where looks are a Poisson process, a simplification: overpasses are periodic and clouds
+seasonal. The cells are H3's, at resolution 7 in a region and 3 on the globe.
+"""
+
+import math
+import re
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from itertools import pairwise
+from statistics import median
+from typing import Any
+
+import h3
+
+# scene cloud cover (%) below which a scene we do not hold counts as likely clear, until pairs of
+# an estimate and its fact say what it should be for a sensor and region
+CLEAR_BELOW_PCT = 30.0
+REGION_RES = 7  # about 5 km² a cell
+GLOBE_RES = 3  # about 12,400 km², the coarsest at which an EMIT swath still shows as a stripe
+# scenes of one sensor this close in time are one overpass (tiles or granules along the track), and
+# valid looks of any sensors this close are one look; a geostationary sensor would need another rule
+SAME_PASS = timedelta(hours=1)
+
+AGENCY_SUFFIX = r"\s*\([^()]*\)$"  # read by Postgres too, so it stays in the syntax both share
+
+
+@dataclass(frozen=True)
+class CoverageStats:
+    """What a window says about one place, or (``aggregate_stats``) about many.
+
+    ``None`` stands for never: no valid look in the window, so no revisit and no last look.
+    """
+
+    window_days: float  # T
+    scenes: int
+    held: int
+    valid: int  # N, the likely clear ones included
+    likely: int  # of those, the ones a catalog's scene cloud cover says, not a look we hold
+    revisit_days: float | None  # τ̄
+    longest_gap_days: float
+    days_since: float | None
+    detection_limit: float | None
+    share_unseen: float  # 0 or 1 for one place
+
+
+def likely_clear(
+    scene_cloud: float | None, sensor: str | None = None, region: str | None = None
+) -> bool:
+    """Whether a scene we do not hold probably saw the ground, from its catalog's cloud cover (%).
+
+    One threshold for every ``sensor`` and ``region`` until it is fitted from estimate/fact
+    pairs. An unknown cloud cover (none given, or a catalog's fill value such as −1) is never
+    likely clear.
+    """
+    return scene_cloud is not None and 0.0 <= scene_cloud < CLEAR_BELOW_PCT
+
+
+def sensor_key(name: str) -> str:
+    """The name a location's ``sensors`` uses, from a provider's: "EMIT (NASA)" is EMIT."""
+    return re.sub(AGENCY_SUFFIX, "", name).strip()
+
+
+def chance_of_look(days: float, revisit_days: float | None) -> float:
+    """p(d) = 1 − exp(−d / τ̄), the chance of at least one valid look within ``days``."""
+    return 0.0 if revisit_days is None else -math.expm1(-days / revisit_days)
+
+
+def distinct_looks(times: Iterable[datetime]) -> list[datetime]:
+    """Looks within the same hour counted once, oldest first: the sensors of a set are pooled."""
+    return [group[0] for group in group_passes(times, time=lambda t: t)]
+
+
+def group_passes[T](items: Iterable[T], time: Callable[[T], datetime]) -> list[list[T]]:
+    """Items within ``SAME_PASS`` of the first of their group, together; oldest first."""
+    groups: list[list[T]] = []
+    for item in sorted(items, key=time):
+        if groups and time(item) - time(groups[-1][0]) < SAME_PASS:
+            groups[-1].append(item)
+        else:
+            groups.append([item])
+    return groups
+
+
+def window_stats(
+    valid: Sequence[datetime],
+    start: datetime,
+    end: datetime,
+    *,
+    scenes: int,
+    held: int,
+    likely: int = 0,
+    detection_limit: float | None = None,
+) -> CoverageStats:
+    """One place's statistics over [start, end), from the times of its valid looks.
+
+    The longest gap counts the window's two ends, so a place that went dark a month ago has a
+    gap of at least a month.
+    """
+    if end <= start:
+        raise ValueError(f"the window must end after it starts, got {start} to {end}")
+    window_days = (end - start) / timedelta(days=1)
+    times = sorted(valid)
+    if times and not start <= times[0] <= times[-1] < end:
+        raise ValueError(f"looks from {times[0]} to {times[-1]} leave the window {start} to {end}")
+    edges = [start, *times, end]
+    gaps = [(b - a) / timedelta(days=1) for a, b in pairwise(edges)]
+    return CoverageStats(
+        window_days=window_days,
+        scenes=scenes,
+        held=held,
+        valid=len(times),
+        likely=likely,
+        revisit_days=window_days / len(times) if times else None,  # τ̄ = T / N
+        longest_gap_days=max(gaps),
+        days_since=gaps[-1] if times else None,
+        detection_limit=detection_limit,
+        share_unseen=0.0 if times else 1.0,
+    )
+
+
+def aggregate_stats(children: Iterable[CoverageStats]) -> CoverageStats:
+    """A coarse cell from its fine ones: median revisit, worst gap, the share nobody sees.
+
+    A cell never seen has an endless revisit, so the median is ``None`` once most are unseen.
+    The counts are sums over the cells: one scene over 40 of them adds 40, so only their ratios
+    (the share held) mean something.
+    """
+    cells = list(children)
+    if not cells:
+        raise ValueError("no cells to aggregate")
+    limits = [c.detection_limit for c in cells if c.detection_limit is not None]
+    return CoverageStats(
+        window_days=max(c.window_days for c in cells),
+        scenes=sum(c.scenes for c in cells),
+        held=sum(c.held for c in cells),
+        valid=sum(c.valid for c in cells),
+        likely=sum(c.likely for c in cells),
+        revisit_days=_median_or_never([c.revisit_days for c in cells]),
+        longest_gap_days=max(c.longest_gap_days for c in cells),
+        days_since=_median_or_never([c.days_since for c in cells]),
+        detection_limit=median(limits) if limits else None,
+        share_unseen=sum(c.share_unseen for c in cells) / len(cells),
+    )
+
+
+def _median_or_never(values: list[float | None]) -> float | None:
+    mid = median(math.inf if v is None else v for v in values)
+    return mid if math.isfinite(mid) else None
+
+
+# ── cells ───────────────────────────────────────────────────────────────────
+def cells_in(area: dict[str, Any], res: int = REGION_RES) -> set[str]:
+    """The H3 cells whose centre is in a GeoJSON (Multi)Polygon; at least the one at its middle."""
+    cells = set(h3.geo_to_cells(area, res))
+    if not cells:
+        ring = area["coordinates"][0] if area["type"] == "Polygon" else area["coordinates"][0][0]
+        corners = ring[:-1]  # the last repeats the first
+        lon, lat = (sum(p[k] for p in corners) / len(corners) for k in (0, 1))
+        cells = {cell_at(lon, lat, res)}
+    return cells
+
+
+def cell_at(lon: float, lat: float, res: int = REGION_RES) -> str:
+    """The H3 cell a point is in."""
+    return h3.latlng_to_cell(lat, lon, res)
+
+
+def cell_parent(cell: str, res: int = GLOBE_RES) -> str:
+    """The coarser cell of resolution ``res`` a cell belongs to."""
+    return h3.cell_to_parent(cell, res)
+
+
+def cell_polygon(cell: str) -> dict[str, Any]:
+    """A cell's outline as a GeoJSON Polygon; one across the antimeridian runs past ±180°."""
+    ring = [[lon, lat] for lat, lon in h3.cell_to_boundary(cell)]
+    if max(p[0] for p in ring) - min(p[0] for p in ring) > 180.0:
+        ring = [[lon + 360.0 if lon < 0 else lon, lat] for lon, lat in ring]
+    return {"type": "Polygon", "coordinates": [[*ring, ring[0]]]}
