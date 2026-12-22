@@ -676,11 +676,12 @@ def source_states(
 ) -> dict[int, SourceState]:
     """Each source's statistics over [start, end), how overdue it is, and its target.
 
-    Counted over ``sensors``, or the ones monitoring the source when none are named (every
-    sensor when nothing monitors it). The window ends where the first of those sensors stopped
-    being searched, and overdue is read there, so a search that stopped never reads as a source
-    that went dark. A target is a monitored location's ``revisit_days``, from the last valid
-    look however old, or from the location's creation when there never was one; of several, the
+    Counted over ``sensors``, or when none are named over the ones monitoring the source and any
+    whose looks we hold, so switching a sensor off keeps what it saw (every sensor when nothing
+    monitors it). The window ends where the first of the monitoring sensors stopped being
+    searched, and overdue is read there, so a search that stopped never reads as a source that
+    went dark. A target is a monitored location's ``revisit_days``, from the last valid look
+    however old, or from the location's creation when there never was one; of several, the
     strictest that is broken, or else the strictest.
     """
     watched = monitored_sources(session)
@@ -693,13 +694,12 @@ def source_states(
     out = {}
     for sid in source_ids:
         locations = watched.get(sid, [])
-        chosen = tuple(sensors) or tuple(
-            sorted({s for loc in locations for s in loc.sensors or []})
-        )
-        passes = [p for p in found[sid] if not chosen or p.sensor in chosen]
-        searches = [
-            days for sensor, days in searched[sid].items() if not chosen or sensor in chosen
-        ]
+        monitoring = {s for loc in locations for s in loc.sensors or []}
+        known = {p.sensor for p in found[sid] if p.held or not monitoring}
+        chosen = set(sensors) or monitoring | known
+        passes = [p for p in found[sid] if p.sensor in chosen]
+        relied_on = set(sensors) or monitoring or set(searched[sid])
+        searches = [days for sensor, days in searched[sid].items() if sensor in relied_on]
         window = _searched_window(searches, start, end)
         stats, o = None, None
         last_valid = _last_valid(passes)
@@ -710,12 +710,12 @@ def source_states(
                 o = max(0.0, overdue(last_valid, stats.revisit_days, finish))
         targets = _targets(
             locations,
-            _last_valid(p for p in history.get(sid, []) if not chosen or p.sensor in chosen),
-            end if window is None else window[1],
+            _last_valid(p for p in history.get(sid, []) if p.sensor in chosen),
+            _searched_until(searches, end),
         )
         kept, days, since = min(targets, default=(True, None, None))
         out[sid] = SourceState(
-            sensors=chosen,
+            sensors=tuple(sorted(chosen)),
             passes=passes,
             stats=stats,
             last_valid=last_valid,
@@ -741,6 +741,12 @@ def _searched_window(
         return None
     begin = max(start, midnight(min(a for a, _ in runs)))
     return begin, min(end, midnight(min(b for _, b in runs) + timedelta(days=1)))
+
+
+def _searched_until(searches: list[list[tuple[date, date]]], end: datetime) -> datetime:
+    """Where the first sensor's search stopped, however long ago; ``end`` when none was searched."""
+    last_days = [max(last for _, last in days) for days in searches]
+    return min([end, *(midnight(day + timedelta(days=1)) for day in last_days)])
 
 
 def _targets(

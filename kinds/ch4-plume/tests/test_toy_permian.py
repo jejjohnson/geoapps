@@ -167,6 +167,24 @@ def test_a_sensor_no_longer_searched_is_not_a_dark_source(session):
     assert alerts_at(session, END) == []
 
 
+def test_a_search_that_stopped_before_the_window_breaks_no_target(session):
+    regular(session, every=10, dark=367, since=500, revisit_days=30)
+    session.execute(update(CoverageExtent).values(last_day=END - timedelta(days=367)))
+    assert alerts_at(session, END) == []
+
+
+def test_switching_a_sensor_off_keeps_what_it_saw(session, permian):
+    pad = permian["sources"]["pad 7"]
+    session.get(Location, permian["location"]).sensors = ["Sentinel-2"]
+    session.flush()
+    state = repo.source_states(session, [pad], T0, T1)[pad]
+    assert state.sensors == ("EMIT", "Sentinel-2") and len(state.passes) == 15
+    # nothing monitors it: every sensor counts, held looks or only listed scenes
+    session.get(Location, permian["location"]).status = "paused"
+    session.flush()
+    assert len(repo.source_states(session, [pad], T0, T1)[pad].passes) == 15
+
+
 def test_a_long_target_reads_looks_from_before_the_window(session):
     regular(session, every=50, dark=380, since=440, revisit_days=390)
     assert alerts_at(session, END) == []
