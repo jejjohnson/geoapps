@@ -12,6 +12,7 @@
   --held: #047857;
   --catalog: #1d4ed8;
   --estimate: #b45309;
+  --overdue: #b91c1c;
   --radius: 8px;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 14px;
@@ -32,6 +33,7 @@
     --held: #34d399;
     --catalog: #93c5fd;
     --estimate: #fbbf24;
+  --overdue: #f87171;
   }
 }
 :root[data-theme="dark"] {
@@ -46,6 +48,7 @@
   --held: #34d399;
   --catalog: #93c5fd;
   --estimate: #fbbf24;
+  --overdue: #f87171;
 }
 
 * { box-sizing: border-box; }
@@ -159,7 +162,7 @@ ol.list li.sel { background: var(--sel); }
 .ramp { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ramp i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); margin-right: 4px; vertical-align: -1px; }
 .summary { margin: 0; }
-.overdue { color: var(--reject); }
+.overdue { color: var(--overdue); }
 .list li.sel { background: var(--sel); }
 .tw { width: 100%; touch-action: none; display: block; }
 .tw-band { fill: var(--sel); cursor: grab; }
