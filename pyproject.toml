@@ -181,8 +181,8 @@ help = "Run the tests; the database ones need GEOAPPS_TEST_DATABASE_URL, or they
 cmd = "uv run pytest"
 
 [tool.poe.tasks.web]
-help = "Type-check and bundle the web app (what CI runs)"
-shell = "cd web && npm run build"
+help = "Test, type-check and bundle the web app (what CI runs)"
+shell = "cd web && npm test && npm run build"
 
 [tool.poe.tasks.check]
 help = "Everything CI checks: lint, format-check, typecheck, test, web"

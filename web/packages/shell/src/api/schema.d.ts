@@ -246,6 +246,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explore Options */
+        get: operations["explore_options_api_explore_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Weeks
+         * @description Valid looks per week: at one source, or per cell on average over a region or everywhere.
+         */
+        get: operations["explore_weeks_api_explore_weeks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/region/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Region Sources
+         * @description The region's sources over the window: without a clear look first, then the most overdue.
+         */
+        get: operations["explore_region_sources_api_explore_region_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/detections": {
         parameters: {
             query?: never;
@@ -678,6 +735,19 @@ export interface components {
             /** Kind */
             kind?: string | null;
         };
+        /**
+         * ExplorerOptions
+         * @description What the Explorer can be opened on.
+         */
+        ExplorerOptions: {
+            /** Regions */
+            regions: components["schemas"]["RegionOut"][];
+            /**
+             * Sensors
+             * @description The sensors whose catalogs were searched
+             */
+            sensors: string[];
+        };
         /** Feature */
         Feature: {
             /**
@@ -788,6 +858,40 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** LastLook */
+        LastLook: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Sensor */
+            sensor: string;
+            /**
+             * Kind
+             * @description held, or estimate for a scene we only expect to be clear
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+        };
+        /**
+         * Num
+         * @description A number with where it comes from (#98).
+         *
+         *     ``held`` is a fact from our database, ``catalog`` a fact about what exists, from catalog
+         *     metadata, and ``estimate`` a guess, which has to say what it rests on.
+         */
+        Num: {
+            /** Value */
+            value: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+            /** Rests On */
+            rests_on?: string | null;
+        };
         /** Proposal */
         Proposal: {
             /** Id */
@@ -798,6 +902,28 @@ export interface components {
             score: number;
             /** Distance M */
             distance_m: number;
+        };
+        /** RegionOut */
+        RegionOut: {
+            /**
+             * Area
+             * @description What the region routes take: location:<id> or ref:<id>
+             */
+            area: string;
+            /** Name */
+            name: string;
+            /**
+             * Monitored
+             * @description An area of ours, rather than a reference area
+             */
+            monitored: boolean;
+            /** Bbox */
+            bbox: [
+                number,
+                number,
+                number,
+                number
+            ];
         };
         /** RelationOut */
         RelationOut: {
@@ -924,6 +1050,46 @@ export interface components {
             /** Event Id */
             event_id: number | null;
         };
+        /**
+         * SourceRow
+         * @description One source of a region over a window; ``None`` where the window has no clear look.
+         */
+        SourceRow: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string | null;
+            /** Source Type */
+            source_type: string | null;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            scenes_held: components["schemas"]["Num"];
+            clear: components["schemas"]["Num"];
+            /** @description held looks with a validated plume */
+            plumes: components["schemas"]["Num"];
+            not_held: components["schemas"]["Num"];
+            likely_clear: components["schemas"]["Num"];
+            /** @description clear looks we hold and likely clear ones we do not */
+            valid: components["schemas"]["Num"];
+            revisit_days: components["schemas"]["Num"] | null;
+            /** @description None when no catalog was searched here */
+            longest_gap_days: components["schemas"]["Num"] | null;
+            last_look: components["schemas"]["LastLook"] | null;
+            days_since: components["schemas"]["Num"] | null;
+            /** @description overpasses since the last clear look */
+            cloudy_since: components["schemas"]["Num"] | null;
+            /** @description o: days since the last clear look over the revisit */
+            overdue: components["schemas"]["Num"] | null;
+            /**
+             * Target Days
+             * @description a clear look at least this often, when asked
+             */
+            target_days: number | null;
+            /** Target Broken */
+            target_broken: boolean;
+        };
         /** Stats */
         Stats: {
             /** Predicted */
@@ -1011,6 +1177,17 @@ export interface components {
         WatchOut: {
             /** Id */
             id: number;
+        };
+        /** WeekOut */
+        WeekOut: {
+            /**
+             * Week
+             * Format: date
+             * @description Its Monday
+             */
+            week: string;
+            /** @description Valid looks: at the source, or per cell on average */
+            looks: components["schemas"]["Num"];
         };
         /** Who */
         Who: {
@@ -1398,6 +1575,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeatureCollection"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_options_api_explore_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplorerOptions"];
+                };
+            };
+        };
+    };
+    explore_weeks_api_explore_weeks_get: {
+        parameters: {
+            query: {
+                /** @description Looks at this source instead */
+                source?: number | null;
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area?: string | null;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_region_sources_api_explore_region_sources_get: {
+        parameters: {
+            query: {
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area: string;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceRow"][];
                 };
             };
             /** @description Validation Error */

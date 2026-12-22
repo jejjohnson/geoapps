@@ -83,6 +83,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
+      - run: npm test
       - run: npm run build
       # the package plug-ins install from the release: compiled JS and types
       - run: npm run build:shell

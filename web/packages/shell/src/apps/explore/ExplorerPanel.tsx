@@ -1,21 +1,21 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, cogTileUrl, type BBox, type ClientConfig, type Feature, type FeatureCollection } from "../../api/client";
 
 type Props = {
   config: ClientConfig | null;
   bounds: BBox | null;
+  /** The Explorer's time window: the first day, and the day it ends (not counted). */
+  window: [string, string];
   onScenes: (fc: FeatureCollection) => void;
   onPreview: (tiles: string | null) => void;
   onFocus: (f: Feature) => void;
 };
 
-/** Explorer: see what a public catalog holds here, preview a scene through titiler, decide whether to ingest. */
-export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: Props) {
+/** A source's search: see what a public catalog holds here, preview a scene through titiler, decide whether to ingest. */
+export function ExplorerPanel({ config, bounds, window: [start, end], onScenes, onPreview, onFocus }: Props) {
   const sources = config?.sources ?? [];
   const [source, setSource] = useState("");
   const [collection, setCollection] = useState("");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
   const [items, setItems] = useState<Feature[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,8 +24,21 @@ export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: 
 
   const src = sources.find((s) => s.name === (source || sources[0]?.name));
 
+  // another window or source: what was found is of the old one, and so is a search under way
+  const latest = useRef(0);
+  useEffect(
+    () => () => {
+      latest.current += 1;
+      setItems([]);
+      setBusy(false);
+      onScenes({ type: "FeatureCollection", features: [] });
+    },
+    [start, end, onScenes],
+  );
+
   async function search() {
     if (!bounds || !src) return;
+    const mine = ++latest.current;
     setBusy(true);
     setError(null);
     try {
@@ -33,16 +46,17 @@ export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: 
         source: src.name,
         bbox: bounds,
         collection: collection || undefined,
-        start: start ? new Date(start).toISOString() : undefined,
-        end: end ? new Date(end).toISOString() : undefined,
+        start: `${start}T00:00:00Z`,
+        end: `${end}T00:00:00Z`,
         limit: 50,
       });
+      if (mine !== latest.current) return;
       setItems(fc.features);
       onScenes(fc);
     } catch (e) {
-      setError(String(e));
+      if (mine === latest.current) setError(String(e));
     } finally {
-      setBusy(false);
+      if (mine === latest.current) setBusy(false);
     }
   }
 
@@ -61,7 +75,7 @@ export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: 
 
   if (!sources.length)
     return (
-      <div className="panel-body">
+      <div>
         <p className="empty">
           No catalogs configured. Add a <code>[[sources]]</code> entry to <code>geoapps.toml</code> (see{" "}
           <code>geoapps.toml.example</code>) and restart the API.
@@ -70,7 +84,7 @@ export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: 
     );
 
   return (
-    <div className="panel-body">
+    <>
       <div className="card">
         <label className="field">
           Catalog
@@ -92,16 +106,6 @@ export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: 
             ))}
           </select>
         </label>
-        <div className="row">
-          <label className="field">
-            From
-            <input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-          </label>
-          <label className="field">
-            To
-            <input className="input" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-          </label>
-        </div>
         <label className="field">
           Preview stretch (min,max)
           <input className="input" value={rescale} onChange={(e) => setRescale(e.target.value)} />
@@ -142,6 +146,6 @@ export function ExplorerPanel({ config, bounds, onScenes, onPreview, onFocus }: 
       {items.length > 0 && (
         <p className="hint">Ingest is the next step: a callable ETL that crops, references or mirrors per the catalog's setting.</p>
       )}
-    </div>
+    </>
   );
 }

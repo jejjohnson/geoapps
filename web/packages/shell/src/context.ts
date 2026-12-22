@@ -19,6 +19,8 @@ export type ShellContext = {
 
   selectedId: number | null;
   selectedSourceId: number | null;
+  /** The last source clicked on the map: a new object each click, so the same one twice counts. */
+  sourcePick: { id: number } | null;
   activeTab: string;
 
   /** Select a detection and fly to it. */

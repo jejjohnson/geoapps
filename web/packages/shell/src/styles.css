@@ -9,6 +9,9 @@
   --reject: #b91c1c;
   --warn-bg: #fef3c7;
   --sel: #eef2ff;
+  --held: #047857;
+  --catalog: #1d4ed8;
+  --estimate: #b45309;
   --radius: 8px;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 14px;
@@ -26,6 +29,9 @@
     --accent: #60a5fa;
     --warn-bg: #3a2f10;
     --sel: #1e2540;
+    --held: #34d399;
+    --catalog: #93c5fd;
+    --estimate: #fbbf24;
   }
 }
 :root[data-theme="dark"] {
@@ -37,6 +43,9 @@
   --accent: #60a5fa;
   --warn-bg: #3a2f10;
   --sel: #1e2540;
+  --held: #34d399;
+  --catalog: #93c5fd;
+  --estimate: #fbbf24;
 }
 
 * { box-sizing: border-box; }
@@ -140,6 +149,25 @@ ol.list li.sel { background: var(--sel); }
 .pill-validated, .pill-kept, .pill-done { color: var(--confirm); border-color: var(--confirm); }
 .pill-rejected, .pill-dismissed, .pill-seen { color: var(--muted); }
 .pill-failed { color: var(--reject); border-color: var(--reject); }
+
+/* the Explorer */
+.seg-row { gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; flex: none; }
+.seg-row .seg { flex: 1; }
+.seg:disabled { opacity: 0.5; cursor: default; }
+.crumbs { color: var(--muted); }
+.crumbs .link:disabled { color: var(--ink); cursor: default; }
+.tw { width: 100%; touch-action: none; display: block; }
+.tw-band { fill: var(--sel); cursor: grab; }
+.tw-bar { fill: var(--muted); pointer-events: none; }
+.tw-estimate { opacity: 0.55; }
+.tw-handle { fill: var(--accent); cursor: ew-resize; }
+
+/* where a number comes from: the word says it, the colour only repeats it */
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prov { font-size: 10px; line-height: 1.4; padding: 0 5px; border-radius: 7px; border: 1px solid currentColor; cursor: help; }
+.prov-held { color: var(--held); }
+.prov-catalog { color: var(--catalog); }
+.prov-estimate { color: var(--estimate); border-style: dashed; }
 
 @media (max-width: 760px) {
   .body { flex-direction: column; }

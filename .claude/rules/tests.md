@@ -27,7 +27,7 @@ Tests are named after the design plan's gates, so a failing test points at the d
 | `tests/test_review_guidelines.py` | Copilot's review instructions carry the current "Review guidelines" of `AGENTS.md` |
 | `tests/test_er_diagrams.py` | The ER diagrams in `docs/design/current/current-data-model.md` are those the models give |
 | ruff (`uv run poe lint`), ty (`uv run poe typecheck`) | Lint (`E F I UP B SIM RUF`) on the repo, types on the packages' sources and `scripts/` |
-| `npm run build` (`uv run poe web`) | The web app type-checks against the generated API types and bundles |
+| `npm run build` (`uv run poe web`) | The web app's pure functions pass their tests (`npm test`), and it type-checks against the generated API types and bundles |
 | `.pre-commit-config.yaml` (`uv run poe precommit`) | ruff, ruff-format, whitespace, YAML syntax, files over the size limit |
 | `conventional-commits.yml` | PR titles are Conventional Commits with a lowercase subject |
 

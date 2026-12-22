@@ -548,6 +548,234 @@
         }
       }
     },
+    "/api/explore/options": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Options",
+        "operationId": "explore_options_api_explore_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/weeks": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Weeks",
+        "description": "Valid looks per week: at one source, or per cell on average over a region or everywhere.",
+        "operationId": "explore_weeks_api_explore_weeks_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Looks at this source instead",
+              "title": "Source"
+            },
+            "description": "Looks at this source instead"
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeekOut"
+                  },
+                  "title": "Response Explore Weeks Api Explore Weeks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/region/sources": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Region Sources",
+        "description": "The region's sources over the window: without a clear look first, then the most overdue.",
+        "operationId": "explore_region_sources_api_explore_region_sources_get",
+        "parameters": [
+          {
+            "name": "area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceRow"
+                  },
+                  "title": "Response Explore Region Sources Api Explore Region Sources Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/detections": {
       "get": {
         "tags": [
@@ -2102,6 +2330,32 @@
         ],
         "title": "EventOut"
       },
+      "ExplorerOptions": {
+        "properties": {
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionOut"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "sensors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sensors",
+            "description": "The sensors whose catalogs were searched"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regions",
+          "sensors"
+        ],
+        "title": "ExplorerOptions",
+        "description": "What the Explorer can be opened on."
+      },
       "Feature": {
         "properties": {
           "type": {
@@ -2412,6 +2666,78 @@
         ],
         "title": "KindOut"
       },
+      "LastLook": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "sensor": {
+            "type": "string",
+            "title": "Sensor"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "catalog",
+              "estimate"
+            ],
+            "title": "Kind",
+            "description": "held, or estimate for a scene we only expect to be clear"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "sensor",
+          "kind"
+        ],
+        "title": "LastLook"
+      },
+      "Num": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "title": "Value"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "catalog",
+              "estimate"
+            ],
+            "title": "Kind"
+          },
+          "rests_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rests On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "kind"
+        ],
+        "title": "Num",
+        "description": "A number with where it comes from (#98).\n\n``held`` is a fact from our database, ``catalog`` a fact about what exists, from catalog\nmetadata, and ``estimate`` a guess, which has to say what it rests on."
+      },
       "Proposal": {
         "properties": {
           "id": {
@@ -2439,6 +2765,52 @@
           "distance_m"
         ],
         "title": "Proposal"
+      },
+      "RegionOut": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area",
+            "description": "What the region routes take: location:<id> or ref:<id>"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "monitored": {
+            "type": "boolean",
+            "title": "Monitored",
+            "description": "An area of ours, rather than a reference area"
+          },
+          "bbox": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Bbox"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "name",
+          "monitored",
+          "bbox"
+        ],
+        "title": "RegionOut"
       },
       "RelationOut": {
         "properties": {
@@ -2864,6 +3236,167 @@
         ],
         "title": "SourceDetection"
       },
+      "SourceRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Type"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "scenes_held": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "clear": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "plumes": {
+            "$ref": "#/components/schemas/Num",
+            "description": "held looks with a validated plume"
+          },
+          "not_held": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "likely_clear": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "valid": {
+            "$ref": "#/components/schemas/Num",
+            "description": "clear looks we hold and likely clear ones we do not"
+          },
+          "revisit_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longest_gap_days": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no catalog was searched here"
+          },
+          "last_look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastLook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days_since": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cloudy_since": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "overpasses since the last clear look"
+          },
+          "overdue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "o: days since the last clear look over the revisit"
+          },
+          "target_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Days",
+            "description": "a clear look at least this often, when asked"
+          },
+          "target_broken": {
+            "type": "boolean",
+            "title": "Target Broken"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "source_type",
+          "lon",
+          "lat",
+          "scenes_held",
+          "clear",
+          "plumes",
+          "not_held",
+          "likely_clear",
+          "valid",
+          "revisit_days",
+          "longest_gap_days",
+          "last_look",
+          "days_since",
+          "cloudy_since",
+          "overdue",
+          "target_days",
+          "target_broken"
+        ],
+        "title": "SourceRow",
+        "description": "One source of a region over a window; ``None`` where the window has no clear look."
+      },
       "Stats": {
         "properties": {
           "predicted": {
@@ -3084,6 +3617,26 @@
           "id"
         ],
         "title": "WatchOut"
+      },
+      "WeekOut": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week",
+            "description": "Its Monday"
+          },
+          "looks": {
+            "$ref": "#/components/schemas/Num",
+            "description": "Valid looks: at the source, or per cell on average"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "looks"
+        ],
+        "title": "WeekOut"
       },
       "Who": {
         "properties": {
