@@ -10,6 +10,7 @@
 export { App } from "./App";
 export { coreApps } from "./apps";
 export type { ShellContext } from "./context";
+export { NumberWithBadge, ProvenanceBadge } from "./Provenance";
 export { registerApp, registeredApps, type AppSpec } from "./registry";
 export { geometryBounds, STATUS_COLOR } from "./map/MapView";
 export * from "./api/client";

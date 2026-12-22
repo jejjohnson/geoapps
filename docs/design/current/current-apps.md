@@ -28,7 +28,9 @@ Routes: `GET /api/watches`, `POST /api/watches`, `GET /api/alerts`, `PATCH /api/
 
 A search of one configured STAC catalog over the map's view: a collection, a date range and a stretch for previews. Results list each item's footprint and its COG assets, which preview through titiler. Nothing is ingested from here; the search runs `pystac_client` in the route.
 
-Routes: `GET /api/explore/search`.
+Every number the Explorer's own routes return says where it comes from (`schemas.Num`): held (our database), catalog (its metadata) or estimate, which must name what it rests on; `ProvenanceBadge` in `@geoapps/shell` shows it. The region's sources come with their scenes held and not, last clear look, revisit and overdue over a window; no tab shows them yet.
+
+Routes: `GET /api/explore/search`, `GET /api/explore/region/sources`.
 
 ## Jobs (the shell's)
 

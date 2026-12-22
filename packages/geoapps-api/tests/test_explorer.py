@@ -1,0 +1,113 @@
+"""The Explorer's routes on the toy Permian (#94); they need GEOAPPS_TEST_DATABASE_URL."""
+
+import os
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from geoapps_api.main import app
+from geoapps_api.schemas import Num
+from geoapps_db.testing import reset_database
+
+URL = os.environ.get("GEOAPPS_TEST_DATABASE_URL")
+END = date(2026, 12, 16)
+WINDOW = {"t0": str(END - timedelta(days=90)), "t1": str(END)}
+
+
+@pytest.fixture()
+def client(monkeypatch, tmp_path):
+    if not URL:
+        pytest.skip("set GEOAPPS_TEST_DATABASE_URL to run database tests")
+    reset_database(URL)
+    from geoapps_db.session import get_engine
+
+    monkeypatch.setenv("GEOAPPS_DATABASE_URL", URL)
+    monkeypatch.setenv("GEOAPPS_CONFIG", str(tmp_path / "missing.toml"))
+    get_engine.cache_clear()
+    with TestClient(app) as c:
+        yield c
+    get_engine.cache_clear()
+
+
+@pytest.fixture()
+def permian(client) -> str:
+    """The toy Permian, as the ``area`` the region routes take."""
+    from geoapps_db import repo, session_scope
+    from geoapps_steps import steps  # noqa: F401  (registers every step)
+    from geoapps_steps.registry import REGISTRY, StepContext
+
+    with session_scope() as s:
+        run = repo.start_run(s, etl="seed_permian", versions={})
+        ctx = StepContext(session=s, run_id=run.id)
+        out = REGISTRY["seed_permian"].run({"end": str(END)}, ctx)
+    return f"location:{out['location']}"
+
+
+def test_an_estimate_says_what_it_rests_on():
+    with pytest.raises(ValidationError, match="what it rests on"):
+        Num(value=1, kind="estimate")
+    assert Num(value=1, kind="catalog").rests_on is None
+
+
+def sources(client, area: str, **params) -> list[dict]:
+    r = client.get("/api/explore/region/sources", params={"area": area, **WINDOW, **params})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_pad_7_has_held_catalog_and_estimate_numbers(client, permian):
+    pad = next(r for r in sources(client, permian) if r["name"] == "pad 7")
+    shown = {
+        k: (round(v["value"], 1), v["kind"])
+        for k, v in pad.items()
+        if isinstance(v, dict) and "value" in v
+    }
+    assert shown == {
+        "scenes_held": (14, "held"),
+        "clear": (10, "held"),
+        "plumes": (5, "held"),
+        "not_held": (1, "catalog"),
+        "likely_clear": (1, "estimate"),
+        "valid": (11, "estimate"),
+        "revisit_days": (8.2, "estimate"),
+        "longest_gap_days": (23, "estimate"),
+        "days_since": (7, "estimate"),
+        "cloudy_since": (0, "held"),
+        "overdue": (0.9, "estimate"),
+    }
+    assert all(
+        v["rests_on"]
+        for v in pad.values()
+        if isinstance(v, dict) and v["kind"] == "estimate" and "value" in v
+    )
+    assert (pad["last_look"]["at"][:10], pad["last_look"]["kind"]) == ("2026-12-09", "estimate")
+
+
+def test_the_most_overdue_source_comes_first(client, permian):
+    rows = sources(client, permian)
+    assert len(rows) == 5
+    first = rows[0]
+    assert first["name"] == "compressor station 12"
+    assert (round(first["overdue"]["value"], 1), first["overdue"]["kind"]) == (2.9, "estimate")
+    # we hold every scene here, so all but the ratio is a fact
+    assert (first["revisit_days"]["value"], first["revisit_days"]["kind"]) == (18, "held")
+    assert (first["cloudy_since"]["value"], first["cloudy_since"]["kind"]) == (5, "held")
+    # a sensor nobody searched for never saw anything
+    assert {r["overdue"] is None for r in sources(client, permian, sensors="Tanager")} == {True}
+
+
+def test_a_drawn_box_is_a_region_too(client, permian):
+    rows = sources(client, "-103.65,31.9,-103.55,32.1")
+    assert [r["name"] for r in rows] == ["pad 7"]
+
+
+def test_the_region_and_the_window_are_checked(client):
+    def status(**params) -> int:
+        return client.get("/api/explore/region/sources", params=WINDOW | params).status_code
+
+    assert status(area="location:99") == status(area="ref:99") == 404
+    for area in ("nowhere", "location:x", "1,2,3", "-103,31,-104,32"):
+        assert status(area=area) == 422
+    assert status(area="0,0,1,1", t0=WINDOW["t1"]) == 422
