@@ -125,7 +125,7 @@ The contract is [the plug-in design](docs/design/06-plug-ins.md).
 - **[End-to-end pipeline](docs/design/02-end-to-end-pipeline.md)**: one event from scene to alert in 14 steps.
 - **[Data model](docs/design/03-data-model.md)**: datasets, detections, sources, events, facilities, assets and orgs, with validity ranges, provenance and the constraints the database enforces.
 - **[Repository layout](docs/design/05-repository-layout.md)**: packages by who writes, apps and kinds as plug-ins, Prefect for every job.
-- **[`AGENTS.md`](AGENTS.md)**: the contracts, the checks before a commit, and review and PR conventions.
+- **[`AGENTS.md`](AGENTS.md)**: the boundaries, the checks before a pull request, review and PR conventions, and which file in `.claude/rules/` holds the contracts and the detailed rules.
 
 ## 🌐 Ecosystem
 

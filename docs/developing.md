@@ -10,7 +10,7 @@ GEOAPPS_TEST_DATABASE_URL=postgresql+psycopg://geoapps:geoapps@localhost:5432/ge
 uv run poe check                                       # lint, format, types, tests and the web build, as CI runs them
 ```
 
-`uv run poe` lists every task. The rules for agents and contributors (the package map, the contracts, the checks before a commit, review and PR conventions) are in [`AGENTS.md`](https://github.com/jejjohnson/geoapps/blob/main/AGENTS.md).
+`uv run poe` lists every task. The rules for agents and contributors (the package map, the contracts, the checks before a commit, review and PR conventions) are in [`AGENTS.md`](https://github.com/jejjohnson/geoapps/blob/main/AGENTS.md), and in the files under `.claude/rules/` that it points to.
 
 Tests are named after the design plan's gates, so a failing test points at the decision it protects:
 

@@ -1,6 +1,6 @@
 # Code Review Agent Instructions
 
-Standing instructions for **all** agents performing code reviews on this repository. Read "Reuse before you write", "The contracts" and "What enforces them" in [`AGENTS.md`](AGENTS.md) first; this file is the checklist and the report format. Most defects worth finding here are a rule broken in a way the pure tests cannot see (a query outside `geoapps-db`, a predicted row that reaches an alert, history lost to an update in place, an API change that leaves the web types behind) or a re-implementation of something the workspace already has, not style.
+Standing instructions for **all** agents performing code reviews on this repository. Read "Reuse before you write" in [`AGENTS.md`](AGENTS.md), "The contracts" in [`.claude/rules/code.md`](.claude/rules/code.md) and "What enforces them" in [`.claude/rules/tests.md`](.claude/rules/tests.md) first; this file is the checklist and the report format. Most defects worth finding here are a rule broken in a way the pure tests cannot see (a query outside `geoapps-db`, a predicted row that reaches an alert, history lost to an update in place, an API change that leaves the web types behind) or a re-implementation of something the workspace already has, not style.
 
 ---
 
@@ -10,13 +10,13 @@ Use the following command to get the diff for review:
 
 ```bash
 BASE_BRANCH="$(git rev-parse --verify main >/dev/null 2>&1 && echo main || echo master)"
-git --no-pager diff --no-prefix --unified=100000 --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
+git --no-pager diff --no-prefix --minimal $(git merge-base --fork-point "$BASE_BRANCH")...HEAD
 ```
 
 If that fails (e.g. detached HEAD, shallow clone), fall back to:
 
 ```bash
-git --no-pager diff --no-prefix --unified=100000 --minimal "$BASE_BRANCH"...HEAD
+git --no-pager diff --no-prefix --minimal "$BASE_BRANCH"...HEAD
 ```
 
 ### Reading the diff
@@ -36,8 +36,8 @@ Skip anything ruff, ty, the web build or the gate tests already enforce (formatt
 
 ### 1. Reuse and boundaries
 
-- Every function, class or module the diff **adds** has been checked against [`docs/api/capabilities.md`](docs/api/capabilities.md) and the "Reuse before you write" table in `AGENTS.md`. A re-implemented repository function, scoring rule, persistence formula or event-chaining step is a **High** finding, with the existing name to use.
-- Imports keep pointing down the package table in `AGENTS.md`: `geoapps-core` imports nothing of ours and does no I/O; the API never imports the steps or GeoStack; the web app never talks to Postgres.
+- Every function, class or module the diff **adds** has been checked against [`docs/api/capabilities.md`](docs/api/capabilities.md) and the "Reuse before you write" table in `.claude/rules/code.md`. A re-implemented repository function, scoring rule, persistence formula or event-chaining step is a **High** finding, with the existing name to use.
+- Imports keep pointing down the package table in `.claude/rules/code.md`: `geoapps-core` imports nothing of ours and does no I/O; the API never imports the steps or GeoStack; the web app never talks to Postgres.
 - No new runtime dependency without discussion; `uv.lock` (and `web/package-lock.json` for the web app) is updated with any dependency change.
 
 ### 2. The contracts

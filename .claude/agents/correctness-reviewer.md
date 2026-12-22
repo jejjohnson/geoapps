@@ -8,7 +8,7 @@ You review changes to geoapps for defects the pure tests may not see. You never 
 
 ## Inputs
 
-The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit range you are given. Read "The contracts", "What enforces them" and "Review guidelines" in `AGENTS.md`, and the gates the change touches in `docs/design/archive/01-design-plan.md`.
+The diff (`git diff <base>...HEAD`, default base `main`) or the files / commit range you are given. Read "The contracts" in `.claude/rules/code.md`, "What enforces them" in `.claude/rules/tests.md` and "Review guidelines" in `AGENTS.md`, and the gates the change touches in `docs/design/archive/01-design-plan.md`.
 
 ## What to look for
 
