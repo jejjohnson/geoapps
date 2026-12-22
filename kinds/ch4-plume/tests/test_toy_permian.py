@@ -173,6 +173,24 @@ def test_a_search_that_stopped_before_the_window_breaks_no_target(session):
     assert alerts_at(session, END) == []
 
 
+def test_a_search_that_stopped_before_the_window_says_nothing_of_its_end(session):
+    lid = regular(session, every=10, dark=33)
+    (covered,) = repo.coverage_areas(session)
+    session.get(Location, lid).sensors = ["EMIT", "Sentinel-2"]
+    repo.record_search(
+        session, covered, "Sentinel-2", END - timedelta(days=400), END - timedelta(days=370)
+    )
+    assert alerts_at(session, END) == []
+
+
+def test_a_target_longer_than_the_window_reads_a_sensor_switched_off_since(session):
+    lid = regular(session, every=10, dark=380, since=500, revisit_days=390)
+    loc = session.get(Location, lid)
+    loc.sensors, loc.created_at = ["Sentinel-2"], T1 - timedelta(days=500)
+    session.flush()
+    assert alerts_at(session, END) == []
+
+
 def test_switching_a_sensor_off_keeps_what_it_saw(session, permian):
     pad = permian["sources"]["pad 7"]
     session.get(Location, permian["location"]).sensors = ["Sentinel-2"]

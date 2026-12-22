@@ -695,23 +695,26 @@ def source_states(
     for sid in source_ids:
         locations = watched.get(sid, [])
         monitoring = {s for loc in locations for s in loc.sensors or []}
-        known = {p.sensor for p in found[sid] if p.held or not monitoring}
+        looks = history.get(sid, found[sid])
+        known = {p.sensor for p in looks if p.held or not monitoring}
         chosen = set(sensors) or monitoring | known
         passes = [p for p in found[sid] if p.sensor in chosen]
         relied_on = set(sensors) or monitoring or set(searched[sid])
         searches = [days for sensor, days in searched[sid].items() if sensor in relied_on]
         window = _searched_window(searches, start, end)
+        until = _searched_until(searches, end)
         stats, o = None, None
         last_valid = _last_valid(passes)
         if window is not None:
             begin, finish = window
             stats = source_stats([p for p in passes if begin <= p.t < finish], begin, finish)
-            if stats.revisit_days is not None and last_valid is not None:
+            # a search that stopped before the window leaves its end unknown
+            if stats.revisit_days is not None and last_valid is not None and until > start:
                 o = max(0.0, overdue(last_valid, stats.revisit_days, finish))
         targets = _targets(
             locations,
-            _last_valid(p for p in history.get(sid, []) if p.sensor in chosen),
-            _searched_until(searches, end),
+            _last_valid(p for p in looks if p.sensor in chosen),
+            until,
         )
         kept, days, since = min(targets, default=(True, None, None))
         out[sid] = SourceState(
