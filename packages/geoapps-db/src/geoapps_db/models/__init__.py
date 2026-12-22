@@ -4,7 +4,7 @@ core         runs, ETLs, jobs, datasets, assertions
 ref          sensors, sources, facilities, reference areas, external ids
 review       detections, labels, drafts, label sets       (app 1)
 attribution  source → facility links, assets, orgs, roles  (app 2)
-monitor      locations, observations, events, persistence     (apps 3, 4)
+monitor      locations, observations, events, persistence, coverage  (apps 3, 4 and the Explorer)
 notify       watches, alerts, outbox, feedback             (app 3)
 lineage      recipes, snapshots, products, run I/O, model versions and tags
 """
@@ -31,9 +31,13 @@ from geoapps_db.models.lineage import (
     Snapshot,
 )
 from geoapps_db.models.monitor import (
+    CatalogScene,
+    CoverageDay,
+    CoverageExtent,
     Event,
     Location,
     LocationStatus,
+    LookEstimate,
     Observation,
     PersistenceEstimate,
 )
@@ -76,6 +80,9 @@ __all__ = [
     "Assertion",
     "Asset",
     "Base",
+    "CatalogScene",
+    "CoverageDay",
+    "CoverageExtent",
     "Dataset",
     "Detection",
     "DetectionRelation",
@@ -92,6 +99,7 @@ __all__ = [
     "LabelSetMember",
     "Location",
     "LocationStatus",
+    "LookEstimate",
     "ModelTag",
     "ModelVersion",
     "Observation",

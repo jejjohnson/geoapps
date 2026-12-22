@@ -1,13 +1,26 @@
 """monitor: where we look, every look (with or without a plume), and the events they bound.
 
-Persistence needs the looks that found nothing, so observations are first-class rows.
+What the catalogs say exists over those places, and the coverage counted from both, are here
+too (#97). Persistence needs the looks that found nothing, so observations are first-class rows.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from geoalchemy2 import Geometry
-from sqlalchemy import CheckConstraint, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -151,3 +164,107 @@ class PersistenceEstimate(IdMixin, CreatedMixin, Base):
     n_looks: Mapped[int] = mapped_column(Integer)
     n_valid: Mapped[int] = mapped_column(Integer)
     params: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+
+
+class CatalogScene(IdMixin, CreatedMixin, Base):
+    """A scene a catalog lists over a place we watch, held or not: its metadata, never its pixels.
+
+    ``sensor`` is the name ``location.sensors`` uses (EMIT). Whether we hold the scene is not
+    stored: a look by the same sensor within the hour says so.
+    """
+
+    __tablename__ = "catalog_scene"
+    __table_args__ = (
+        UniqueConstraint("sensor", "scene_id"),
+        CheckConstraint("t_start <= t_end", name="interval"),
+        {"schema": "monitor"},
+    )
+
+    catalog: Mapped[str] = mapped_column(String(128))  # the instance config's source
+    collection: Mapped[str] = mapped_column(String(256))
+    sensor: Mapped[str] = mapped_column(String(128))
+    scene_id: Mapped[str] = mapped_column(String(256))
+    t_start: Mapped[datetime] = mapped_column(Timestamp, index=True)
+    t_end: Mapped[datetime] = mapped_column(Timestamp)
+    footprint = mapped_column(Geometry("GEOMETRY", srid=4326, spatial_index=True), nullable=False)
+    scene_cloud: Mapped[float | None] = mapped_column(Float)  # %, of the whole scene
+
+
+class LookEstimate(IdMixin, CreatedMixin, Base):
+    """What the catalog had us expect of a look, beside what the look showed (#97).
+
+    Kept once the scene is ingested, so the likely-clear threshold can be fitted per sensor and
+    region instead of guessed.
+    """
+
+    __tablename__ = "look_estimate"
+    __table_args__ = {"schema": "monitor"}
+
+    observation_id: Mapped[int] = mapped_column(
+        ForeignKey("monitor.observation.id", ondelete="CASCADE"), unique=True
+    )
+    catalog_scene_id: Mapped[int] = mapped_column(
+        ForeignKey("monitor.catalog_scene.id"), index=True
+    )
+    scene_cloud: Mapped[float] = mapped_column(Float)
+    likely_clear: Mapped[bool] = mapped_column(Boolean)  # the estimate
+    clear: Mapped[bool] = mapped_column(Boolean)  # the fact
+
+
+class CoverageExtent(IdMixin, CreatedMixin, Base):
+    """The days a sensor's catalogs were searched over one area, first to last with no hole.
+
+    ``coverage_day`` stores what was found, so without this "nothing passed" and "nobody
+    looked it up" are the same empty answer.
+    """
+
+    __tablename__ = "coverage_extent"
+    __table_args__ = (
+        Index(
+            None,
+            "location_id",
+            "ref_area_id",
+            "sensor",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+        CheckConstraint("num_nonnulls(location_id, ref_area_id) = 1", name="one_area"),
+        CheckConstraint("first_day <= last_day", name="days"),
+        {"schema": "monitor"},
+    )
+
+    location_id: Mapped[int | None] = mapped_column(
+        ForeignKey("monitor.location.id", ondelete="CASCADE")
+    )
+    ref_area_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ref.area.id", ondelete="CASCADE"), index=True
+    )
+    sensor: Mapped[str] = mapped_column(String(128))
+    first_day: Mapped[date] = mapped_column(Date)
+    last_day: Mapped[date] = mapped_column(Date)
+    # the last search; a look recorded since may not be in the counts
+    searched_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
+
+
+class CoverageDay(Base):
+    """The coverage product: one UTC day, H3 cell (resolution 7) and sensor with an overpass (L5).
+
+    Derived rows, rebuilt from ``catalog_scene`` and ``observation``; a cell no scene covered
+    has none. Scenes of one overpass count once, so ``scenes`` is a number of overpasses.
+    """
+
+    __tablename__ = "coverage_day"
+    __table_args__ = (
+        CheckConstraint("clear <= held AND held + likely_clear <= scenes", name="counts"),
+        {"schema": "monitor"},
+    )
+
+    cell: Mapped[str] = mapped_column(String(16), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    sensor: Mapped[str] = mapped_column(String(128), primary_key=True)
+    scenes: Mapped[int] = mapped_column(Integer)  # covering the cell
+    held: Mapped[int] = mapped_column(Integer)  # of those, with a look of ours here
+    clear: Mapped[int] = mapped_column(Integer)  # held, and the look was clear
+    likely_clear: Mapped[int] = mapped_column(Integer)  # not held, little scene cloud
+    # the best limit among the valid looks: a held look's own, else the sensor's nominal one
+    detection_limit: Mapped[float | None] = mapped_column(Float)

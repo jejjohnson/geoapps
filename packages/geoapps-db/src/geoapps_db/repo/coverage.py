@@ -1,0 +1,630 @@
+"""Coverage: catalog scenes, the counts per day and cell, and what they say of a window (#97).
+
+Two readings, on purpose. A map reads ``coverage_day`` cell by cell (``area_coverage``); a
+source never does: its overpasses come from its own point under each scene's footprint, beside
+the looks we recorded at it (``source_passes``).
+"""
+
+from collections import defaultdict
+from collections.abc import Collection, Iterable, Sequence
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
+
+from sqlalchemy import Date, Text, and_, any_, cast, delete, func, or_, select
+from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import Session
+
+from geoapps_core import (
+    AGENCY_SUFFIX,
+    SAME_PASS,
+    CoverageStats,
+    cells_in,
+    distinct_looks,
+    group_passes,
+    likely_clear,
+    searched_run,
+    sensor_key,
+    window_stats,
+)
+from geoapps_db.models import (
+    CatalogScene,
+    CoverageDay,
+    CoverageExtent,
+    Detection,
+    Location,
+    LookEstimate,
+    Observation,
+    RefArea,
+    Sensor,
+    Source,
+)
+from geoapps_db.repo._util import as_geojson, geom
+from geoapps_db.repo.monitor import _SAW, MIN_VALID_FRACTION, UNSEEN_AT_SOURCE
+
+UNKNOWN_SENSOR = "unknown"  # a look recorded without its sensor
+
+
+def midnight(day: date) -> datetime:
+    """The start of a UTC day."""
+    return datetime.combine(day, time(), tzinfo=UTC)
+
+
+# ── what the catalogs list ──────────────────────────────────────────────────
+def upsert_catalog_scenes(session: Session, scenes: Iterable[dict[str, Any]]) -> int:
+    """Record scenes a catalog lists, one row per sensor and scene id; a rerun updates them.
+
+    Each scene is a dict of ``CatalogScene``'s columns, its ``footprint`` as GeoJSON. Catalogs
+    reprocess, so a scene's cloud cover may change; an estimate already paired with its look
+    (``LookEstimate``) keeps the one it was made from.
+    """
+    rows = {(s["sensor"], s["scene_id"]): s for s in scenes}
+    for s in rows.values():
+        stmt = pg_insert(CatalogScene).values({**s, "footprint": geom(s["footprint"])})
+        updated = ("catalog", "collection", "t_start", "t_end", "footprint", "scene_cloud")
+        session.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[CatalogScene.sensor, CatalogScene.scene_id],
+                set_={k: stmt.excluded[k] for k in updated},
+            )
+        )
+    return len(rows)
+
+
+def catalog_scenes_between(
+    session: Session, start: datetime, end: datetime
+) -> list[dict[str, Any]]:
+    """The catalog scenes that start in [start, end), oldest first, footprints as GeoJSON."""
+    rows = session.execute(
+        select(
+            CatalogScene.sensor,
+            CatalogScene.scene_id,
+            CatalogScene.t_start,
+            CatalogScene.scene_cloud,
+            as_geojson(CatalogScene.footprint).label("footprint"),
+        )
+        .where(CatalogScene.t_start >= start, CatalogScene.t_start < end)
+        .order_by(CatalogScene.t_start, CatalogScene.id)
+    )
+    return [dict(r) for r in rows.mappings()]
+
+
+def _is_clear(valid_fraction: float, invalid_reason: str | None) -> bool:
+    return invalid_reason is None and valid_fraction >= MIN_VALID_FRACTION
+
+
+def looks_between(session: Session, start: datetime, end: datetime) -> list[dict[str, Any]]:
+    """Every look in [start, end) that says whether a place was clear, and which place.
+
+    ``area`` is the location's polygon and ``at`` the (lon, lat) of the source looked at, None
+    for a look at an area as a whole; ``is_point`` marks a point's look. Looks that never read
+    the source (``UNSEEN_AT_SOURCE``) are left out, since they say nothing about it.
+    """
+    rows = session.execute(
+        select(
+            Observation.observed_at,
+            Observation.valid_fraction,
+            Observation.invalid_reason,
+            Observation.detection_limit,
+            Observation.scene_id,
+            Sensor.name.label("sensor"),
+            Location.source_id.is_not(None).label("is_point"),
+            as_geojson(Location.area).label("area"),
+            func.ST_X(Source.geom).label("lon"),
+            func.ST_Y(Source.geom).label("lat"),
+        )
+        .join(Location, Location.id == Observation.location_id)
+        .outerjoin(Sensor, Sensor.id == Observation.sensor_id)
+        .outerjoin(Source, Source.id == Observation.source_id)
+        .where(
+            Observation.observed_at >= start,
+            Observation.observed_at < end,
+            Observation.invalid_reason.is_distinct_from(UNSEEN_AT_SOURCE),
+        )
+        .order_by(Observation.observed_at, Observation.id)
+    )
+    return [
+        {
+            "sensor": sensor_key(r.sensor or UNKNOWN_SENSOR),
+            "observed_at": r.observed_at,
+            "clear": _is_clear(r.valid_fraction, r.invalid_reason),
+            "detection_limit": r.detection_limit,
+            "scene_id": r.scene_id,
+            "is_point": r.is_point,
+            "area": r.area,
+            "at": None if r.lon is None else (r.lon, r.lat),
+        }
+        for r in rows
+    ]
+
+
+def record_look_estimates(session: Session, observation_id: int | None = None) -> int:
+    """Pair looks with what their catalog scene had us expect; returns the pairs written.
+
+    One look, or every look not paired yet (a scene ingested before its catalog was searched).
+    The scene is the look's by id, else the nearest in time by the same sensor over the same
+    place within the hour. A scene with no cloud cover made no estimate, and a look that never
+    read its source has no fact, so neither is paired.
+    """
+    place = func.coalesce(Source.geom, Location.area)
+    stmt = (
+        select(
+            Observation.id,
+            Observation.valid_fraction,
+            Observation.invalid_reason,
+            CatalogScene.id,
+            CatalogScene.scene_cloud,
+        )
+        .join(Location, Location.id == Observation.location_id)
+        .join(Sensor, Sensor.id == Observation.sensor_id)
+        .outerjoin(Source, Source.id == func.coalesce(Observation.source_id, Location.source_id))
+        .join(
+            CatalogScene,
+            and_(
+                CatalogScene.sensor == _sensor_key(Sensor.name),
+                CatalogScene.t_start > Observation.observed_at - SAME_PASS,
+                CatalogScene.t_start < Observation.observed_at + SAME_PASS,
+                func.ST_Intersects(CatalogScene.footprint, place),
+            ),
+        )
+        .outerjoin(LookEstimate, LookEstimate.observation_id == Observation.id)
+        .where(
+            LookEstimate.id.is_(None),
+            CatalogScene.scene_cloud >= 0,
+            Observation.invalid_reason.is_distinct_from(UNSEEN_AT_SOURCE),
+        )
+        .ext(distinct_on(Observation.id))
+        .order_by(
+            Observation.id,
+            (CatalogScene.scene_id == func.coalesce(Observation.scene_id, "")).desc(),
+            func.abs(func.extract("epoch", CatalogScene.t_start - Observation.observed_at)),
+        )
+    )
+    if observation_id is not None:
+        stmt = stmt.where(Observation.id == observation_id)
+    pairs = [
+        LookEstimate(
+            observation_id=oid,
+            catalog_scene_id=scene_id,
+            scene_cloud=cloud,
+            likely_clear=likely_clear(cloud),
+            clear=_is_clear(fraction, reason),
+        )
+        for oid, fraction, reason, scene_id, cloud in session.execute(stmt)
+    ]
+    session.add_all(pairs)
+    session.flush()
+    return len(pairs)
+
+
+def _sensor_key(name: Any):
+    # geoapps_core.sensor_key, in SQL
+    return func.regexp_replace(name, AGENCY_SUFFIX, "")
+
+
+# ── the product ─────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class CoverageArea:
+    """An area whose coverage is counted: a location of ours, or a reference area."""
+
+    name: str
+    area: dict[str, Any]
+    location_id: int | None = None
+    ref_area_id: int | None = None
+
+
+def coverage_areas(
+    session: Session,
+    *,
+    statuses: Sequence[str] = ("monitored", "paused"),
+    ref_area_ids: Sequence[int] = (),
+) -> list[CoverageArea]:
+    """The areas to count coverage over: locations in these statuses and the named reference areas."""
+    locations = session.execute(
+        select(Location.name, as_geojson(Location.area), Location.id)
+        .where(Location.status.in_(statuses))
+        .order_by(Location.id)
+    )
+    refs = session.execute(
+        select(RefArea.name, as_geojson(RefArea.area), RefArea.id)
+        .where(RefArea.id.in_(ref_area_ids))
+        .order_by(RefArea.id)
+    ).all()
+    if missing := set(ref_area_ids) - {r.id for r in refs}:
+        raise LookupError(f"reference areas {sorted(missing)} not found")
+    return [CoverageArea(n, area, location_id=i) for n, area, i in locations] + [
+        CoverageArea(n, area, ref_area_id=i) for n, area, i in refs
+    ]
+
+
+def _of_area(area: CoverageArea):
+    return and_(
+        CoverageExtent.location_id.is_not_distinct_from(area.location_id),
+        CoverageExtent.ref_area_id.is_not_distinct_from(area.ref_area_id),
+    )
+
+
+def searched_days(session: Session, area: CoverageArea, sensor: str) -> tuple[date, date] | None:
+    """The first and last day this sensor's catalogs were searched over an area, if ever."""
+    row = session.execute(
+        select(CoverageExtent.first_day, CoverageExtent.last_day).where(
+            _of_area(area), CoverageExtent.sensor == sensor
+        )
+    ).first()
+    return None if row is None else (row.first_day, row.last_day)
+
+
+def record_search(
+    session: Session, area: CoverageArea, sensor: str, first: date, last: date
+) -> None:
+    """Extend the days searched over an area; the new days must touch or overlap the old ones."""
+    known = searched_days(session, area, sensor)
+    one_day = timedelta(days=1)
+    if known is None:
+        session.add(
+            CoverageExtent(
+                location_id=area.location_id,
+                ref_area_id=area.ref_area_id,
+                sensor=sensor,
+                first_day=first,
+                last_day=last,
+            )
+        )
+    elif first > known[1] + one_day or last < known[0] - one_day:
+        raise ValueError(
+            f"{first} to {last} leaves a hole beside the days already searched, "
+            f"{known[0]} to {known[1]}"
+        )
+    else:
+        extent = session.scalars(
+            select(CoverageExtent).where(_of_area(area), CoverageExtent.sensor == sensor)
+        ).one()
+        extent.first_day, extent.last_day = min(first, known[0]), max(last, known[1])
+        extent.searched_at = func.now()
+    session.flush()
+
+
+def oldest_look_not_counted(session: Session) -> date | None:
+    """The day to count again from: the oldest look recorded since the last search, if any.
+
+    A look at an old scene (a backfill) changes the counts of a day no daily run comes back to.
+    """
+    # a day of margin: a look's transaction may have started before that run and ended after it
+    last_run, first_day = session.execute(
+        select(
+            func.max(CoverageExtent.searched_at) - timedelta(days=1),
+            func.min(CoverageExtent.first_day),
+        )
+    ).one()
+    if last_run is None:
+        return None
+    oldest = session.scalar(
+        select(func.min(Observation.observed_at)).where(
+            Observation.created_at > last_run, Observation.observed_at >= midnight(first_day)
+        )
+    )
+    if oldest is None:
+        return None
+    # its overpass may have started before midnight, and is counted on that day
+    return max(first_day, (oldest - SAME_PASS).astimezone(UTC).date())
+
+
+def _in_cells(cells: Collection[str]):
+    # one array parameter: a basin has more cells than a statement takes parameters
+    return CoverageDay.cell == any_(cast(list(cells), ARRAY(Text)))
+
+
+def replace_coverage(
+    session: Session,
+    cells: Collection[str],
+    first: date,
+    last: date,
+    rows: Iterable[tuple[str, date, str, int, int, int, int, float | None]],
+) -> int:
+    """Rewrite these cells' counts from ``first`` to ``last``; returns the rows written.
+
+    The counts are derived, so rebuilding them is always safe. A row is (cell, day, sensor,
+    scenes, held, clear, likely clear, detection limit).
+    """
+    session.execute(
+        delete(CoverageDay).where(
+            _in_cells(cells),
+            CoverageDay.day.between(first, last),
+        )
+    )
+    n = 0
+    # COPY: a basin seen by Sentinel-2 is a million rows a quarter
+    cursor = session.connection().connection.cursor()
+    with cursor.copy(
+        "COPY monitor.coverage_day"
+        " (cell, day, sensor, scenes, held, clear, likely_clear, detection_limit) FROM STDIN"
+    ) as copy:
+        for row in rows:
+            copy.write_row(row)
+            n += 1
+    return n
+
+
+# ── a window over an area's cells ───────────────────────────────────────────
+def area_coverage(
+    session: Session,
+    start: date,
+    end: datetime,
+    *,
+    area: dict[str, Any] | None = None,
+    sensors: Sequence[str] = (),
+) -> dict[str, CoverageStats]:
+    """Statistics of every searched cell in [start, end), in ``area`` or everywhere.
+
+    ``sensors`` pools their valid looks (none named: every sensor). A cell the search covered
+    is there even when nothing saw it; a cell nobody searched is absent. The window of a cell
+    is cut to its last unbroken run of days searched, so two weeks of coverage never read as a quarter's, nor a
+    search that stopped as a place that went dark.
+    The counts are per day, so looks of two sensors in the same hour count twice here; a
+    source's own (``source_passes``) do not.
+    """
+    windows = {}
+    # many cells share their searches, so each distinct list of them is resolved once
+    runs: dict[tuple[tuple[date, date], ...], tuple[date, date] | None] = {}
+    for cell, searched in _searched_cells(session, area, sensors).items():
+        if searched not in runs:
+            runs[searched] = searched_run(searched, start, _last_day(end))
+        if (run := runs[searched]) is not None:
+            windows[cell] = midnight(run[0]), min(end, midnight(run[1] + timedelta(days=1)))
+    # three array parameters, one row a cell: a basin has more cells than a statement takes
+    window = (
+        func.unnest(
+            cast(list(windows), ARRAY(Text)),
+            cast([begin.date() for begin, _ in windows.values()], ARRAY(Date)),
+            cast([_last_day(finish) for _, finish in windows.values()], ARRAY(Date)),
+        )
+        .table_valued("cell", "first", "last", name="searched")
+        .render_derived()
+    )
+    n_valid = CoverageDay.clear + CoverageDay.likely_clear
+    stmt = (
+        select(
+            CoverageDay.cell,
+            func.sum(CoverageDay.scenes),
+            func.sum(CoverageDay.held),
+            func.sum(CoverageDay.likely_clear),
+            func.array_agg(CoverageDay.day),
+            func.array_agg(n_valid),
+            func.min(CoverageDay.detection_limit),
+        )
+        .join(window, window.c.cell == CoverageDay.cell)
+        .where(CoverageDay.day.between(window.c.first, window.c.last))
+        .group_by(CoverageDay.cell)
+    )
+    if sensors:
+        stmt = stmt.where(CoverageDay.sensor.in_(sensors))
+    counts: dict[str, Any] = {cell: row for cell, *row in session.execute(stmt)}
+    out = {}
+    for cell, (begin, finish) in windows.items():
+        scenes, held, likely, days, valid, limit = counts.get(cell, (0, 0, 0, [], [], None))
+        out[cell] = window_stats(
+            [midnight(d) for d, n in zip(days, valid, strict=True) for _ in range(n)],
+            begin,
+            finish,
+            scenes=scenes,
+            held=held,
+            likely=likely,
+            detection_limit=limit,
+        )
+    return out
+
+
+def _last_day(end: datetime) -> date:
+    # the last day that starts before an exclusive end
+    return (end - timedelta(microseconds=1)).astimezone(UTC).date()
+
+
+def _searched_cells(
+    session: Session, area: dict[str, Any] | None, sensors: Sequence[str]
+) -> dict[str, tuple[tuple[date, date], ...]]:
+    """The cells searched for any of these sensors, with the first and last day of each search."""
+    polygon = func.coalesce(Location.area, RefArea.area)
+    stmt = (
+        select(
+            as_geojson(polygon),
+            func.array_agg(CoverageExtent.first_day),
+            func.array_agg(CoverageExtent.last_day),
+        )
+        .outerjoin(Location, Location.id == CoverageExtent.location_id)
+        .outerjoin(RefArea, RefArea.id == CoverageExtent.ref_area_id)
+        .group_by(polygon)
+    )
+    if sensors:
+        stmt = stmt.where(CoverageExtent.sensor.in_(sensors))
+    if area is not None:
+        stmt = stmt.where(func.ST_Intersects(polygon, geom(area)))
+    days: dict[str, tuple[tuple[date, date], ...]] = {}
+    for shape, firsts, lasts in session.execute(stmt):
+        searches = tuple(zip(firsts, lasts, strict=True))
+        for cell in cells_in(shape):
+            days[cell] = days.get(cell, ()) + searches
+    if area is not None:
+        days = {cell: days[cell] for cell in cells_in(area) & days.keys()}
+    return days
+
+
+# ── a window at a source ────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class SourcePass:
+    """One overpass of one sensor over one source: what we know of it, or expect."""
+
+    t: datetime
+    sensor: str
+    held: bool
+    clear: bool | None  # what our look showed; None when we have none that read the source
+    likely: bool  # what the scene's cloud cover says, when a catalog lists it
+    scene_cloud: float | None
+    scene_id: str | None
+    plume: str | None = None  # the review status of the look's plume
+    detection_limit: float | None = None
+
+    @property
+    def valid(self) -> bool:
+        """Known clear, or likely clear when we cannot know yet."""
+        return self.likely if self.clear is None else self.clear
+
+
+def source_passes(
+    session: Session,
+    source_ids: Collection[int],
+    start: datetime,
+    end: datetime,
+    *,
+    sensors: Sequence[str] = (),
+) -> dict[int, list[SourcePass]]:
+    """Every overpass of each source in [start, end), oldest first, held or only listed.
+
+    Scenes of one sensor within the hour are one overpass (neighbouring tiles, or a look and
+    the scene it was read from), and a look we hold speaks for it. An overpass is at the time of
+    its first record, so one across the window's edge is in one window or the next, never both.
+    """
+    found: dict[int, list[SourcePass]] = {sid: [] for sid in source_ids}
+    looked_at = func.coalesce(Observation.source_id, Location.source_id)
+    looks = session.execute(
+        select(
+            looked_at.label("source_id"),
+            Observation.observed_at,
+            Observation.valid_fraction,
+            Observation.invalid_reason,
+            Observation.scene_id,
+            Observation.detection_limit,
+            Sensor.name.label("sensor"),
+            Detection.status,
+        )
+        .join(Location, Location.id == Observation.location_id)
+        .outerjoin(Sensor, Sensor.id == Observation.sensor_id)
+        .outerjoin(Detection, Detection.id == Observation.detection_id)
+        .where(
+            looked_at.in_(source_ids),
+            Observation.observed_at >= start - SAME_PASS,
+            Observation.observed_at < end + SAME_PASS,
+        )
+    )
+    for lk in looks:
+        read = lk.invalid_reason != UNSEEN_AT_SOURCE
+        found[lk.source_id].append(
+            SourcePass(
+                t=lk.observed_at,
+                sensor=sensor_key(lk.sensor or UNKNOWN_SENSOR),
+                held=True,
+                clear=_is_clear(lk.valid_fraction, lk.invalid_reason) if read else None,
+                likely=False,
+                scene_cloud=None,
+                scene_id=lk.scene_id,
+                plume=lk.status,
+                detection_limit=lk.detection_limit,
+            )
+        )
+    scenes = session.execute(
+        select(
+            Source.id.label("source_id"),
+            CatalogScene.t_start,
+            CatalogScene.sensor,
+            CatalogScene.scene_cloud,
+            CatalogScene.scene_id,
+        )
+        .join(CatalogScene, func.ST_Covers(CatalogScene.footprint, Source.geom))
+        .where(
+            Source.id.in_(source_ids),
+            CatalogScene.t_start >= start - SAME_PASS,
+            CatalogScene.t_start < end + SAME_PASS,
+        )
+    )
+    for sc in scenes:
+        found[sc.source_id].append(
+            SourcePass(
+                t=sc.t_start,
+                sensor=sc.sensor,
+                held=False,
+                clear=None,
+                likely=likely_clear(sc.scene_cloud, sc.sensor),
+                scene_cloud=sc.scene_cloud,
+                scene_id=sc.scene_id,
+            )
+        )
+    return {
+        sid: [
+            p
+            for p in _one_per_pass(passes)
+            if start <= p.t < end and (not sensors or p.sensor in sensors)
+        ]
+        for sid, passes in found.items()
+    }
+
+
+def _one_per_pass(passes: list[SourcePass]) -> list[SourcePass]:
+    by_sensor: dict[str, list[SourcePass]] = defaultdict(list)
+    for p in passes:
+        by_sensor[p.sensor].append(p)
+    merged = [
+        _merge(group) for ps in by_sensor.values() for group in group_passes(ps, lambda p: p.t)
+    ]
+    return sorted(merged, key=lambda p: p.t)
+
+
+def _merge(group: list[SourcePass]) -> SourcePass:
+    """One overpass from its looks and scenes: our clearest look, with the catalog's estimate."""
+    best = max(group, key=lambda p: (p.held, _SAW.get(p.plume, 0), p.clear is not None, p.valid))
+    listed = [p for p in group if p.scene_cloud is not None]
+    cloud = min((p.scene_cloud for p in listed if p.scene_cloud is not None), default=None)
+    limits = [p.detection_limit for p in group if p.clear and p.detection_limit is not None]
+    return replace(
+        best,
+        t=group[0].t,
+        likely=any(p.likely for p in group),
+        scene_cloud=cloud,
+        detection_limit=min(limits) if best.clear and limits else best.detection_limit,
+    )
+
+
+def source_stats(
+    passes: Sequence[SourcePass],
+    start: datetime,
+    end: datetime,
+    *,
+    detection_limit: float | None = None,
+) -> CoverageStats:
+    """A source's statistics from its overpasses, valid looks of any sensor in one hour pooled."""
+    valid = distinct_looks(p.t for p in passes if p.valid)
+    known = distinct_looks(p.t for p in passes if p.clear)
+    limits = [p.detection_limit for p in passes if p.valid and p.detection_limit is not None]
+    return window_stats(
+        valid,
+        start,
+        end,
+        scenes=len(passes),
+        held=sum(p.held for p in passes),
+        likely=max(0, len(valid) - len(known)),
+        detection_limit=min(limits, default=detection_limit),
+    )
+
+
+def source_searched_days(
+    session: Session, source_ids: Collection[int]
+) -> dict[int, dict[str, list[tuple[date, date]]]]:
+    """Per source and sensor, the first and last day of each search of its catalogs, if any."""
+    polygon = func.coalesce(Location.area, RefArea.area)
+    rows = session.execute(
+        select(
+            Source.id,
+            CoverageExtent.sensor,
+            CoverageExtent.first_day,
+            CoverageExtent.last_day,
+        )
+        .select_from(CoverageExtent)
+        .outerjoin(Location, Location.id == CoverageExtent.location_id)
+        .outerjoin(RefArea, RefArea.id == CoverageExtent.ref_area_id)
+        .join(Source, or_(Location.source_id == Source.id, func.ST_Covers(polygon, Source.geom)))
+        .where(Source.id.in_(source_ids))
+        .order_by(CoverageExtent.id)
+    )
+    out: dict[int, dict[str, list[tuple[date, date]]]] = {sid: {} for sid in source_ids}
+    for sid, sensor, first, last in rows:
+        out[sid].setdefault(sensor, []).append((first, last))
+    return out

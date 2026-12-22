@@ -9,7 +9,7 @@ dependencies = [
     "geoapps-core",
     "geoapps-db",
     "geoapps-api",
-    "geoapps-steps",
+    "geoapps-steps[catalog]",
     "geoapps-flows",
     "geoapps-ch4-plume[compute]",
 ]
@@ -43,6 +43,9 @@ override-dependencies = [
     "argminax @ git+https://github.com/jejjohnson/argminax@v0.1.1",
     "radiomax @ git+https://github.com/jejjohnson/radiomax@v0.0.16",
     "geophysix @ git+https://github.com/jejjohnson/geophysix@v0.0.12",
+    # geotoolz-catalog comes from a later commit than the geotoolz packages plumax pins, so its
+    # sibling is held at plumax's.
+    "geotoolz-array @ git+https://github.com/jejjohnson/geotoolz@543ad577824dc28e2997c450e413cc7018c7f7cc#subdirectory=packages/geotoolz-array",
     "pipekit-ops @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-ops",
     "pipekit-array[compat,numpy,xarray] @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-array",
     "pipekit-cycle @ git+https://github.com/jejjohnson/pipekit@pipekit-ops-v0.4.3#subdirectory=packages/pipekit-cycle",
@@ -72,6 +75,7 @@ gaussx-sketch = { git = "https://github.com/jejjohnson/gaussx", rev = "gaussx-v0
 geonnax = { git = "https://github.com/jejjohnson/geonnax", tag = "v0.0.10" }
 geophysix = { git = "https://github.com/jejjohnson/geophysix", tag = "v0.0.12" }
 geotoolz-array = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/geotoolz-array", rev = "543ad577824dc28e2997c450e413cc7018c7f7cc" }
+geotoolz-catalog = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/geotoolz-catalog", rev = "f74b797feef32aa61f522dc2af075ae0ac878d44" }
 geotoolz-ops = { git = "https://github.com/jejjohnson/geotoolz", subdirectory = "packages/geotoolz-ops", rev = "543ad577824dc28e2997c450e413cc7018c7f7cc" }
 gridax = { git = "https://github.com/jejjohnson/gridax", subdirectory = "packages/gridax", tag = "gridax-v0.3.4" }
 integrix = { git = "https://github.com/jejjohnson/integrix", tag = "v0.0.17" }

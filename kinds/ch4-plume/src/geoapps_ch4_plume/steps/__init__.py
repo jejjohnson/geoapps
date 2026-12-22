@@ -1,4 +1,4 @@
-"""The methane steps: the Eye on Methane import, the demo plumes, and the EMIT monitoring steps.
+"""The methane steps: the Eye on Methane import, the demos, and the EMIT monitoring steps.
 
 Registered through the ``geoapps.steps`` entry point; needs the ``compute`` extra.
 
@@ -13,4 +13,4 @@ The daily EMIT flow (#8) is these steps around GeoStack's chain:
 4. ``fit_ch4_persistence``, weekly: each source's π_on into ``monitor.persistence_estimate``.
 """
 
-from geoapps_ch4_plume.steps import demo, emit, eye_on_methane, monitor, persistence  # noqa: F401
+from geoapps_ch4_plume.steps import demo, emit, eye_on_methane, monitor, permian, persistence  # noqa: F401

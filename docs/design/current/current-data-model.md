@@ -431,6 +431,38 @@ Every table of `monitor` with its columns; tables of other schemas that `monitor
 
 ```mermaid
 erDiagram
+    monitor_catalog_scene {
+        bigint id PK
+        text catalog
+        text collection
+        text sensor
+        text scene_id
+        timestamptz t_start
+        timestamptz t_end
+        geometry footprint
+        float scene_cloud
+        timestamptz created_at
+    }
+    monitor_coverage_day {
+        text cell PK
+        date day PK
+        text sensor PK
+        int scenes
+        int held
+        int clear
+        int likely_clear
+        float detection_limit
+    }
+    monitor_coverage_extent {
+        bigint id PK
+        bigint location_id FK
+        bigint ref_area_id FK
+        text sensor
+        date first_day
+        date last_day
+        timestamptz searched_at
+        timestamptz created_at
+    }
     monitor_event {
         bigint id PK
         bigint source_id FK
@@ -468,6 +500,15 @@ erDiagram
         text reason
         timestamptz created_at
     }
+    monitor_look_estimate {
+        bigint id PK
+        bigint observation_id FK,UK
+        bigint catalog_scene_id FK
+        float scene_cloud
+        bool likely_clear
+        bool clear
+        timestamptz created_at
+    }
     monitor_observation {
         bigint id PK
         bigint location_id FK
@@ -501,16 +542,21 @@ erDiagram
     }
     core_run
     lineage_model_version
+    ref_area
     ref_facility
     ref_sensor
     ref_source
     review_detection
+    monitor_location |o--o{ monitor_coverage_extent : "location_id"
+    ref_area |o--o{ monitor_coverage_extent : "ref_area_id"
     ref_source |o--o{ monitor_event : "source_id"
     monitor_location |o--o{ monitor_event : "location_id"
     core_run |o--o{ monitor_event : "run_id"
     ref_source |o--o{ monitor_location : "source_id"
     ref_facility |o--o{ monitor_location : "facility_id"
     monitor_location ||--o{ monitor_location_status : "location_id"
+    monitor_observation ||--o{ monitor_look_estimate : "observation_id"
+    monitor_catalog_scene ||--o{ monitor_look_estimate : "catalog_scene_id"
     monitor_location ||--o{ monitor_observation : "location_id"
     ref_source |o--o{ monitor_observation : "source_id"
     ref_sensor |o--o{ monitor_observation : "sensor_id"
@@ -672,6 +718,10 @@ erDiagram
 - `observation`: id, location_id, source_id (the source looked at: a scene over an area records a look at each source inside it, `repo.add_looks`; null for an area with no source, and for looks recorded before #95, which `repo.source_looks` reads through their point), sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
 - `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, q_mean_kg_h, q_sigma_kg_h, run_id
 - `persistence_estimate`: source_id, period_start, period_end, model_version_id, run_id, pi_on with pi_on_lo and pi_on_hi (level in params), n_looks, n_valid, params; one per source, period and model version. It sits in `monitor` beside the looks it is fitted from, not in the planned `analysis` schema (§11), which holds totals
+- `catalog_scene`: id, catalog, collection, sensor (the monitoring name) and scene_id (unique together), t_start, t_end, footprint, scene_cloud (percent over the whole scene; null when the catalog gives none). Metadata only: no pixels, and no `ref.sensor` row needed
+- `coverage_extent`: location_id or ref_area_id, sensor, first_day, last_day, searched_at: the days a sensor's catalogs were searched over an area, without holes. It is what separates "nothing passed" from "nobody looked it up"
+- `coverage_day`: cell (H3, resolution 7), day (UTC), sensor (the key), scenes (overpasses: scenes of one sensor within the hour count once), held, clear, likely_clear, detection_limit. Derived from the scenes and the looks by the `coverage` step, clipped to the areas searched, and safe to rebuild; coarser cells are aggregated when read, and their `scenes` are sums over cells, not distinct scenes
+- `look_estimate`: observation_id (unique), catalog_scene_id, scene_cloud, likely_clear, clear: what the catalog had us expect of a look, beside what the look showed, which is what a calibration of the estimate needs
 
 ### lineage
 

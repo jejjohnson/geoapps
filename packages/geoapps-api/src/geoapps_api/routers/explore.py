@@ -27,6 +27,8 @@ def explore_search(
         src = cfg.source(source)
     except KeyError as exc:
         raise HTTPException(404, str(exc)) from None
+    if src.kind != "stac":
+        raise HTTPException(422, f"{source!r} is a {src.kind} catalog; the search reads STAC only")
     collections = [collection] if collection else src.collections or None
     dt = None
     if start or end:

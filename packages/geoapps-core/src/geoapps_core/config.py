@@ -16,9 +16,12 @@ from pydantic import BaseModel, Field
 
 class SourceConfig(BaseModel):
     name: str
-    kind: Literal["stac", "folder"] = "stac"
+    kind: Literal["stac", "cmr", "folder"] = "stac"
     url: str
     collections: list[str] = Field(default_factory=list)
+    # which sensor a collection is, by the name monitoring uses ({"EMITL2BCH4ENH": "EMIT"});
+    # coverage is counted per sensor, and a collection left out is its own
+    sensors: dict[str, str] = Field(default_factory=dict)
     mirror: Literal["full", "crop", "reference"] = "reference"
     licence: str = "unspecified"
     description: str = ""
