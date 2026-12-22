@@ -41,7 +41,6 @@ from geoapps_db.repo.core import (
 )
 from geoapps_db.repo.coverage import (
     CoverageArea,
-    Region,
     SourcePass,
     SourceState,
     area_coverage,
@@ -49,6 +48,7 @@ from geoapps_db.repo.coverage import (
     coverage_areas,
     coverage_sensors,
     find_region,
+    list_regions,
     looks_between,
     midnight,
     monitored_sources,
@@ -63,6 +63,7 @@ from geoapps_db.repo.coverage import (
     source_states,
     source_stats,
     upsert_catalog_scenes,
+    weekly_looks,
 )
 from geoapps_db.repo.lineage import (
     bind_model_tag,
@@ -157,7 +158,6 @@ __all__ = [
     "UNSEEN_AT_SOURCE",
     "CoverageArea",
     "NotReviewable",
-    "Region",
     "SourcePass",
     "SourceState",
     "VerdictResult",
@@ -213,6 +213,7 @@ __all__ = [
     "list_etls",
     "list_events",
     "list_feedback",
+    "list_regions",
     "list_sensors",
     "looks_between",
     "midnight",
@@ -268,6 +269,7 @@ __all__ = [
     "upsert_sensor",
     "watched_locations",
     "watches_geojson",
+    "weekly_looks",
     "who_for_source",
     "xref_lookup",
     "xref_map",

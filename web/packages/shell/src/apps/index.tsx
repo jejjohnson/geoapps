@@ -2,10 +2,9 @@
 // shell's context; the panels themselves know nothing about the registry.
 import { useEffect } from "react";
 import type { ShellContext } from "../context";
-import { geometryBounds } from "../map/MapView";
 import type { AppSpec } from "../registry";
 import { SourcePanel } from "./attribute/SourcePanel";
-import { ExplorerPanel } from "./explore/ExplorerPanel";
+import { Explorer } from "./explore/Explorer";
 import { QueuePanel } from "./label/QueuePanel";
 import { AlertsPanel } from "./watch/AlertsPanel";
 
@@ -53,21 +52,6 @@ function Watches({ shell }: { shell: ShellContext }) {
   );
 }
 
-function Explore({ shell }: { shell: ShellContext }) {
-  return (
-    <ExplorerPanel
-      config={shell.config}
-      bounds={shell.bounds}
-      onScenes={shell.setScenes}
-      onPreview={shell.setCogTiles}
-      onFocus={(f) => {
-        const b = geometryBounds(f.geometry);
-        if (b) shell.focus(b);
-      }}
-    />
-  );
-}
-
 export const coreApps: AppSpec[] = [
   {
     id: "validate",
@@ -82,5 +66,5 @@ export const coreApps: AppSpec[] = [
     Panel: Watches,
     badge: ({ alerts }) => alerts.filter((a) => a.state === "raised").length || null,
   },
-  { id: "explore", label: "Explore", Panel: Explore },
+  { id: "explore", label: "Explore", Panel: Explorer },
 ];

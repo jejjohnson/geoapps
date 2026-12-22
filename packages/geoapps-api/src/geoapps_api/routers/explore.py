@@ -3,13 +3,13 @@
 Every number says whether it is held, from a catalog or an estimate (``schemas.Num``).
 """
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query
 
 from geoapps_api import schemas as S
-from geoapps_api.deps import DB, Cfg, RegionArea, Sensors, Window, parse_bbox
+from geoapps_api.deps import DB, Cfg, RegionArea, RegionOrWorld, Sensors, Window, parse_bbox
 from geoapps_core import CLEAR_BELOW_PCT
 from geoapps_db import repo
 from geoapps_db.repo import SourcePass, SourceState
@@ -72,17 +72,74 @@ def explore_search(
     return {"type": "FeatureCollection", "features": feats}
 
 
+# ── the frame: what can be opened, and looks per week ───────────────────────
+@router.get("/api/explore/options", response_model=S.ExplorerOptions)
+def explore_options(session: DB):
+    regions = [
+        S.RegionOut(
+            area=f"ref:{r.ref_area_id}" if r.location_id is None else f"location:{r.location_id}",
+            name=r.name,
+            monitored=r.location_id is not None,
+            bbox=(bbox[0], bbox[1], bbox[2], bbox[3]),
+        )
+        for r, bbox in repo.list_regions(session)
+    ]
+    return S.ExplorerOptions(regions=regions, sensors=repo.coverage_sensors(session))
+
+
+@router.get("/api/explore/weeks", response_model=list[S.WeekOut])
+def explore_weeks(
+    session: DB,
+    region: RegionOrWorld,
+    window: Window,
+    sensors: Sensors,
+    source: Annotated[int | None, Query(description="Looks at this source instead")] = None,
+):
+    """Valid looks per week: at one source, or per cell on average over a region or everywhere."""
+    if source is None:
+        area = None if region is None else region.area
+        weeks = repo.weekly_looks(session, *window, area=area, sensors=sensors)
+    else:
+        weeks = _source_weeks(
+            repo.source_passes(session, [source], *window, sensors=sensors)[source]
+        )
+    return [
+        S.WeekOut(
+            week=week,
+            looks=S.Num(value=valid, kind="estimate", rests_on=LIKELY) if guessed else _held(valid),
+        )
+        for week, (valid, guessed) in weeks.items()
+    ]
+
+
+def _source_weeks(passes: list[SourcePass]) -> dict[date, tuple[float, bool]]:
+    weeks: dict[date, tuple[float, bool]] = {}
+    for p in passes:
+        monday = p.t.date() - timedelta(days=p.t.weekday())
+        valid, guessed = weeks.get(monday, (0, False))
+        weeks[monday] = valid + p.valid, guessed or p.clear is None
+    return {week: (valid, guessed) for week, (valid, guessed) in weeks.items() if valid}
+
+
 # ── a region's sources ──────────────────────────────────────────────────────
 LIKELY = f"scenes we do not hold count as likely clear under {CLEAR_BELOW_PCT:.0f} % scene cloud"
 
 
 @router.get("/api/explore/region/sources", response_model=list[S.SourceRow])
 def explore_region_sources(session: DB, region: RegionArea, window: Window, sensors: Sensors):
-    """The region's sources over the window: never seen first, then the most overdue."""
+    """The region's sources over the window: without a clear look first, then the most overdue."""
     sources = repo.region_sources(session, region.area)
     states = repo.source_states(session, [s["id"] for s in sources], *window, sensors=sensors)
     rows = [_source_row(s, states[s["id"]]) for s in sources]
-    return sorted(rows, key=lambda r: -r.overdue.value if r.overdue else float("-inf"))
+    return sorted(rows, key=_by_overdue)
+
+
+def _by_overdue(row: S.SourceRow) -> tuple[bool, float]:
+    # nobody searched for looks of the last ones, so nothing says they went unseen
+    not_searched = row.longest_gap_days is None
+    if row.last_look is None:
+        return not_searched, float("-inf")
+    return not_searched, -row.overdue.value if row.overdue else 0.0
 
 
 def _held(value: float) -> S.Num:
@@ -94,8 +151,9 @@ def _source_row(source: dict[str, Any], state: SourceState) -> S.SourceRow:
     held = [p for p in passes if p.held]
     not_held = [p for p in passes if not p.held]
     likely = sum(p.valid for p in not_held)
-    # a held look that never read the source is as much a guess as a scene we do not hold
-    guessed = any(p.valid and p.clear is None for p in passes)
+    # a scene we do not hold is a guess whether we take it for clear or for cloudy, and so is a
+    # held look that never read the source
+    guessed = any(p.clear is None for p in passes)
 
     def rests(value: float) -> S.Num:
         if guessed:

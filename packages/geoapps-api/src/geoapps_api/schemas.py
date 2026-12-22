@@ -1,7 +1,7 @@
 """Request and response bodies. The OpenAPI schema generated from these is the
 contract the TypeScript client is generated from (gate D1)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -331,3 +331,22 @@ class SourceRow(BaseModel):
     overdue: Num | None = Field(description="o: days since the last clear look over the revisit")
     target_days: float | None = Field(description="a clear look at least this often, when asked")
     target_broken: bool
+
+
+class RegionOut(BaseModel):
+    area: str = Field(description="What the region routes take: location:<id> or ref:<id>")
+    name: str
+    monitored: bool = Field(description="An area of ours, rather than a reference area")
+    bbox: tuple[float, float, float, float]
+
+
+class ExplorerOptions(BaseModel):
+    """What the Explorer can be opened on."""
+
+    regions: list[RegionOut]
+    sensors: list[str] = Field(description="The sensors whose catalogs were searched")
+
+
+class WeekOut(BaseModel):
+    week: date = Field(description="Its Monday")
+    looks: Num = Field(description="Valid looks: at the source, or per cell on average")

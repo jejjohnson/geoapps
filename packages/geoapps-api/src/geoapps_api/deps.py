@@ -52,20 +52,21 @@ def explorer_window(
 
 
 def explorer_sensors(
-    session: DB,
     sensors: Annotated[
-        str | None, Query(description="Comma-separated; every sensor searched for when left out")
+        str | None,
+        Query(
+            description="Comma-separated. Left out: every sensor, or at a monitored source the "
+            "ones monitoring it"
+        ),
     ] = None,
 ) -> list[str]:
-    if sensors:
-        return [s.strip() for s in sensors.split(",") if s.strip()]
-    return repo.coverage_sensors(session)
+    return [s.strip() for s in (sensors or "").split(",") if s.strip()]
 
 
-def explorer_region(
-    session: DB,
-    area: Annotated[str, Query(description="location:<id>, ref:<id>, or west,south,east,north")],
-) -> repo.Region:
+_AREA = Query(description="location:<id>, ref:<id>, or west,south,east,north")
+
+
+def explorer_region(session: DB, area: Annotated[str, _AREA]) -> repo.CoverageArea:
     what, _, number = area.partition(":")
     if what in ("location", "ref") and number.isdigit():
         key = "location_id" if what == "location" else "ref_area_id"
@@ -76,11 +77,24 @@ def explorer_region(
     bbox = parse_bbox(area)
     if bbox is None or not (bbox[0] < bbox[2] and bbox[1] < bbox[3]):
         raise HTTPException(422, "area must be location:<id>, ref:<id> or west,south,east,north")
-    west, south, east, north = bbox
+    # a map zoomed out shows the world more than once
+    west, south, east, north = (
+        max(bbox[0], -180),
+        max(bbox[1], -90),
+        min(bbox[2], 180),
+        min(bbox[3], 90),
+    )
     ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
-    return repo.Region(name="Drawn box", area={"type": "Polygon", "coordinates": [ring]})
+    return repo.CoverageArea(name="Drawn box", area={"type": "Polygon", "coordinates": [ring]})
+
+
+def explorer_region_or_world(
+    session: DB, area: Annotated[str | None, _AREA] = None
+) -> repo.CoverageArea | None:
+    return None if area is None else explorer_region(session, area)
 
 
 Window = Annotated[tuple[datetime, datetime], Depends(explorer_window)]
 Sensors = Annotated[list[str], Depends(explorer_sensors)]
-RegionArea = Annotated[repo.Region, Depends(explorer_region)]
+RegionArea = Annotated[repo.CoverageArea, Depends(explorer_region)]
+RegionOrWorld = Annotated[repo.CoverageArea | None, Depends(explorer_region_or_world)]

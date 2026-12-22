@@ -26,11 +26,15 @@ Routes: `GET /api/watches`, `POST /api/watches`, `GET /api/alerts`, `PATCH /api/
 
 ## Explore (target: the Explorer)
 
-A search of one configured STAC catalog over the map's view: a collection, a date range and a stretch for previews. Results list each item's footprint and its COG assets, which preview through titiler. Nothing is ingested from here; the search runs `pystac_client` in the route.
+Three zooms, Globe, Region and Source, under one time window, one set of sensors and a breadcrumb. The window is a range over a histogram of clear looks per week (at the source, or per cell on average over the region or everywhere we searched), with three presets: the last 90 days, the last 12 months and the last full season. The zoom, region, source, window, sensors and statistic live in the page's address, so a view is sent as a link, and the browser's back button undoes a change of zoom.
 
-Every number the Explorer's own routes return says where it comes from (`schemas.Num`): held (our database), catalog (its metadata) or estimate, which must name what it rests on; `ProvenanceBadge` in `@geoapps/shell` shows it. The region's sources come with their scenes held and not, last clear look, revisit and overdue over a window; no tab shows them yet.
+- **Globe** opens a region: one of our areas, a reference area, or the map's view as a box.
+- **Region** lists its sources with their last clear look, the most overdue first (`check_overdue` alerts on the same number, taken over a year). With no sensor named, a source counts the sensors that monitor it, as the alert does, and any other whose looks we hold; a source no catalog was searched for comes last.
+- **Source** searches one configured STAC catalog over the map's view, within the window: a collection, and a stretch for previews. Results list each item's footprint and its COG assets, which preview through titiler. Nothing is ingested from here; the search runs `pystac_client` in the route.
 
-Routes: `GET /api/explore/search`, `GET /api/explore/region/sources`.
+Every number the Explorer's own routes return says where it comes from (`schemas.Num`): held (our database), catalog (its metadata) or estimate, which must name what it rests on. `ProvenanceBadge` in `@geoapps/shell` shows it.
+
+Routes: `GET /api/explore/options`, `GET /api/explore/weeks`, `GET /api/explore/region/sources`, `GET /api/explore/search`.
 
 ## Jobs (the shell's)
 

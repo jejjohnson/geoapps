@@ -246,6 +246,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Explore Options */
+        get: operations["explore_options_api_explore_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Weeks
+         * @description Valid looks per week: at one source, or per cell on average over a region or everywhere.
+         */
+        get: operations["explore_weeks_api_explore_weeks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore/region/sources": {
         parameters: {
             query?: never;
@@ -255,7 +292,7 @@ export interface paths {
         };
         /**
          * Explore Region Sources
-         * @description The region's sources over the window: never seen first, then the most overdue.
+         * @description The region's sources over the window: without a clear look first, then the most overdue.
          */
         get: operations["explore_region_sources_api_explore_region_sources_get"];
         put?: never;
@@ -698,6 +735,19 @@ export interface components {
             /** Kind */
             kind?: string | null;
         };
+        /**
+         * ExplorerOptions
+         * @description What the Explorer can be opened on.
+         */
+        ExplorerOptions: {
+            /** Regions */
+            regions: components["schemas"]["RegionOut"][];
+            /**
+             * Sensors
+             * @description The sensors whose catalogs were searched
+             */
+            sensors: string[];
+        };
         /** Feature */
         Feature: {
             /**
@@ -852,6 +902,28 @@ export interface components {
             score: number;
             /** Distance M */
             distance_m: number;
+        };
+        /** RegionOut */
+        RegionOut: {
+            /**
+             * Area
+             * @description What the region routes take: location:<id> or ref:<id>
+             */
+            area: string;
+            /** Name */
+            name: string;
+            /**
+             * Monitored
+             * @description An area of ours, rather than a reference area
+             */
+            monitored: boolean;
+            /** Bbox */
+            bbox: [
+                number,
+                number,
+                number,
+                number
+            ];
         };
         /** RelationOut */
         RelationOut: {
@@ -1105,6 +1177,17 @@ export interface components {
         WatchOut: {
             /** Id */
             id: number;
+        };
+        /** WeekOut */
+        WeekOut: {
+            /**
+             * Week
+             * Format: date
+             * @description Its Monday
+             */
+            week: string;
+            /** @description Valid looks: at the source, or per cell on average */
+            looks: components["schemas"]["Num"];
         };
         /** Who */
         Who: {
@@ -1505,6 +1588,66 @@ export interface operations {
             };
         };
     };
+    explore_options_api_explore_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplorerOptions"];
+                };
+            };
+        };
+    };
+    explore_weeks_api_explore_weeks_get: {
+        parameters: {
+            query: {
+                /** @description Looks at this source instead */
+                source?: number | null;
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area?: string | null;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     explore_region_sources_api_explore_region_sources_get: {
         parameters: {
             query: {
@@ -1514,7 +1657,7 @@ export interface operations {
                 t0: string;
                 /** @description The day it ends, not counted, UTC */
                 t1: string;
-                /** @description Comma-separated; every sensor searched for when left out */
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
                 sensors?: string | null;
             };
             header?: never;

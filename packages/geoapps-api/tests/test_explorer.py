@@ -111,3 +111,88 @@ def test_the_region_and_the_window_are_checked(client):
     for area in ("nowhere", "location:x", "1,2,3", "-103,31,-104,32"):
         assert status(area=area) == 422
     assert status(area="0,0,1,1", t0=WINDOW["t1"]) == 422
+
+
+def test_the_options_list_our_areas_and_the_sensors_searched(client, permian):
+    options = client.get("/api/explore/options").json()
+    assert options["sensors"] == ["EMIT"]
+    (region,) = options["regions"]
+    assert (region["area"], region["monitored"]) == (permian, True)
+    assert region["bbox"] == [-104.0, 31.6, -103.0, 32.3]
+
+
+def test_looks_per_week_at_a_source_and_over_a_region(client, permian):
+    def weeks(**params) -> list[dict]:
+        r = client.get("/api/explore/weeks", params=WINDOW | params)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    pad = next(r for r in sources(client, permian) if r["name"] == "pad 7")
+    at_pad = weeks(source=pad["id"])
+    assert sum(w["looks"]["value"] for w in at_pad) == 11
+    # only the week of the scene we do not hold is a guess
+    assert [w["week"] for w in at_pad if w["looks"]["kind"] == "estimate"] == ["2026-12-07"]
+    assert all(date.fromisoformat(w["week"]).weekday() == 0 for w in at_pad)
+    region = weeks(area=permian)
+    assert region == weeks() and 0 < max(w["looks"]["value"] for w in region) <= 7
+    assert weeks(sensors="Tanager") == []
+
+
+def add_scene(sensor: str, day: date, cloud: float) -> None:
+    from geoapps_db import repo, session_scope
+    from geoapps_db.models import CatalogScene
+    from geoapps_db.repo._util import geom
+
+    ring = [[-105, 31], [-102, 31], [-102, 33], [-105, 33], [-105, 31]]
+    t = repo.midnight(day) + timedelta(hours=17)
+    with session_scope() as s:
+        s.add(
+            CatalogScene(
+                sensor=sensor,
+                scene_id=f"{sensor} {day}",
+                t_start=t,
+                t_end=t,
+                scene_cloud=cloud,
+                footprint=geom({"type": "Polygon", "coordinates": [ring]}),
+                catalog="test",
+                collection=sensor,
+            )
+        )
+
+
+def test_a_scene_taken_for_cloudy_is_a_guess_too(client, permian):
+    add_scene("EMIT", END - timedelta(days=3), 80)
+    first = sources(client, permian)[0]
+    assert (first["name"], first["not_held"]["value"]) == ("compressor station 12", 1)
+    assert first["valid"]["kind"] == first["revisit_days"]["kind"] == "estimate"
+
+
+def test_a_sensor_that_does_not_monitor_a_source_leaves_its_overdue_alone(client, permian):
+    from geoapps_db import repo, session_scope
+
+    with session_scope() as s:
+        area = repo.coverage_areas(s)[0]
+        repo.record_search(s, area, "Sentinel-2", END - timedelta(days=90), END)
+    add_scene("Sentinel-2", END - timedelta(days=2), 0)
+    first = sources(client, permian)[0]
+    assert (first["name"], round(first["overdue"]["value"], 1)) == ("compressor station 12", 2.9)
+    pooled = sources(client, permian, sensors="EMIT,Sentinel-2")
+    assert max(r["overdue"]["value"] for r in pooled) < 2
+
+
+def test_a_source_nobody_searched_for_comes_last(client, permian):
+    from geoapps_db import session_scope
+    from geoapps_db.models import Source
+
+    with session_scope() as s:
+        s.add(Source(name="elsewhere", event_kind="test", geom="SRID=4326;POINT(-100 32)"))
+    rows = sources(client, "-105,31,-99,33")
+    assert [rows[0]["name"], rows[-1]["name"]] == ["compressor station 12", "elsewhere"]
+    assert rows[-1]["longest_gap_days"] is None
+
+
+def test_a_view_wider_than_the_world_holds_every_look(client, permian):
+    def weeks(area: str) -> list[dict]:
+        return client.get("/api/explore/weeks", params=WINDOW | {"area": area}).json()
+
+    assert weeks("-196.5,-80,216.5,80") == weeks(permian) != []

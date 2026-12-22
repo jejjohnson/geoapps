@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Date, Text, and_, any_, cast, delete, func, or_, select
+from sqlalchemy import Date, Text, and_, any_, cast, delete, func, not_, or_, select, true
 from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -98,6 +98,7 @@ def catalog_scenes_between(
 
 
 def _is_clear(valid_fraction: float, invalid_reason: str | None) -> bool:
+    # whether the ground was seen, plume or no plume: what review says of a plume changes nothing here
     return invalid_reason is None and valid_fraction >= MIN_VALID_FRACTION
 
 
@@ -213,7 +214,7 @@ def _sensor_key(name: Any):
 # ── the product ─────────────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class CoverageArea:
-    """An area whose coverage is counted: a location of ours, or a reference area."""
+    """An area to count or show: a location of ours, a reference area, or a drawn box (no id)."""
 
     name: str
     area: dict[str, Any]
@@ -422,6 +423,39 @@ def area_coverage(
     return out
 
 
+def weekly_looks(
+    session: Session,
+    start: datetime,
+    end: datetime,
+    *,
+    area: dict[str, Any] | None = None,
+    sensors: Sequence[str] = (),
+) -> dict[date, tuple[float, bool]]:
+    """Per week (its Monday), the valid looks a cell got on average, and whether any is a guess.
+
+    A scene we do not hold is one, clear or not. Averaged over the cells searched in ``area``, or
+    everywhere. A week without a look is absent.
+    """
+    cells = _searched_cells(session, area, sensors)
+    if not cells:
+        return {}
+    week = cast(func.date_trunc("week", CoverageDay.day), Date)
+    stmt = (
+        select(
+            week,
+            func.sum(CoverageDay.clear + CoverageDay.likely_clear),
+            func.sum(CoverageDay.likely_clear + CoverageDay.scenes - CoverageDay.held) > 0,
+        )
+        .where(_in_cells(cells), CoverageDay.day.between(start.date(), _last_day(end)))
+        .group_by(week)
+        .order_by(week)
+    )
+    if sensors:
+        stmt = stmt.where(CoverageDay.sensor.in_(sensors))
+    n = len(cells)
+    return {w: (valid / n, guessed) for w, valid, guessed in session.execute(stmt) if valid}
+
+
 def _last_day(end: datetime) -> date:
     # the last day that starts before an exclusive end
     return (end - timedelta(microseconds=1)).astimezone(UTC).date()
@@ -445,14 +479,17 @@ def _searched_cells(
     if sensors:
         stmt = stmt.where(CoverageExtent.sensor.in_(sensors))
     if area is not None:
-        stmt = stmt.where(func.ST_Intersects(polygon, geom(area)))
+        # the part inside the area, so a view of half the world lists no cell nobody searched
+        inside = func.ST_CollectionExtract(func.ST_Intersection(polygon, geom(area)), 3)
+        stmt = stmt.add_columns(as_geojson(inside)).where(not_(func.ST_IsEmpty(inside)))
     days: dict[str, tuple[tuple[date, date], ...]] = {}
-    for shape, firsts, lasts in session.execute(stmt):
+    for shape, firsts, lasts, *part in session.execute(stmt):
         searches = tuple(zip(firsts, lasts, strict=True))
-        for cell in cells_in(shape):
+        cells = cells_in(shape)
+        for shape_in_area in part:
+            cells &= cells_in(shape_in_area)
+        for cell in cells:
             days[cell] = days.get(cell, ()) + searches
-    if area is not None:
-        days = {cell: days[cell] for cell in cells_in(area) & days.keys()}
     return days
 
 
@@ -644,19 +681,9 @@ def coverage_sensors(session: Session) -> list[str]:
 
 
 # ── a region ────────────────────────────────────────────────────────────────
-@dataclass(frozen=True)
-class Region:
-    """What the Explorer's region is: a location of ours, a reference area, or a drawn box."""
-
-    name: str
-    area: dict[str, Any]
-    location_id: int | None = None
-    ref_area_id: int | None = None
-
-
 def find_region(
     session: Session, *, location_id: int | None = None, ref_area_id: int | None = None
-) -> Region:
+) -> CoverageArea:
     """A location or a reference area as a region."""
     table, key = (RefArea, ref_area_id) if location_id is None else (Location, location_id)
     row = session.execute(select(table.name, as_geojson(table.area)).where(table.id == key)).first()
@@ -664,7 +691,36 @@ def find_region(
         raise LookupError(
             f"{'location' if table is Location else 'reference area'} {key} not found"
         )
-    return Region(row[0], row[1], location_id=location_id, ref_area_id=ref_area_id)
+    return CoverageArea(row[0], row[1], location_id=location_id, ref_area_id=ref_area_id)
+
+
+def list_regions(session: Session) -> list[tuple[CoverageArea, list[float]]]:
+    """Every region with a name, and its box: our areas not yet retired, then the reference areas.
+
+    A point is not one: it is the close look at a source, which has a tab of its own.
+    """
+    out = []
+    for table, where in (
+        (Location, and_(Location.source_id.is_(None), Location.status != "retired")),
+        (RefArea, true()),
+    ):
+        rows = session.execute(
+            select(
+                table.id,
+                table.name,
+                as_geojson(table.area),
+                func.ST_XMin(table.area),
+                func.ST_YMin(table.area),
+                func.ST_XMax(table.area),
+                func.ST_YMax(table.area),
+            )
+            .where(where)
+            .order_by(table.name, table.id)
+        )
+        for key, name, area, *bbox in rows:
+            ids = {"location_id": key} if table is Location else {"ref_area_id": key}
+            out.append((CoverageArea(name, area, **ids), [float(v) for v in bbox]))
+    return out
 
 
 def region_sources(session: Session, area: dict[str, Any]) -> list[dict[str, Any]]:

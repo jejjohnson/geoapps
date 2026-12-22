@@ -548,13 +548,150 @@
         }
       }
     },
+    "/api/explore/options": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Options",
+        "operationId": "explore_options_api_explore_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorerOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/weeks": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Weeks",
+        "description": "Valid looks per week: at one source, or per cell on average over a region or everywhere.",
+        "operationId": "explore_weeks_api_explore_weeks_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Looks at this source instead",
+              "title": "Source"
+            },
+            "description": "Looks at this source instead"
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeekOut"
+                  },
+                  "title": "Response Explore Weeks Api Explore Weeks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/explore/region/sources": {
       "get": {
         "tags": [
           "explore"
         ],
         "summary": "Explore Region Sources",
-        "description": "The region's sources over the window: never seen first, then the most overdue.",
+        "description": "The region's sources over the window: without a clear look first, then the most overdue.",
         "operationId": "explore_region_sources_api_explore_region_sources_get",
         "parameters": [
           {
@@ -605,10 +742,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Comma-separated; every sensor searched for when left out",
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
               "title": "Sensors"
             },
-            "description": "Comma-separated; every sensor searched for when left out"
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
           }
         ],
         "responses": {
@@ -2193,6 +2330,32 @@
         ],
         "title": "EventOut"
       },
+      "ExplorerOptions": {
+        "properties": {
+          "regions": {
+            "items": {
+              "$ref": "#/components/schemas/RegionOut"
+            },
+            "type": "array",
+            "title": "Regions"
+          },
+          "sensors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sensors",
+            "description": "The sensors whose catalogs were searched"
+          }
+        },
+        "type": "object",
+        "required": [
+          "regions",
+          "sensors"
+        ],
+        "title": "ExplorerOptions",
+        "description": "What the Explorer can be opened on."
+      },
       "Feature": {
         "properties": {
           "type": {
@@ -2602,6 +2765,52 @@
           "distance_m"
         ],
         "title": "Proposal"
+      },
+      "RegionOut": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area",
+            "description": "What the region routes take: location:<id> or ref:<id>"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "monitored": {
+            "type": "boolean",
+            "title": "Monitored",
+            "description": "An area of ours, rather than a reference area"
+          },
+          "bbox": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Bbox"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "name",
+          "monitored",
+          "bbox"
+        ],
+        "title": "RegionOut"
       },
       "RelationOut": {
         "properties": {
@@ -3408,6 +3617,26 @@
           "id"
         ],
         "title": "WatchOut"
+      },
+      "WeekOut": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "format": "date",
+            "title": "Week",
+            "description": "Its Monday"
+          },
+          "looks": {
+            "$ref": "#/components/schemas/Num",
+            "description": "Valid looks: at the source, or per cell on average"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "looks"
+        ],
+        "title": "WeekOut"
       },
       "Who": {
         "properties": {

@@ -26,6 +26,9 @@ export type Proposal = S["Proposal"];
 export type AttributionLink = S["AttributionLink"];
 export type Num = S["Num"];
 export type SourceRow = S["SourceRow"];
+export type RegionOut = S["RegionOut"];
+export type ExplorerOptions = S["ExplorerOptions"];
+export type WeekOut = S["WeekOut"];
 
 export type BBox = [number, number, number, number];
 
@@ -86,6 +89,9 @@ export function qs(params: Record<string, string | number | undefined | null>): 
   return s ? `?${s}` : "";
 }
 
+/** The Explorer's window, [t0, t1) in UTC days, and its sensors (none named: every one searched). */
+export type ExplorerQuery = { t0: string; t1: string; sensors?: string[] };
+
 const bboxParam = (b?: BBox) => (b ? b.map((x) => x.toFixed(5)).join(",") : undefined);
 
 export const api = {
@@ -122,6 +128,11 @@ export const api = {
   submitJob: (name: string, params: Record<string, unknown>) =>
     call<JobOut>("POST", `/api/etl/${encodeURIComponent(name)}/jobs`, { params }),
   job: (id: number) => call<JobOut>("GET", `/api/jobs/${id}`),
+  explorerOptions: () => call<ExplorerOptions>("GET", "/api/explore/options"),
+  explorerWeeks: ({ sensors, ...o }: ExplorerQuery & { area?: string; source?: number }) =>
+    call<WeekOut[]>("GET", `/api/explore/weeks${qs({ ...o, sensors: sensors?.join(",") })}`),
+  regionSources: ({ sensors, ...o }: ExplorerQuery & { area: string }) =>
+    call<SourceRow[]>("GET", `/api/explore/region/sources${qs({ ...o, sensors: sensors?.join(",") })}`),
   search: (o: { source: string; bbox: BBox; collection?: string; start?: string; end?: string; limit?: number }) =>
     call<FeatureCollection>("GET", `/api/explore/search${qs({ ...o, bbox: bboxParam(o.bbox) })}`),
 };

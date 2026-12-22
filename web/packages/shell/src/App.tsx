@@ -34,10 +34,16 @@ function savedBasemap(): BasemapId {
   return "streets";
 }
 
+/** The app a link to a view names, if we have it. */
+function tabInAddress(): string | undefined {
+  const named = new URLSearchParams(window.location.search).get("tab");
+  return registeredApps().find((a) => a.id === named)?.id;
+}
+
 /** The shell: the map, the shared layers, and one tab per registered app (`registerApp`), then Jobs. */
 export function App() {
   const apps = registeredApps();
-  const [tab, setTab] = useState<string>(apps[0]?.id ?? JOBS.id);
+  const [tab, setTab] = useState<string>(() => tabInAddress() ?? apps[0]?.id ?? JOBS.id);
   const [config, setConfig] = useState<ClientConfig | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [detections, setDetections] = useState<FeatureCollection>(EMPTY);
@@ -51,6 +57,7 @@ export function App() {
   const [cogTiles, setCogTiles] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedSourceId, setSelectedSourceId] = useState<number | null>(null);
+  const [sourcePick, setSourcePick] = useState<{ id: number } | null>(null);
   const [bounds, setBounds] = useState<BBox | null>(null);
   const [focus, setFocus] = useState<[number, number, number, number] | null>(null);
   const [shown, setShown] = useState<Record<Status, boolean>>({ predicted: true, validated: true, rejected: false });
@@ -81,10 +88,10 @@ export function App() {
       setAlerts(al);
       setDatasets(ds);
       setOffline(null);
-      // the first time there is data, show all of it
+      // the first time there is data, show all of it, unless a link names a view
       if (!fitted.current && det.features.length) {
         const b = geometryBounds(det.features.map((f) => f.geometry));
-        if (b) setFocus(b);
+        if (b && !tabInAddress()) setFocus(b);
         fitted.current = true;
       }
     } catch (e) {
@@ -96,6 +103,13 @@ export function App() {
     api.config().then(setConfig, () => undefined);
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    // back to a view of an app we have left opens that app
+    const back = () => setTab((t) => tabInAddress() ?? t);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
 
   const say = useCallback((message: string) => {
     setToast(message);
@@ -160,6 +174,7 @@ export function App() {
     datasets,
     selectedId,
     selectedSourceId,
+    sourcePick,
     activeTab: tab,
     select,
     setSelected: setSelectedId,
@@ -255,7 +270,9 @@ export function App() {
             }}
             onSelectSource={(id) => {
               selectSource(id);
-              if (has("sources")) setTab("sources");
+              setSourcePick({ id });
+              // the Explorer has a view of a source of its own
+              if (has("sources") && tab !== "explore") setTab("sources");
             }}
             onBounds={setBounds}
             onBasemapFailed={(id) => {
