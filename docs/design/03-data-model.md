@@ -213,7 +213,8 @@ From a detection, `repo.detection_lineage` gives its run, recipe hash, model has
 
 ### notify
 
-- `watch`, `alert`, `outbox` as before
+- `watch`, `outbox` as before
+- `alert` as before for a plume; an alert about a source without a clear look (rule `overdue` or `target`, #102) names the source, since when, and the number that crossed the rule
 - `feedback`: id, author, about (alert, detection, attribution, facility), about_id, kind, body, action, created_at. Dismissing an alert writes one.
 
 ## 9. The running example, as rows

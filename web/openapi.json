@@ -1522,6 +1522,15 @@
             "type": "integer",
             "title": "Id"
           },
+          "rule": {
+            "type": "string",
+            "enum": [
+              "detection",
+              "overdue",
+              "target"
+            ],
+            "title": "Rule"
+          },
           "state": {
             "type": "string",
             "title": "State"
@@ -1547,19 +1556,68 @@
             "title": "Watch"
           },
           "detection": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Detection"
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection",
+            "description": "the plume that raised it, if one did"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "the source it is about, for the other rules"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since",
+            "description": "the last clear look an overdue or target alert counts from"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "o for overdue; the target's days for a target"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "rule",
           "state",
           "reason",
           "created_at",
           "watch",
-          "detection"
+          "detection",
+          "source",
+          "since",
+          "value"
         ],
         "title": "AlertOut"
       },

@@ -476,6 +476,11 @@ export interface components {
         AlertOut: {
             /** Id */
             id: number;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "detection" | "overdue" | "target";
             /** State */
             state: string;
             /** Reason */
@@ -486,10 +491,30 @@ export interface components {
             watch: {
                 [key: string]: unknown;
             };
-            /** Detection */
+            /**
+             * Detection
+             * @description the plume that raised it, if one did
+             */
             detection: {
                 [key: string]: unknown;
-            };
+            } | null;
+            /**
+             * Source
+             * @description the source it is about, for the other rules
+             */
+            source: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Since
+             * @description the last clear look an overdue or target alert counts from
+             */
+            since: string | null;
+            /**
+             * Value
+             * @description o for overdue; the target's days for a target
+             */
+            value: number | null;
         };
         /** AlertPatch */
         AlertPatch: {

@@ -36,6 +36,7 @@ Registered steps:
 | `fit_ch4_persistence` | (`kinds/ch4-plume`) Weekly, and on demand: π_on with its interval for every methane source with a confirmed plume in the period, from its looks through `plumax.population.fit_persistence`, stored under a model version hashed from the observation model. |
 | `attach_sources` | Confirmed detections of a kind join the nearest source of that kind, or found a new one (which names them as its discovery) with a candidate watch area. |
 | `coverage` | Daily, and on demand: the scenes the configured catalogs list over every area we watch, and from them the overpasses and clear looks per day, H3 cell and sensor, held or only listed. Each look we hold is paired with what the catalog had us expect. |
+| `check_overdue` | Daily, after `coverage`: a Watchlist alert for every monitored source that has gone too long without a clear look, against its own clear revisit (from o = 3) or its location's target. |
 
 The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth 1:10m map served by the app itself, with coasts, country and state lines, rivers, lakes, highways, urban areas and place names. If a remote basemap can't be reached, the map falls back to the offline one. `web/scripts/build-basemap.mjs` rebuilds the offline layers from Natural Earth (public domain) and Noto Sans glyphs (SIL OFL).
 
