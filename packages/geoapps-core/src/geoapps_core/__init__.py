@@ -27,6 +27,7 @@ from geoapps_core.coverage import (
     distinct_looks,
     group_passes,
     likely_clear,
+    searched_run,
     sensor_key,
     window_stats,
 )
@@ -113,6 +114,7 @@ __all__ = [
     "register_kind",
     "rung_after",
     "rungs_from",
+    "searched_run",
     "sensor_key",
     "status_after",
     "wind_to_deg",

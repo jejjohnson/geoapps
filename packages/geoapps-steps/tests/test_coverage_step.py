@@ -383,12 +383,49 @@ def test_a_moved_point_is_searched_again(session, catalogs):
     run(session, days=90)
     end = repo.midnight(END + timedelta(days=1))
     first = END - timedelta(days=89)
-    assert repo.source_searched_days(session, [pad]) == {pad: (first, END)}
+    assert repo.source_searched_days(session, [pad]) == {
+        pad: {"EMIT": [(first, END)], "sentinel-2-l2a": [(first, END)]}
+    }
     repo.move_source(session, pad, lon=-103.3, lat=31.9, by="t")
-    assert repo.source_searched_days(session, [pad]) == {}
+    assert repo.source_searched_days(session, [pad]) == {pad: {}}
     run(session)
     (s,) = repo.area_coverage(session, first, end).values()
     assert (s.window_days, s.valid) == (30, 1)
+
+
+def test_the_best_limit_wins_where_clear_looks_overlap(session, catalogs):
+    lid = basin(session)
+    for limit in (260.0, 500.0):  # the worse one recorded last
+        look(session, lid, 1, detection_limit=limit, scene_id=f"{limit}")
+    run(session)
+    limits = session.scalars(select(CoverageDay.detection_limit).distinct()).all()
+    assert limits == [260.0]
+
+
+def test_a_source_reads_an_overpass_once_across_the_edge_of_two_windows(session, catalogs):
+    lid = basin(session)
+    pad = repo.add_source(session, "pad", *WEST_HALF, event_kind=KIND).id
+    late = row("late", 2, 5.0, hour=23)
+    late.interval = type(late.interval)(
+        *(x + timedelta(minutes=50) for x in (late.interval.left, late.interval.right))
+    )
+    catalogs.listed["EMITL2ARFL"] = [late]
+    run(session)
+    emit = repo.upsert_sensor(session, "EMIT (NASA)", detection_limits={})
+    edge = repo.midnight(END - timedelta(days=1))
+    repo.add_observation(
+        session,
+        location_id=lid,
+        source_id=pad,
+        observed_at=edge + timedelta(minutes=10),
+        valid_fraction=0.0,
+        invalid_reason="cloud",
+        sensor_id=emit,
+    )
+    day = timedelta(days=1)
+    (before,) = repo.source_passes(session, [pad], edge - day, edge)[pad]
+    assert (before.held, before.valid) == (True, False)
+    assert repo.source_passes(session, [pad], edge, edge + day)[pad] == []
 
 
 def test_an_overpass_across_midnight_is_one_on_its_first_day(session, catalogs):

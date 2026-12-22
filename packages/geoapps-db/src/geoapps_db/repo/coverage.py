@@ -24,6 +24,7 @@ from geoapps_core import (
     distinct_looks,
     group_passes,
     likely_clear,
+    searched_run,
     sensor_key,
     window_stats,
 )
@@ -355,16 +356,19 @@ def area_coverage(
 
     ``sensors`` pools their valid looks (none named: every sensor). A cell the search covered
     is there even when nothing saw it; a cell nobody searched is absent. The window of a cell
-    is cut to the days searched, so two weeks of coverage never read as a quarter's, nor a
+    is cut to its last unbroken run of days searched, so two weeks of coverage never read as a quarter's, nor a
     search that stopped as a place that went dark.
     The counts are per day, so looks of two sensors in the same hour count twice here; a
     source's own (``source_passes``) do not.
     """
     windows = {}
-    for cell, (first, last) in _searched_cells(session, area, sensors).items():
-        window = midnight(max(start, first)), min(end, midnight(last + timedelta(days=1)))
-        if window[0] < window[1]:
-            windows[cell] = window
+    # many cells share their searches, so each distinct list of them is resolved once
+    runs: dict[tuple[tuple[date, date], ...], tuple[date, date] | None] = {}
+    for cell, searched in _searched_cells(session, area, sensors).items():
+        if searched not in runs:
+            runs[searched] = searched_run(searched, start, _last_day(end))
+        if (run := runs[searched]) is not None:
+            windows[cell] = midnight(run[0]), min(end, midnight(run[1] + timedelta(days=1)))
     # three array parameters, one row a cell: a basin has more cells than a statement takes
     window = (
         func.unnest(
@@ -415,14 +419,14 @@ def _last_day(end: datetime) -> date:
 
 def _searched_cells(
     session: Session, area: dict[str, Any] | None, sensors: Sequence[str]
-) -> dict[str, tuple[date, date]]:
-    """The cells searched for any of these sensors, with the first and last day searched."""
+) -> dict[str, tuple[tuple[date, date], ...]]:
+    """The cells searched for any of these sensors, with the first and last day of each search."""
     polygon = func.coalesce(Location.area, RefArea.area)
     stmt = (
         select(
             as_geojson(polygon),
-            func.min(CoverageExtent.first_day),
-            func.max(CoverageExtent.last_day),
+            func.array_agg(CoverageExtent.first_day),
+            func.array_agg(CoverageExtent.last_day),
         )
         .outerjoin(Location, Location.id == CoverageExtent.location_id)
         .outerjoin(RefArea, RefArea.id == CoverageExtent.ref_area_id)
@@ -432,11 +436,11 @@ def _searched_cells(
         stmt = stmt.where(CoverageExtent.sensor.in_(sensors))
     if area is not None:
         stmt = stmt.where(func.ST_Intersects(polygon, geom(area)))
-    days: dict[str, tuple[date, date]] = {}
-    for shape, first, last in session.execute(stmt):
+    days: dict[str, tuple[tuple[date, date], ...]] = {}
+    for shape, firsts, lasts in session.execute(stmt):
+        searches = tuple(zip(firsts, lasts, strict=True))
         for cell in cells_in(shape):
-            known = days.get(cell, (first, last))
-            days[cell] = min(first, known[0]), max(last, known[1])
+            days[cell] = days.get(cell, ()) + searches
     if area is not None:
         days = {cell: days[cell] for cell in cells_in(area) & days.keys()}
     return days
@@ -474,7 +478,8 @@ def source_passes(
     """Every overpass of each source in [start, end), oldest first, held or only listed.
 
     Scenes of one sensor within the hour are one overpass (neighbouring tiles, or a look and
-    the scene it was read from), and a look we hold speaks for it.
+    the scene it was read from), and a look we hold speaks for it. An overpass is at the time of
+    its first record, so one across the window's edge is in one window or the next, never both.
     """
     found: dict[int, list[SourcePass]] = {sid: [] for sid in source_ids}
     looked_at = func.coalesce(Observation.source_id, Location.source_id)
@@ -494,8 +499,8 @@ def source_passes(
         .outerjoin(Detection, Detection.id == Observation.detection_id)
         .where(
             looked_at.in_(source_ids),
-            Observation.observed_at >= start,
-            Observation.observed_at < end,
+            Observation.observed_at >= start - SAME_PASS,
+            Observation.observed_at < end + SAME_PASS,
         )
     )
     for lk in looks:
@@ -522,7 +527,11 @@ def source_passes(
             CatalogScene.scene_id,
         )
         .join(CatalogScene, func.ST_Covers(CatalogScene.footprint, Source.geom))
-        .where(Source.id.in_(source_ids), CatalogScene.t_start >= start, CatalogScene.t_start < end)
+        .where(
+            Source.id.in_(source_ids),
+            CatalogScene.t_start >= start - SAME_PASS,
+            CatalogScene.t_start < end + SAME_PASS,
+        )
     )
     for sc in scenes:
         found[sc.source_id].append(
@@ -537,7 +546,11 @@ def source_passes(
             )
         )
     return {
-        sid: [p for p in _one_per_pass(passes) if not sensors or p.sensor in sensors]
+        sid: [
+            p
+            for p in _one_per_pass(passes)
+            if start <= p.t < end and (not sensors or p.sensor in sensors)
+        ]
         for sid, passes in found.items()
     }
 
@@ -557,7 +570,7 @@ def _merge(group: list[SourcePass]) -> SourcePass:
     best = max(group, key=lambda p: (p.held, _SAW.get(p.plume, 0), p.clear is not None, p.valid))
     listed = [p for p in group if p.scene_cloud is not None]
     cloud = min((p.scene_cloud for p in listed if p.scene_cloud is not None), default=None)
-    return replace(best, likely=any(p.likely for p in group), scene_cloud=cloud)
+    return replace(best, t=group[0].t, likely=any(p.likely for p in group), scene_cloud=cloud)
 
 
 def source_stats(
@@ -583,19 +596,25 @@ def source_stats(
 
 
 def source_searched_days(
-    session: Session, source_ids: Collection[int], *, sensors: Sequence[str] = ()
-) -> dict[int, tuple[date, date]]:
-    """The first and last day any catalog was searched over each source; absent when none was."""
+    session: Session, source_ids: Collection[int]
+) -> dict[int, dict[str, list[tuple[date, date]]]]:
+    """Per source and sensor, the first and last day of each search of its catalogs, if any."""
     polygon = func.coalesce(Location.area, RefArea.area)
-    stmt = (
-        select(Source.id, func.min(CoverageExtent.first_day), func.max(CoverageExtent.last_day))
+    rows = session.execute(
+        select(
+            Source.id,
+            CoverageExtent.sensor,
+            CoverageExtent.first_day,
+            CoverageExtent.last_day,
+        )
         .select_from(CoverageExtent)
         .outerjoin(Location, Location.id == CoverageExtent.location_id)
         .outerjoin(RefArea, RefArea.id == CoverageExtent.ref_area_id)
         .join(Source, or_(Location.source_id == Source.id, func.ST_Covers(polygon, Source.geom)))
         .where(Source.id.in_(source_ids))
-        .group_by(Source.id)
+        .order_by(CoverageExtent.id)
     )
-    if sensors:
-        stmt = stmt.where(CoverageExtent.sensor.in_(sensors))
-    return {sid: (first, last) for sid, first, last in session.execute(stmt)}
+    out: dict[int, dict[str, list[tuple[date, date]]]] = {sid: {} for sid in source_ids}
+    for sid, sensor, first, last in rows:
+        out[sid].setdefault(sensor, []).append((first, last))
+    return out

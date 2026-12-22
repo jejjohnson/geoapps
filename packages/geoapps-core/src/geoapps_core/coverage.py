@@ -14,7 +14,7 @@ import math
 import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from itertools import pairwise
 from statistics import median
 from typing import Any
@@ -155,6 +155,26 @@ def aggregate_stats(children: Iterable[CoverageStats]) -> CoverageStats:
 def _median_or_never(values: list[float | None]) -> float | None:
     mid = median(math.inf if v is None else v for v in values)
     return mid if math.isfinite(mid) else None
+
+
+def searched_run(
+    searched: Iterable[tuple[date, date]], first: date, last: date
+) -> tuple[date, date] | None:
+    """The last unbroken run of searched days within ``first`` to ``last``, if there is one.
+
+    ``searched`` holds first and last days, in any order and overlapping or not. Days before a
+    hole are left out rather than bridged: nobody looked in the hole, so it is no gap in the looks.
+    """
+    run: tuple[date, date] | None = None
+    for a, b in sorted(searched, key=lambda days: days[1], reverse=True):
+        a, b = max(a, first), min(b, last)
+        if a > b:
+            continue
+        if run is None:
+            run = a, b
+        elif b >= run[0] - timedelta(days=1):
+            run = min(a, run[0]), run[1]
+    return run
 
 
 # ── cells ───────────────────────────────────────────────────────────────────

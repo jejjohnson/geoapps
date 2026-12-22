@@ -11,6 +11,7 @@ Counts are clipped to the areas searched. Outside them a scene that happens to r
 edge is counted without the others that were never looked up.
 """
 
+import math
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -348,7 +349,7 @@ def _paint(ps: _Pass, nominal: float | None) -> list[tuple[_State, Any]]:
 
     Painted from the least specific to the most, each coat over the last: the scenes' cloud
     cover, then looks at an area, at a point, and at a source's own cell. Within a coat, clear
-    goes on last: one clear tile or look is enough.
+    goes on last: one clear tile or look is enough, the one with the best detection limit.
     """
     import shapely
     from shapely.geometry import shape
@@ -376,10 +377,15 @@ def _paint(ps: _Pass, nominal: float | None) -> list[tuple[_State, Any]]:
             seen = lk["ground"]
         coats.append((2 if lk["is_point"] else 1, state, seen))
     painted: list[tuple[_State, Any]] = []
-    for _, state, ground in sorted(coats, key=lambda c: (c[0], c[1].clear)):
+    for _, state, ground in sorted(coats, key=_coat_order):
         painted = [(st, g.difference(ground)) for st, g in painted]
         painted.append((state, ground))
     return [(st, g) for st, g in painted if not g.is_empty]
+
+
+def _coat_order(coat: tuple[int, _State, Any]) -> tuple[int, bool, float]:
+    specificity, state, _ = coat
+    return specificity, state.clear, -math.inf if state.limit is None else -state.limit
 
 
 def _ground_of(area: dict[str, Any]) -> Any:

@@ -1,7 +1,7 @@
 """Coverage statistics over a window (#97; the Explorer's "Coverage statistics")."""
 
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -14,6 +14,7 @@ from geoapps_core import (
     chance_of_look,
     distinct_looks,
     likely_clear,
+    searched_run,
     sensor_key,
     window_stats,
 )
@@ -87,6 +88,21 @@ def test_looks_within_the_hour_count_once():
     a = T0
     times = [a + timedelta(minutes=m) for m in (59, 0, 30, 60, 300)]
     assert distinct_looks(times) == [a, a + timedelta(minutes=60), a + timedelta(minutes=300)]
+
+
+def test_a_hole_in_the_searches_is_not_bridged():
+    def day(k: int) -> date:
+        return date(2026, 9, 1) + timedelta(days=k)
+
+    september, december, touching = (day(0), day(29)), (day(91), day(105)), (day(80), day(90))
+    everything = day(0), day(200)
+    assert searched_run([september, december], *everything) == december
+    assert searched_run([december, touching, september], *everything) == (day(80), day(105))
+    # one search inside another, and the window cuts both ends
+    assert searched_run([december, (day(0), day(200))], day(10), day(150)) == (day(10), day(150))
+    # a window that ends before the later search reads the earlier one
+    assert searched_run([september, december], day(5), day(60)) == (day(5), day(29))
+    assert searched_run([september], day(40), day(60)) is None
 
 
 def test_sensor_key_drops_the_agency():

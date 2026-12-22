@@ -95,7 +95,8 @@ def test_a_window_starts_no_earlier_than_its_search(session, permian):
     early = repo.area_coverage(session, START - timedelta(days=275), T1)
     assert early[cell_at(-103.60, 32.00)].window_days == 90
     pad = permian["sources"]["pad 7"]
-    assert repo.source_searched_days(session, [pad]) == {pad: (START, END - timedelta(days=1))}
-    assert repo.source_searched_days(session, [pad], sensors=["Sentinel-2"]) == {}
+    assert repo.source_searched_days(session, [pad]) == {
+        pad: {"EMIT": [(START, END - timedelta(days=1))]}
+    }
     # a sensor nobody searched for has no cells, rather than blind ones
     assert repo.area_coverage(session, START, T1, sensors=["Sentinel-2"]) == {}
