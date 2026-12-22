@@ -31,6 +31,9 @@ export type ExplorerOptions = S["ExplorerOptions"];
 export type WeekOut = S["WeekOut"];
 export type CoverageMap = S["CoverageMap"];
 export type CoverageCell = S["CoverageCell"];
+export type RegionCoverage = S["RegionCoverage"];
+export type LocationOut = S["LocationOut"];
+export type PassOut = S["PassOut"];
 
 export type BBox = [number, number, number, number];
 
@@ -135,6 +138,13 @@ export const api = {
     call<WeekOut[]>("GET", `/api/explore/weeks${qs({ ...o, sensors: sensors?.join(",") })}`),
   explorerCoverage: ({ sensors, ...o }: ExplorerQuery & { stat: string }) =>
     call<CoverageMap>("GET", `/api/explore/coverage${qs({ ...o, sensors: sensors?.join(",") })}`),
+  regionCoverage: ({ sensors, ...o }: ExplorerQuery & { area: string; stat: string }) =>
+    call<RegionCoverage>("GET", `/api/explore/region${qs({ ...o, sensors: sensors?.join(",") })}`),
+  regionPasses: ({ sensors, ...o }: ExplorerQuery & { area: string }) =>
+    call<PassOut[]>("GET", `/api/explore/region/passes${qs({ ...o, sensors: sensors?.join(",") })}`),
+  monitorRegion: (area: string, name: string) => call<LocationOut>("POST", "/api/locations", { area, name }),
+  switchSensor: (location: number, sensor: string, on: boolean) =>
+    call<LocationOut>("POST", `/api/locations/${location}/sensors`, { sensor, on }),
   regionSources: ({ sensors, ...o }: ExplorerQuery & { area: string }) =>
     call<SourceRow[]>("GET", `/api/explore/region/sources${qs({ ...o, sensors: sensors?.join(",") })}`),
   search: (o: { source: string; bbox: BBox; collection?: string; start?: string; end?: string; limit?: number }) =>

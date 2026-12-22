@@ -60,7 +60,7 @@ export function colorOf(stat: string, value: number | null): string {
 
 /** A statistic's value in words: "11.3 d", "8 %", "never". */
 export function valueText(stat: string, value: number | null): string {
-  if (value === null) return "never";
+  if (value === null) return stat === "limit" ? "not known" : "never";
   const { unit, digits } = SCALES[stat]!;
   return `${shownValue(stat, value).toFixed(digits)} ${unit}`;
 }

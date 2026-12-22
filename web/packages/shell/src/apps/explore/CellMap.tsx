@@ -16,7 +16,8 @@ type Props = {
 
 /** A statistic on the map: which one, its colours, and the cell last clicked. */
 export function CellMap({ shell: { setCells }, state, map, picked, onPick, onStat }: Props) {
-  const { stat, zoom } = state;
+  // the colours are of the map's own statistic: the next one may still be loading
+  const stat = map?.stat ?? state.stat;
   useEffect(() => {
     if (!map) return;
     const features = map.cells.map((c) => ({
@@ -34,8 +35,8 @@ export function CellMap({ shell: { setCells }, state, map, picked, onPick, onSta
     <div className="card">
       <label className="field">
         On the map
-        <select className="input" value={stat} onChange={(e) => onStat(e.target.value)}>
-          {Object.entries(STATS[zoom]).map(([k, label]) => (
+        <select className="input" value={state.stat} onChange={(e) => onStat(e.target.value)}>
+          {Object.entries(STATS[state.zoom]).map(([k, label]) => (
             <option key={k} value={k}>
               {label}
             </option>
@@ -51,7 +52,7 @@ export function CellMap({ shell: { setCells }, state, map, picked, onPick, onSta
         ))}
         <span>
           <i style={{ background: NEVER }} />
-          {stat === "limit" ? "none held" : "never"}
+          {stat === "limit" ? "not known" : "never"}
         </span>
       </div>
       {cell && (

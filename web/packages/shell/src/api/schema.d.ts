@@ -303,6 +303,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/region": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Region
+         * @description A region on H3 cells of about 5 km², what they add up to, and what monitors it.
+         */
+        get: operations["explore_region_api_explore_region_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore/region/sources": {
         parameters: {
             query?: never;
@@ -317,6 +337,68 @@ export interface paths {
         get: operations["explore_region_sources_api_explore_region_sources_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/region/passes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Region Passes
+         * @description Each overpass of the window over the region, newest first, and what it showed where.
+         */
+        get: operations["explore_region_passes_api_explore_region_passes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Monitor Region
+         * @description Make a reference area or a drawn box an area we monitor, with no sensor on yet.
+         *
+         *     Asked again for the same outline, it answers with the area made the first time (200).
+         */
+        post: operations["monitor_region_api_locations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/locations/{location_id}/sensors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Location Sensor
+         * @description Switch monitoring by one sensor on or off; what it saw until now stays.
+         */
+        post: operations["switch_location_sensor_api_locations__location_id__sensors_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -687,6 +769,8 @@ export interface components {
          * @description One statistic on H3 cells; a cell nobody searched is absent.
          */
         CoverageMap: {
+            /** Stat */
+            stat: string;
             /** Cells */
             cells: components["schemas"]["CoverageCell"][];
             /**
@@ -934,6 +1018,29 @@ export interface components {
              */
             kind: "held" | "catalog" | "estimate";
         };
+        /** LocationOut */
+        LocationOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+            /** Sensors */
+            sensors: string[];
+        };
+        /** MonitoredBy */
+        MonitoredBy: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Point
+             * @description The close look at one source, rather than an area around it
+             */
+            point: boolean;
+            /** Sensors */
+            sensors: string[];
+        };
         /**
          * Num
          * @description A number with where it comes from (#98).
@@ -952,6 +1059,52 @@ export interface components {
             /** Rests On */
             rests_on?: string | null;
         };
+        /** PassLook */
+        PassLook: {
+            /** Source Id */
+            source_id: number;
+            /** Source */
+            source: string | null;
+            /**
+             * Look
+             * @enum {string}
+             */
+            look: "plume" | "undecided" | "clear" | "cloudy" | "likely_clear" | "likely_cloudy" | "unknown";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+        };
+        /**
+         * PassOut
+         * @description One overpass over a region.
+         */
+        PassOut: {
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** Sensor */
+            sensor: string;
+            /**
+             * Footprint
+             * @description None when no catalog listed its scene
+             */
+            footprint: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Scene Cloud
+             * @description %, a catalog fact
+             */
+            scene_cloud: number | null;
+            /** Held */
+            held: boolean;
+            /** Looks */
+            looks: components["schemas"]["PassLook"][];
+        };
         /** Proposal */
         Proposal: {
             /** Id */
@@ -962,6 +1115,41 @@ export interface components {
             score: number;
             /** Distance M */
             distance_m: number;
+        };
+        /**
+         * RegionCoverage
+         * @description A region over a window: the summary, the switches of an area of ours, and the map.
+         */
+        RegionCoverage: {
+            /** Name */
+            name: string;
+            /**
+             * Location Id
+             * @description None for a reference area or a drawn box
+             */
+            location_id: number | null;
+            /** Status */
+            status: string | null;
+            /**
+             * Sensors
+             * @description The sensors monitoring it, when it is ours
+             */
+            sensors: string[];
+            /** @description The median of its cells; None when most saw none */
+            revisit_days: components["schemas"]["Num"] | null;
+            /** @description None when no catalog was searched here */
+            share_unseen: components["schemas"]["Num"] | null;
+            map: components["schemas"]["CoverageMap"];
+        };
+        /** RegionIn */
+        RegionIn: {
+            /**
+             * Area
+             * @description ref:<id> or west,south,east,north
+             */
+            area: string;
+            /** Name */
+            name: string;
         };
         /** RegionOut */
         RegionOut: {
@@ -1057,6 +1245,13 @@ export interface components {
             /** N Detections */
             n_detections: number;
         };
+        /** SensorSwitch */
+        SensorSwitch: {
+            /** Sensor */
+            sensor: string;
+            /** On */
+            on: boolean;
+        };
         /** SourceDetail */
         SourceDetail: {
             /** Id */
@@ -1149,6 +1344,17 @@ export interface components {
             target_days: number | null;
             /** Target Broken */
             target_broken: boolean;
+            /** Monitored By */
+            monitored_by: components["schemas"]["MonitoredBy"][];
+            /**
+             * Is Overdue
+             * @description o is 2 or more: 14 % by chance
+             */
+            is_overdue: boolean;
+            /** @description The chance that no sensor monitoring it gets a clear look in the next 14 days */
+            no_free_look: components["schemas"]["Num"] | null;
+            /** @description How much it needs a tasked look: o times that chance */
+            priority: components["schemas"]["Num"] | null;
         };
         /** Stats */
         Stats: {
@@ -1745,6 +1951,45 @@ export interface operations {
             };
         };
     };
+    explore_region_api_explore_region_get: {
+        parameters: {
+            query: {
+                stat?: "staleness" | "revisit" | "gap" | "limit";
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area: string;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegionCoverage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     explore_region_sources_api_explore_region_sources_get: {
         parameters: {
             query: {
@@ -1770,6 +2015,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_region_passes_api_explore_region_passes_get: {
+        parameters: {
+            query: {
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area: string;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    monitor_region_api_locations_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-geoapps-user"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_location_sensor_api_locations__location_id__sensors_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-geoapps-user"?: string | null;
+            };
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensorSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationOut"];
                 };
             };
             /** @description Validation Error */

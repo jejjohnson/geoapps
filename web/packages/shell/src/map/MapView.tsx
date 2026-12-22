@@ -11,6 +11,7 @@ export const STATUS_COLOR = { predicted: "#d97706", validated: "#059669", reject
 const DATA_LAYERS = [
   "cells",
   "scenes-line",
+  "scenes-held",
   "watches-fill",
   "watches-line",
   "facilities",
@@ -70,9 +71,11 @@ export function MapView(p: Props) {
     ];
     m.addLayer({
       id: "cells", type: "fill", source: "cells",
-      paint: { "fill-color": ["get", "color"], "fill-opacity": 0.65, "fill-outline-color": "rgba(17,24,39,0.35)" },
+      paint: { "fill-color": ["get", "color"], "fill-opacity": 0.65, "fill-outline-color": "rgba(17,24,39,0.2)" },
     });
-    m.addLayer({ id: "scenes-line", type: "line", source: "scenes", paint: { "line-color": "#6366f1", "line-width": 1.2, "line-dasharray": [2, 2] } });
+    m.addLayer({ id: "scenes-line", type: "line", source: "scenes", filter: ["!=", ["get", "held"], true], paint: { "line-color": "#6366f1", "line-width": 1.2, "line-dasharray": [2, 2] } });
+    // a dash cannot depend on the feature, so the scenes we hold are a layer of their own
+    m.addLayer({ id: "scenes-held", type: "line", source: "scenes", filter: ["==", ["get", "held"], true], paint: { "line-color": "#6366f1", "line-width": 1.6 } });
     m.addLayer({ id: "watches-fill", type: "fill", source: "watches", paint: { "fill-color": "#2563eb", "fill-opacity": 0.06 } });
     m.addLayer({ id: "watches-line", type: "line", source: "watches", paint: { "line-color": "#2563eb", "line-width": 1.5, "line-dasharray": [3, 2] } });
     m.addLayer({

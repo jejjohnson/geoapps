@@ -19,7 +19,6 @@ export function GlobeTab({ shell, state, regions, onRegion, onStat }: Props) {
   const { data, error } = useLoad(
     () => api.explorerCoverage({ t0, t1, sensors, stat }),
     JSON.stringify([t0, t1, sensors, stat]),
-    stat,
   );
   const [picked, setPicked] = useState<string | null>(null);
   const regionsAt = (cell: string | null) =>

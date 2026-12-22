@@ -28,13 +28,13 @@ Routes: `GET /api/watches`, `POST /api/watches`, `GET /api/alerts`, `PATCH /api/
 
 Three zooms, Globe, Region and Source, under one time window, one set of sensors and a breadcrumb. The window is a range over a histogram of clear looks per week (at the source, or per cell on average over the region or everywhere we searched), with three presets: the last 90 days, the last 12 months and the last full season. The zoom, region, source, window, sensors and statistic live in the page's address, so a view is sent as a link, and the browser's back button undoes a change of zoom.
 
-- **Globe** opens a region: one of our areas, a reference area, or the map's view as a box.
-- **Region** lists its sources with their last clear look, the most overdue first (`check_overdue` alerts on the same number, taken over a year). With no sensor named, a source counts the sensors that monitor it, as the alert does, and any other whose looks we hold; a source no catalog was searched for comes last.
+- **Globe** maps a statistic on H3 cells of about 12,400 km² wherever a catalog was searched: the clear revisit, the longest gap, the share nobody sees or the detection limit, each from the finer cells inside. A click on a cell opens its region; so does the list of our areas and the reference areas, or the map's view taken as a box.
+- **Region** maps the days since the last clear look, the revisit, the longest gap or the detection limit on cells of about 5 km², with a line that sums it up. An area of ours has a switch per sensor (each switch is a row of the location's history; what the sensor saw stays), and any other region a button that makes it one. Below, each source has its past (scenes held and not, valid looks, revisit), its present (what monitors it, its last clear look) and its next 14 days (the chance of no free look, and the priority for tasking: o times that chance), the most overdue first (`check_overdue` alerts on the same number, taken over a year). With no sensor named, a source counts the sensors that monitor it, as the alert does, and any other whose looks we hold; a source no catalog was searched for comes last. Its scenes view lists the overpasses instead, with their footprints on the map (solid if held, dashed if not) and what each one showed at each source under it.
 - **Source** searches one configured STAC catalog over the map's view, within the window: a collection, and a stretch for previews. Results list each item's footprint and its COG assets, which preview through titiler. Nothing is ingested from here; the search runs `pystac_client` in the route.
 
 Every number the Explorer's own routes return says where it comes from (`schemas.Num`): held (our database), catalog (its metadata) or estimate, which must name what it rests on. `ProvenanceBadge` in `@geoapps/shell` shows it.
 
-Routes: `GET /api/explore/options`, `GET /api/explore/weeks`, `GET /api/explore/region/sources`, `GET /api/explore/search`.
+Routes: `GET /api/explore/options`, `GET /api/explore/weeks`, `GET /api/explore/coverage`, `GET /api/explore/region`, `GET /api/explore/region/sources`, `GET /api/explore/region/passes`, `POST /api/locations`, `POST /api/locations/{id}/sensors`, `GET /api/explore/search`.
 
 ## Jobs (the shell's)
 

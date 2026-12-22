@@ -71,16 +71,35 @@ def add_location(
     return loc
 
 
+def find_location(session: Session, location_id: int) -> Location:
+    loc = session.get(Location, location_id)
+    if loc is None:
+        raise LookupError(f"location {location_id} not found")
+    return loc
+
+
 def set_location_status(
     session: Session, location_id: int, status: str, *, by: str, reason: str | None = None
 ) -> None:
     """Every lifecycle transition is a row, so "when did we stop watching?" is a query."""
-    loc = session.get(Location, location_id)
-    if loc is None:
-        raise LookupError(f"location {location_id} not found")
+    loc = find_location(session, location_id)
     loc.status = status
     session.add(LocationStatus(location_id=location_id, status=status, by=by, reason=reason))
     session.flush()
+
+
+def switch_sensor(
+    session: Session, location_id: int, sensor: str, *, on: bool, by: str
+) -> Location:
+    """Start or stop monitoring a location with a sensor; the switch is a row of its history."""
+    loc = find_location(session, location_id)
+    if (sensor in loc.sensors) != on:
+        # a new list: SQLAlchemy does not see a change inside the old one
+        loc.sensors = [*loc.sensors, sensor] if on else [s for s in loc.sensors if s != sensor]
+        reason = f"{sensor} switched {'on' if on else 'off'}"
+        session.add(LocationStatus(location_id=loc.id, status=loc.status, by=by, reason=reason))
+        session.flush()
+    return loc
 
 
 def add_point(
