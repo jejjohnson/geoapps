@@ -179,6 +179,7 @@ class DatasetOut(BaseModel):
     sha256: str
     n_records: int | None
     n_detections: int
+    n_areas: int
     fetched_at: str | None
 
 

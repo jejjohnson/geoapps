@@ -2,7 +2,7 @@
 
 from importlib.metadata import entry_points
 
-from geoapps_steps.steps import coverage, importer, overdue, sources  # noqa: F401
+from geoapps_steps.steps import areas, coverage, importer, overdue, sources  # noqa: F401
 
 for _ep in entry_points(group="geoapps.steps"):
     _ep.load()

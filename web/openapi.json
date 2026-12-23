@@ -2587,6 +2587,10 @@
             "type": "integer",
             "title": "N Detections"
           },
+          "n_areas": {
+            "type": "integer",
+            "title": "N Areas"
+          },
           "fetched_at": {
             "anyOf": [
               {
@@ -2609,6 +2613,7 @@
           "sha256",
           "n_records",
           "n_detections",
+          "n_areas",
           "fetched_at"
         ],
         "title": "DatasetOut"

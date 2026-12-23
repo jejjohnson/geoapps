@@ -1,7 +1,8 @@
 // The Explorer's address and window (#99); run with `npm test` in web/.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { colorOf, decode, encode, initialState, legend, moveWindow, NEVER, open, presets, valueText, type ExplorerState } from "../src/apps/explore/state.ts";
+import { colorOf, decode, encode, initialState, legend, NEVER, open, presets, valueText, type ExplorerState } from "../src/apps/explore/state.ts";
+import { moveWindow } from "../src/time.ts";
 
 const TODAY = "2026-12-16";
 

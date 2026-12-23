@@ -9,7 +9,7 @@
 // public/ folder, which the build serves as its publicDir.
 export { App } from "./App";
 export { coreApps } from "./apps";
-export type { ShellContext } from "./context";
+export type { MapStage, ShellContext, StagePick } from "./context";
 export { NumberWithBadge, ProvenanceBadge } from "./Provenance";
 export { registerApp, registeredApps, type AppSpec } from "./registry";
 export { geometryBounds, STATUS_COLOR } from "./map/MapView";

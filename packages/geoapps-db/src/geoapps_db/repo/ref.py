@@ -145,11 +145,30 @@ def _source_stats():
     )
 
 
+def _source_basin():
+    """A source's basin: the smallest reference basin its point is in, where basins overlap."""
+    return (
+        select(RefArea.name)
+        .where(RefArea.kind == "basin", func.ST_Intersects(RefArea.area, Source.geom))
+        .order_by(func.ST_Area(RefArea.area), RefArea.id)
+        .limit(1)
+        .correlate(Source)
+        .scalar_subquery()
+    )
+
+
 def sources_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
+    """Every source with its counts, and its basin (None outside every imported one)."""
     st = _source_stats()
     rows = session.execute(
         select(
-            Source, as_geojson(Source.geom), st.c.n, st.c.n_validated, st.c.n_predicted, st.c.q_max
+            Source,
+            as_geojson(Source.geom),
+            st.c.n,
+            st.c.n_validated,
+            st.c.n_predicted,
+            st.c.q_max,
+            _source_basin(),
         )
         .outerjoin(st, st.c.source_id == Source.id)
         .order_by(Source.id)
@@ -165,6 +184,7 @@ def sources_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
                 "source_type": s.source_type,
                 "sector": s.sector,
                 "country": s.country,
+                "basin": basin_name,
                 "status": s.status,
                 "first_seen": iso(s.first_seen),
                 "last_seen": iso(s.last_seen),
@@ -174,7 +194,7 @@ def sources_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
                 "q_max_kg_h": q,
             },
         }
-        for s, g, n, nv, npd, q in rows
+        for s, g, n, nv, npd, q, basin_name in rows
     )
 
 
@@ -324,6 +344,14 @@ def nearest_source(
 
 
 # ── reference areas (ref.area) ──────────────────────────────────────────────
+def reference_area_names(session: Session, dataset_id: int) -> set[tuple[str, str]]:
+    """The (kind, name) of every reference area imported from a dataset."""
+    rows = session.execute(
+        select(RefArea.kind, RefArea.name).where(RefArea.dataset_id == dataset_id)
+    )
+    return {(kind, name) for kind, name in rows}
+
+
 def add_reference_area(
     session: Session,
     *,
@@ -335,12 +363,13 @@ def add_reference_area(
 ) -> RefArea:
     """A basin, country or concession from a registry's file: a region nobody need monitor.
 
-    ``area`` is a GeoJSON Polygon or MultiPolygon, stored as a MultiPolygon; ``dataset_id``
-    names the file it came from (URL, licence, checksum).
+    ``area`` is a GeoJSON Polygon or MultiPolygon, repaired where it crosses itself and stored
+    as a MultiPolygon (parts that overlap are merged); ``dataset_id`` names the file it came from (URL, licence, checksum).
     """
-    ref_area = RefArea(
-        name=name, kind=kind, area=func.ST_Multi(geom(area)), dataset_id=dataset_id, attrs=attrs
+    shape = func.ST_Multi(
+        func.ST_CollectionExtract(func.ST_MakeValid(geom(area), "method=structure"), 3)
     )
+    ref_area = RefArea(name=name, kind=kind, area=shape, dataset_id=dataset_id, attrs=attrs)
     session.add(ref_area)
     session.flush()
     return ref_area

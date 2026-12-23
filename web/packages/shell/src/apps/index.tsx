@@ -28,18 +28,6 @@ function Validate({ shell }: { shell: ShellContext }) {
   );
 }
 
-function Sources({ shell }: { shell: ShellContext }) {
-  return (
-    <SourcePanel
-      sources={shell.sources.features}
-      selectedSourceId={shell.selectedSourceId}
-      onSelectSource={shell.selectSource}
-      onSelectDetection={shell.select}
-      onChanged={shell.changed}
-    />
-  );
-}
-
 function Watches({ shell }: { shell: ShellContext }) {
   return (
     <AlertsPanel
@@ -59,7 +47,7 @@ export const coreApps: AppSpec[] = [
     Panel: Validate,
     badge: ({ queue }) => (queue.length === 0 ? null : queue.length >= 200 ? "200+" : queue.length),
   },
-  { id: "sources", label: "Sources", Panel: Sources },
+  { id: "sources", label: "Sources", Panel: SourcePanel },
   {
     id: "alerts",
     label: "Watches",
