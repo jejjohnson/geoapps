@@ -219,7 +219,7 @@ From a detection, `repo.detection_lineage` gives its run, recipe hash, model has
 
 ## 9. The running example, as rows
 
-One MARS record, `id_plume = 3f1c…`, `source_name = USA123`, Sentinel-2, 14 September, 1 400 ± 600 kg/h:
+One MARS record, `id_plume = 3f1c…`, `source_id = USA_S_123`, Sentinel-2, 14 September, 1 400 ± 600 kg/h:
 
 ```
 core.dataset      7  unep-mars-plumes  CC BY-NC-SA 4.0  sha256 9a1e…  n=…

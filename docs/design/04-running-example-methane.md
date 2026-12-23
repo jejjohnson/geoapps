@@ -43,9 +43,9 @@ An unquantified plume ranks in the validation queue as if Q̂ = Q_ref, so it is 
 ```
 geometry (GeoJSON)          plume outline                → review.detection geometry
 id_plume                    unique plume id              → ref.xref (unep-mars, detection)
-source_name                 source id                    → ref.source, via ref.xref
+source_id                   source id                    → ref.source, via ref.xref
 satellite                   satellite and agency         → ref.sensor
-tile_date                   observation time             → observed_at
+plume_date_utc              observation time             → observed_at
 lat, lon                    source location              → origin, and the source point
 ch4_fluxrate(_std)          kg h⁻¹                       → marks.q_kg_h, q_sigma_kg_h
 wind_u, wind_v, wind_speed  m s⁻¹                        → marks.wind_*
@@ -54,6 +54,10 @@ tile, tile_background       product ids                  → scene_id, attrs
 country, sector             where and what               → ref.source
 actionable, notified, institutions, last_update, insert_date → attrs
 ```
+
+**Sources.** The same ZIP lists the sources, one row per `source_id`. Its `source_type` (flare, venting shaft, landfill, …), sector and country go on `ref.source` when the import creates the source; a source already there is not rewritten. What the file says, with what MARS revises as it looks again (persistency, emission status, notifications and feedback), is kept as it stood in each file, in the payload of a `source` assertion.
+
+**Older files.** Older releases called `source_id` `source_name` and `plume_date_utc` `tile_date`; the importer reads both.
 
 **Geometry rules.** Outlines inside a GeometryCollection are gathered into one geometry. Self-intersecting outlines are repaired with `ST_MakeValid` on the way in. A record with an outline but no lat/lon gets the outline's centre as its origin, and `attrs.origin_from = "outline_centroid"` says so.
 

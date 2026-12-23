@@ -9,9 +9,9 @@ Properties follow the published data dictionary
     geometry (GeoJSON)          plume outline                  → detection geometry
 
     id_plume                    unique plume id                → xref (unep-mars, detection)
-    source_name                 source id, e.g. country + 3 digits → ref.source via xref
+    source_id                   e.g. ALG_S_002                 → ref.source via xref
     satellite                   satellite and agency           → ref.sensor
-    tile_date                   observation time, ISO 8601     → observed_at
+    plume_date_utc              observation time, ISO 8601     → observed_at
     lat, lon                    source location, WGS84         → origin and ref.source point
     ch4_fluxrate(_std)          kg h⁻¹                         → marks.q_kg_h, q_sigma_kg_h
     wind_u, wind_v, wind_speed  m s⁻¹                          → marks.wind_*
@@ -20,6 +20,15 @@ Properties follow the published data dictionary
     country, sector             where and what                 → ref.source
     actionable, notified, detection_institution, quantification_institution,
     last_update, insert_date                                   → attrs
+
+The same ZIP lists the sources, one row per ``source_id``:
+
+    source_type, sector, country                               → ref.source, when it is created
+    the same, persistency, emission_status, notified, …        → payload of a ``source``
+                                                                 assertion, one per file
+
+Older releases called ``source_id`` source_name and ``plume_date_utc`` tile_date; both
+names are read.
 
 Every plume lands as ``predicted`` (E4). MARS analysts have already reviewed
 the public plumes; set ``accept_provider_validation`` to record that review as
@@ -52,7 +61,24 @@ EYE_ON_METHANE_GEOJSON_URL = "https://unepazeconomyadlsstorage.blob.core.windows
 EYE_ON_METHANE_CSV_URL = "https://unepazeconomyadlsstorage.blob.core.windows.net/public/unep_methanedata_detected_plumes_csv.zip"
 LICENCE = "CC BY-NC-SA 4.0"
 ATTRIBUTION = "UNEP International Methane Emissions Observatory, Eye on Methane / MARS"
-REQUIRED = ("id_plume", "lat", "lon", "tile_date")
+REQUIRED = ("id_plume", "lat", "lon", "plume_date_utc")
+RENAMED = {"tile_date": "plume_date_utc", "source_name": "source_id"}  # old name → today's
+# what MARS says of a source, some of it revised as it looks again, kept as it stood in each file
+SOURCE_CLAIMS = (
+    "source_type",
+    "sector",
+    "country",
+    "persistency",
+    "persistency_std",
+    "persistency_category",
+    "emission_status",
+    "n_plumes_detected",
+    "last_plume_date",
+    "notified",
+    "feedback",
+    "feedback_operator",
+    "feedback_government",
+)
 
 
 class EyeOnMethaneParams(BaseModel):
@@ -86,7 +112,8 @@ def _fetch(p: EyeOnMethaneParams) -> tuple[bytes, str]:
 
 
 def _norm(key: str) -> str:
-    return key.strip().lstrip("﻿").lower().replace(" ", "_")
+    name = key.strip().lstrip("﻿").lower().replace(" ", "_")
+    return RENAMED.get(name, name)
 
 
 def _records_from_csv(text: str) -> list[dict[str, Any]]:
@@ -155,23 +182,33 @@ def _ring_centroid(outline: dict[str, Any]) -> tuple[float, float]:
     return sum(xs) / len(xs), sum(ys) / len(ys)
 
 
-def read_records(blob: bytes, name: str) -> list[dict[str, Any]]:
-    """Plume records from a ZIP, CSV or GeoJSON file; in a ZIP, every member with plume rows."""
+def _tables(blob: bytes, name: str) -> list[list[dict[str, Any]]]:
+    """The rows of a CSV or GeoJSON file, or of each such member of a ZIP."""
     if zipfile.is_zipfile(io.BytesIO(blob)):
-        records: list[dict[str, Any]] = []
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
-            for member in sorted(z.namelist()):
-                low = member.lower()
-                if member.startswith("__MACOSX") or not low.endswith((".csv", ".geojson", ".json")):
-                    continue
-                rows = read_records(z.read(member), member)
-                if rows and "id_plume" in rows[0]:
-                    records.extend(rows)
-        return records
+            return [
+                rows
+                for member in sorted(z.namelist())
+                if not member.startswith("__MACOSX")
+                and member.lower().endswith((".csv", ".geojson", ".json"))
+                for rows in _tables(z.read(member), member)
+            ]
     text = blob.decode("utf-8-sig")
     if name.lower().endswith((".geojson", ".json")) or text.lstrip().startswith("{"):
-        return _records_from_geojson(text)
-    return _records_from_csv(text)
+        return [_records_from_geojson(text)]
+    return [_records_from_csv(text)]
+
+
+def read_records(blob: bytes, name: str) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """The plume records of a ZIP, CSV or GeoJSON file, and its source records by source id."""
+    plumes: list[dict[str, Any]] = []
+    sources: dict[str, dict[str, Any]] = {}
+    for rows in _tables(blob, name):
+        if rows and "id_plume" in rows[0]:
+            plumes.extend(rows)
+        elif rows and "source_id" in rows[0]:
+            sources.update({sid: rec for rec in rows if (sid := _text(rec.get("source_id")))})
+    return plumes, sources
 
 
 def _num(v: Any) -> float | None:
@@ -233,9 +270,9 @@ def to_detection(rec: dict[str, Any], p_assumed: float) -> dict[str, Any]:
         origin_from = "outline_centroid"
     if lat is None or lon is None or not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("missing or invalid lat/lon")
-    observed = _time(rec.get("tile_date"))
+    observed = _time(rec.get("plume_date_utc"))
     if observed is None:
-        raise ValueError("missing or invalid tile_date")
+        raise ValueError("missing or invalid plume_date_utc")
     marks = {
         "p": p_assumed,
         "q_kg_h": _num(rec.get("ch4_fluxrate")),
@@ -258,7 +295,7 @@ def to_detection(rec: dict[str, Any], p_assumed: float) -> dict[str, Any]:
     }
     return {
         "record_id": _text(rec.get("id_plume")),
-        "source_name": _text(rec.get("source_name")),
+        "mars_source_id": _text(rec.get("source_id")),
         "sensor": _text(rec.get("satellite")) or "unknown",
         "country": _text(rec.get("country")),
         "sector": _text(rec.get("sector")),
@@ -278,20 +315,21 @@ def to_detection(rec: dict[str, Any], p_assumed: float) -> dict[str, Any]:
     params=EyeOnMethaneParams,
     writes=(
         "core.dataset",
+        "core.assertion",
         "ref.sensor",
         "ref.source",
         "ref.xref",
         "review.detection",
         "monitor.event",
     ),
-    version="0.1.0",
+    version="0.2.0",
 )
 def import_eye_on_methane(p: EyeOnMethaneParams, ctx: StepContext) -> dict:
     """Import the public UNEP IMEO Eye on Methane (MARS) plumes, with sources, sensors and provenance."""
     s = ctx.session
     blob, name = _fetch(p)
     sha = hashlib.sha256(blob).hexdigest()
-    records = read_records(blob, name)
+    records, sources = read_records(blob, name)
     if not records:
         raise ValueError(f"{name}: no plume records found (expected a column named id_plume)")
     missing = [c for c in REQUIRED if c not in records[0]]
@@ -348,16 +386,18 @@ def import_eye_on_methane(p: EyeOnMethaneParams, ctx: StepContext) -> dict:
                 if row["sensor"] not in sensors:
                     sensors[row["sensor"]] = repo.upsert_sensor(s, row["sensor"])
                 source_id = None
-                if row["source_name"]:
+                if row["mars_source_id"]:
+                    listed = sources.get(row["mars_source_id"], {})
                     source_id, created = repo.source_for_record(
                         s,
                         provider=PROVIDER,
-                        record_id=row["source_name"],
+                        record_id=row["mars_source_id"],
                         lon=row["lon"],
                         lat=row["lat"],
                         event_kind=CH4_PLUME.name,
-                        sector=row["sector"],
-                        country=row["country"],
+                        source_type=_text(listed.get("source_type")) or "unknown",
+                        sector=_text(listed.get("sector")) or row["sector"],
+                        country=_text(listed.get("country")) or row["country"],
                     )
                     n["sources_created"] += created
                     touched.add(source_id)
@@ -408,6 +448,19 @@ def import_eye_on_methane(p: EyeOnMethaneParams, ctx: StepContext) -> dict:
         if (i + 1) % 2000 == 0:
             ctx.info(f"{i + 1} of {len(records)} rows")
 
+    known_sources = repo.xref_map(s, PROVIDER, "source")
+    for record_id in sources.keys() & known_sources.keys():
+        repo.add_assertion(
+            s,
+            provider=PROVIDER,
+            claim="source",
+            record_id=record_id,
+            dataset_id=dataset.id,
+            payload={
+                k: v for k in SOURCE_CLAIMS if _text(v := sources[record_id].get(k)) is not None
+            },
+        )
+
     for sid in touched:
         repo.rechain_events(s, sid)
     repo.refresh_source_seen(s, sorted(touched))
@@ -421,6 +474,7 @@ def import_eye_on_methane(p: EyeOnMethaneParams, ctx: StepContext) -> dict:
         "updated": n["updated"],
         "changed_after_review": n["changed_after_review"],
         "sources_created": n["sources_created"],
+        "sources_listed": len(sources),
         "sensors": sorted(sensors),
         "skipped_total": sum(reasons.values()),
         "skipped": dict(reasons.most_common(10)),
