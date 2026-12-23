@@ -5,6 +5,7 @@ The Eye on Methane fixture's rows are invented (source ids TST…); see test_eye
 
 import json
 import os
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -119,6 +120,49 @@ def test_eye_on_methane_accept_provider_validation_builds_events(db):
         assert ls.n_labels == 4
 
 
+def test_eye_on_methane_sources_file_types_the_sources(db, tmp_path):
+    from sqlalchemy import select
+
+    from geoapps_db import repo, session_scope
+    from geoapps_db.models import Assertion
+
+    listed = (
+        "source_id,sector,source_type,persistency,emission_status\n"
+        "TST001,Oil and Gas,Flare,0.65,Ongoing\n"
+        "TST002,Met Coal,Venting shaft,,Undetermined\n"
+        ",Coal,Pit,,\n"  # no id: skipped
+        "TST999,Waste,Landfill,1.0,Ongoing\n"  # no plume in the list: no source is made
+    )
+    path = tmp_path / "plumes.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("unep_methanedata_detected_plumes.csv", FIXTURE.read_bytes())
+        z.writestr("unep_methanedata_detected_sources.csv", listed)
+    out = _run("import_eye_on_methane", {"path": str(path)})
+    assert (out["imported"], out["sources_created"], out["sources_listed"]) == (4, 2, 3)
+    with session_scope() as s:
+        by_name = {
+            f["properties"]["name"]: f["properties"] for f in repo.sources_geojson(s)["features"]
+        }
+        assert {n: (p["source_type"], p["sector"]) for n, p in by_name.items()} == {
+            "TST001": ("Flare", "Oil and Gas"),
+            "TST002": ("Venting shaft", "Met Coal"),  # finer than the plume list's "Coal"
+        }
+        claims = s.scalars(select(Assertion).where(Assertion.claim == "source")).all()
+        assert {a.record_id: a.payload for a in claims} == {
+            "TST001": {
+                "source_type": "Flare",
+                "sector": "Oil and Gas",
+                "persistency": "0.65",
+                "emission_status": "Ongoing",
+            },
+            "TST002": {
+                "source_type": "Venting shaft",
+                "sector": "Met Coal",
+                "emission_status": "Undetermined",
+            },
+        }
+
+
 def test_eye_on_methane_geojson_import_keeps_outlines(db, tmp_path):
     from geoapps_db import repo, session_scope
 
@@ -143,9 +187,9 @@ def test_eye_on_methane_geojson_import_keeps_outlines(db, tmp_path):
                 "geometry": outline,
                 "properties": {
                     "id_plume": "g-1",
-                    "source_name": "TST010",
+                    "source_id": "TST010",
                     "satellite": "EMIT (NASA)",
-                    "tile_date": "2025-08-01T19:05:00Z",
+                    "plume_date_utc": "2025-08-01T19:05:00Z",
                     "lat": 31.87,
                     "lon": -103.48,
                     "ch4_fluxrate": 1500,
