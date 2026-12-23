@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  activeSources, around, barRange, groups, hexagons, kept, nearest, NO_GROUP, perMonth, plumesOf, presets, ranked, sourcesOf, within,
+  activeSources, around, barRange, groups, hexagons, kept, nearest, NO_GROUP, perMonth, plumesOf, presets, ranked, showing, sourcesOf, within,
 } from "../src/apps/attribute/view.ts";
 
 const source = (id: number, lon: number, lat: number, properties = {}) => ({
@@ -33,6 +33,12 @@ const ids = (list: { id: number }[]) => list.map((p) => p.id);
 test("a window counts its first day and not its last", () => {
   assert.deepEqual(ids(within(plumes, ["2026-09-02", "2026-11-20"])), [11, 12, 13, 14]);
   assert.deepEqual(ids(within(plumes, ["2026-11-20", "2026-11-21"])), [15]);
+});
+
+test("a picked plume is taken out of the filters that hide it, and out of no other", () => {
+  const picked = plumes.find((p) => p.id === 13)!;
+  const hidden = { statuses: ["rejected"], sectors: ["Waste", "Oil and Gas"], sensors: ["EMIT", "Sentinel-2"] };
+  assert.deepEqual(showing(hidden, picked, sources.get(2)!), { statuses: [], sectors: ["Waste"], sensors: ["Sentinel-2"] });
 });
 
 test("a window widens to a plume outside it, and is the same one otherwise", () => {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { addDays, daysBetween, moveWindow } from "../../time";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { addDays, daysBetween, moveWindow, nextMonth } from "../../time";
+import { useWidth } from "./useWidth";
 import type { Days } from "./view";
 
 type Props = {
@@ -28,14 +29,8 @@ const monthText = (month: string) =>
 
 /** The time window of the Sources app: its first and last day, over the plumes detected per month. */
 export function TimeBar({ months, range, value, presets, newest, onChange }: Props) {
-  const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ part: Part; x: number; from: Days } | null>(null);
-  const [W, setW] = useState(600);
-  useEffect(() => {
-    const watch = new ResizeObserver(([entry]) => entry && setW(Math.max(200, entry.contentRect.width)));
-    if (svg.current) watch.observe(svg.current);
-    return () => watch.disconnect();
-  }, []);
+  const [svg, W] = useWidth(200);
 
   const span = daysBetween(...range);
   const x = (day: string) => MARGIN + (Math.min(Math.max(daysBetween(range[0], day), 0), span) / span) * (W - 2 * MARGIN);
@@ -74,7 +69,7 @@ export function TimeBar({ months, range, value, presets, newest, onChange }: Pro
   const bars = (className: string) =>
     months.map(({ month, n }) => {
       const left = x(`${month}-01`);
-      const right = x(`${addDays(`${month}-01`, 31).slice(0, 7)}-01`);
+      const right = x(nextMonth(`${month}-01`));
       const h = n && Math.max(2, (n / most) * (BASE - TOP));
       return <rect key={month} className={className} x={left} y={BASE - h} width={Math.max(1, right - left - 1)} height={h} />;
     });

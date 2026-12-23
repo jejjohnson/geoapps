@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { BBox, Feature, FeatureCollection } from "../../api/client";
 import type { MapStage, ShellContext, StagePick } from "../../context";
 import { geometryBounds } from "../../map/MapView";
-import { toDay } from "../../time";
+import { addDays, toDay } from "../../time";
 import { FilterBox } from "./FilterBox";
 import { FluxChart } from "./FluxChart";
 import { SourceRecord } from "./SourceRecord";
 import { TimeBar } from "./TimeBar";
 import {
-  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, sourcesOf, within,
+  activeSources, around, barRange, groupLabel, groups, hexagons, kept, kgh, nearest, perMonth, plumesOf, presets, ranked, showing, sourcesOf, within,
   type Active, type Days, type Grouping, type Hidden, type Order,
 } from "./view";
 
@@ -26,7 +26,6 @@ const STEPS = [
   { from: 25, color: "#6d0f38" },
 ];
 
-const kgh = (q: number | null) => (q === null ? "no flux" : `${Math.round(q).toLocaleString()} kg/h`);
 const count = (n: number, noun: string) => `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
 const markRadius = (q: number | null) => (q === null ? 9 : Math.min(26, 9 + Math.sqrt(q) / 14));
 const collection = (features: Feature[]): FeatureCollection => ({ type: "FeatureCollection", features });
@@ -125,12 +124,16 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
   useEffect(() => {
     if (source && source[by] !== group) change({ group: source[by] });
   }, [source, by, group, change]);
-  // and a plume of it picked there is in the window, widened if it has to be
+  // and a plume of it picked there is shown: once, so the window and filters can then move off it
+  const opened = useRef<number | null>(null);
   useEffect(() => {
+    if (!source) opened.current = null;
+    if (!source || !days || opened.current === source.id) return;
+    opened.current = source.id;
     const picked = everyPlume.find((p) => p.id === selectedId);
-    if (!source || !days || picked?.source !== source.id) return;
+    if (picked?.source !== source.id) return;
     const window = around(days, picked.t);
-    if (window !== days) change({ window });
+    change({ hidden: showing(hidden, picked, source), ...(window === days ? {} : { window }) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source?.id, everyPlume]);
   // the map frames the plume shown, with its source
@@ -379,7 +382,7 @@ function Choice<K extends string>({ label, options, value, disabled, onChange }:
 function FullRecord({ all, own, onOpen }: { all: { t: number }[]; own: number; onOpen: (window: Days) => void }) {
   if (all.length <= own) return null;
   return (
-    <button className="link" onClick={() => onOpen([toDay(all[0]!.t), toDay(all.at(-1)!.t + 86_400_000)])}>
+    <button className="link" onClick={() => onOpen([toDay(all[0]!.t), addDays(toDay(all.at(-1)!.t), 1)])}>
       {count(all.length - own, "more plume")} outside this window or filtered out. Show the full record
     </button>
   );

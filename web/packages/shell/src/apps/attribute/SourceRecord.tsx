@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, type Proposal, type SourceDetail } from "../../api/client";
+import { kgh } from "./view";
 
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : "—");
-const kgh = (x?: number | null) => (typeof x === "number" ? `${Math.round(x).toLocaleString()} kg/h` : "—");
 
 /** One source's events and who is behind it, folded until asked for. */
 export function SourceRecord({ id, onChanged }: { id: number; onChanged: (message: string) => void }) {
@@ -61,7 +61,7 @@ export function SourceRecord({ id, onChanged }: { id: number; onChanged: (messag
                   {e.t_c !== e.t_b && <> → {day(e.t_c)}</>}
                 </td>
                 <td>{e.n_detections}×</td>
-                <td>{kgh(e.q_mean_kg_h)}</td>
+                <td>{kgh(e.q_mean_kg_h, "—")}</td>
                 <td>
                   <span className={`pill pill-${e.status === "open" ? "raised" : "seen"}`}>{e.status}</span>
                 </td>

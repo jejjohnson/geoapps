@@ -262,9 +262,12 @@ export function MapView(p: Props) {
   function syncCog() {
     const m = map.current;
     if (!m || !ready.current) return;
+    // a stage draws nothing of the shared map
+    const url = latest.current.stage ? null : latest.current.cogTiles;
+    const drawn = m.getSource("cog") as maplibregl.RasterTileSource | undefined;
+    if (url ? drawn?.tiles[0] === url : !drawn) return;
     if (m.getLayer("cog")) m.removeLayer("cog");
-    if (m.getSource("cog")) m.removeSource("cog");
-    const url = latest.current.cogTiles;
+    if (drawn) m.removeSource("cog");
     if (!url) return;
     m.addSource("cog", { type: "raster", tiles: [url], tileSize: 256 });
     m.addLayer({ id: "cog", type: "raster", source: "cog", paint: { "raster-opacity": 0.85 } }, DATA_LAYERS.find((l) => m.getLayer(l)));
@@ -315,7 +318,7 @@ export function MapView(p: Props) {
       if (stage) {
         label.remove();
         const hit = staged(e);
-        if (hit) stage.onPick({ layer: PICKS[hit.layer.id]!, id: Number(hit.id), at: [e.lngLat.lng, e.lngLat.lat] });
+        if (hit) stage.onPick({ layer: PICKS[hit.layer.id]!, id: Number(hit.id), at: e.lngLat.wrap().toArray() });
         return;
       }
       const layers = ["det-point", "det-fill", "sources", "det-wide-fill", "cells"].filter((l) => m.getLayer(l));

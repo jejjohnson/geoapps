@@ -344,6 +344,14 @@ def nearest_source(
 
 
 # ── reference areas (ref.area) ──────────────────────────────────────────────
+def reference_area_names(session: Session, dataset_id: int) -> set[tuple[str, str]]:
+    """The (kind, name) of every reference area imported from a dataset."""
+    rows = session.execute(
+        select(RefArea.kind, RefArea.name).where(RefArea.dataset_id == dataset_id)
+    )
+    return {(kind, name) for kind, name in rows}
+
+
 def add_reference_area(
     session: Session,
     *,
@@ -356,9 +364,11 @@ def add_reference_area(
     """A basin, country or concession from a registry's file: a region nobody need monitor.
 
     ``area`` is a GeoJSON Polygon or MultiPolygon, repaired where it crosses itself and stored
-    as a MultiPolygon; ``dataset_id`` names the file it came from (URL, licence, checksum).
+    as a MultiPolygon (parts that overlap are merged); ``dataset_id`` names the file it came from (URL, licence, checksum).
     """
-    shape = func.ST_Multi(func.ST_CollectionExtract(func.ST_MakeValid(geom(area)), 3))
+    shape = func.ST_Multi(
+        func.ST_CollectionExtract(func.ST_MakeValid(geom(area), "method=structure"), 3)
+    )
     ref_area = RefArea(name=name, kind=kind, area=shape, dataset_id=dataset_id, attrs=attrs)
     session.add(ref_area)
     session.flush()

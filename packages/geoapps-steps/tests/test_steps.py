@@ -187,10 +187,12 @@ def test_reference_areas_are_imported_once_and_join_by_name(db, tmp_path):
     def feature(name, geometry):
         return {"type": "Feature", "properties": {"NAME": name}, "geometry": geometry}
 
-    apart = [[[lon + 1, lat] for lon, lat in SQUARE["coordinates"][0]]]
+    ring = SQUARE["coordinates"][0]
+    apart, half_over = ([[[lon + by, lat] for lon, lat in ring]] for by in (1, 0.005))
     features = [
         feature("Permian", SQUARE),
         feature("AMU-DAR'YA", SQUARE),
+        feature("AMU-DAR'YA", {"type": "Polygon", "coordinates": half_over}),
         feature("Permian", {"type": "MultiPolygon", "coordinates": [apart]}),
         feature(None, SQUARE),
         feature("a point", {"type": "Point", "coordinates": [0, 0]}),
@@ -200,18 +202,24 @@ def test_reference_areas_are_imported_once_and_join_by_name(db, tmp_path):
     params = {"source": str(path), "kind": "basin", "dataset": "basins", "licence": "CC BY 4.0"}
 
     results = []
-    for extra in ({"name_property": "NAME"}, {"name_property": "NAME"}, {}):
+    named = {"name_property": "NAME"}
+    for extra in (named, named, {}, named | {"kind": "country"}):
         job_id = submit("import_reference_areas", params | extra)
         run_job(job_id)
         with session_scope() as s:
             results.append(repo.get_job(s, job_id))
-    first, again, unnamed = results
+    first, again, unnamed, other_kind = results
     assert first["result"]["areas"] == 2
     assert first["result"]["skipped"] == {"no name": 1, "not a polygon": 1}
     assert again["result"]["unchanged_file"]
     assert unnamed["state"] == "failed" and "no polygon with a name in 'name'" in unnamed["error"]
+    assert other_kind["state"] == "failed" and "already holds this file" in other_kind["error"]
     with session_scope() as s:
         rows = s.execute(select(RefArea.name, func.ST_NumGeometries(RefArea.area))).all()
+        sizes = s.execute(select(RefArea.name, func.ST_Area(RefArea.area))).all()
         (dataset,) = repo.list_datasets(s)
     assert {name: n for name, n in rows} == {"Permian": 2, "Amu-Dar'ya": 1}
+    size = {name: area for name, area in sizes}
+    # two squares that half overlap are one area of one and a half, without a hole
+    assert size["Amu-Dar'ya"] == pytest.approx(0.75 * size["Permian"])
     assert (dataset["n_areas"], dataset["n_detections"]) == (2, 0)

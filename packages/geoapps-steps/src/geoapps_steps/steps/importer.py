@@ -31,19 +31,20 @@ class ImportParams(BaseModel):
     scene_prefix: str = Field(default="import", description="Prefix for scene ids that are missing")
 
 
-def _load(source: str) -> dict:
+def read_source(source: str) -> bytes:
+    """The bytes of a file, from a path or an http(s) URL."""
     if source.startswith(("http://", "https://")):
-        resp = httpx.get(source, timeout=60, follow_redirects=True)
+        resp = httpx.get(source, timeout=300, follow_redirects=True)
         resp.raise_for_status()
-        return resp.json()
-    return json.loads(Path(source).expanduser().read_text())
+        return resp.content
+    return Path(source).expanduser().read_bytes()
 
 
 @etl(name="import_detections", params=ImportParams, writes=("review.detection",))
 def import_detections(p: ImportParams, ctx: StepContext) -> dict:
     """Import a GeoJSON FeatureCollection of detections as predicted rows."""
     kind = get_kind(p.kind)
-    data = _load(p.source)
+    data = json.loads(read_source(p.source))
     marks_fields = set(kind.marks.model_fields)
     imported, skipped = 0, []
     for i, feat in enumerate(data.get("features", [])):

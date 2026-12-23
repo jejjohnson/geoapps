@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { fromDay } from "../../time";
-import type { Days, Plume } from "./view";
+import { fromDay, toDay } from "../../time";
+import { useWidth } from "./useWidth";
+import { kgh, type Days, type Plume } from "./view";
 
 const H = 130;
 const TOP = 18;
@@ -9,13 +9,7 @@ const PAD = 8;
 
 /** The flux of each of a source's plumes over the window, with its uncertainty; a press picks the nearest. */
 export function FluxChart({ plumes, window: [from, to], selected, onPick }: { plumes: Plume[]; window: Days; selected: number | null; onPick: (id: number) => void }) {
-  const svg = useRef<SVGSVGElement>(null);
-  const [W, setW] = useState(330);
-  useEffect(() => {
-    const watch = new ResizeObserver(([entry]) => entry && setW(Math.max(150, entry.contentRect.width)));
-    if (svg.current) watch.observe(svg.current);
-    return () => watch.disconnect();
-  }, []);
+  const [svg, W] = useWidth(150);
 
   const dots = plumes.flatMap((p) => (p.q === null ? [] : [{ ...p, q: p.q }]));
   if (!dots.length) return <p className="hint">None of these plumes has a flux.</p>;
@@ -32,7 +26,7 @@ export function FluxChart({ plumes, window: [from, to], selected, onPick }: { pl
       className="flux"
       height={H}
       role="img"
-      aria-label={`Flux of ${dots.length} plumes over the window, up to ${Math.round(most)} kg/h`}
+      aria-label={`Flux of ${dots.length} plumes over the window, up to ${kgh(most)}`}
       onClick={(e) => {
         const box = e.currentTarget.getBoundingClientRect();
         const far = (p: { t: number; q: number }) => Math.hypot(x(p.t) - (e.clientX - box.left), y(p.q) - (e.clientY - box.top));
@@ -41,20 +35,20 @@ export function FluxChart({ plumes, window: [from, to], selected, onPick }: { pl
     >
       <line className="tb-axis" x1={0} x2={W} y1={TOP} y2={TOP} />
       <text x={0} y={TOP - 5}>
-        {Math.round(most).toLocaleString()} kg/h
+        {kgh(most)}
       </text>
       <line className="tb-axis" x1={0} x2={W} y1={BASE} y2={BASE} />
       <text x={0} y={H - 5}>
         {from}
       </text>
       <text x={W} y={H - 5} textAnchor="end">
-        {new Date(b - 1).toISOString().slice(0, 10)}
+        {toDay(b - 1)}
       </text>
       {drawn.map((p) => (
         <g key={p.id} className={p.id === selected ? "flux-dot on" : "flux-dot"}>
           {p.sigma !== null && <line x1={x(p.t)} x2={x(p.t)} y1={y(p.q + p.sigma)} y2={y(p.q - p.sigma)} />}
           <circle cx={x(p.t)} cy={y(p.q)} r={p.id === selected ? 6.5 : 4}>
-            <title>{`${new Date(p.t).toISOString().slice(0, 10)} · ${Math.round(p.q).toLocaleString()} kg/h`}</title>
+            <title>{`${toDay(p.t)} · ${kgh(p.q)}`}</title>
           </circle>
         </g>
       ))}

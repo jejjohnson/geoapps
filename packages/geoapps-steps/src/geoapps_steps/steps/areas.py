@@ -11,14 +11,13 @@ import hashlib
 import json
 import re
 from collections import Counter, defaultdict
-from pathlib import Path
 from typing import Any, Literal
 
-import httpx
 from pydantic import BaseModel, Field
 
 from geoapps_db import repo
 from geoapps_steps.registry import StepContext, etl
+from geoapps_steps.steps.importer import read_source
 
 
 class ReferenceAreasParams(BaseModel):
@@ -28,14 +27,6 @@ class ReferenceAreasParams(BaseModel):
     licence: str = Field(description="Licence of the file, such as CC BY 4.0")
     attribution: str | None = Field(default=None, description="Credit line of the file")
     name_property: str = Field(default="name", description="The property that holds an area's name")
-
-
-def _read(source: str) -> bytes:
-    if source.startswith(("http://", "https://")):
-        resp = httpx.get(source, timeout=300, follow_redirects=True)
-        resp.raise_for_status()
-        return resp.content
-    return Path(source).expanduser().read_bytes()
 
 
 def _in_words(name: str) -> str:
@@ -73,7 +64,7 @@ def areas_by_name(
 )
 def import_reference_areas(p: ReferenceAreasParams, ctx: StepContext) -> dict:
     """Import basins, countries or concessions from a GeoJSON file as reference areas."""
-    blob = _read(p.source)
+    blob = read_source(p.source)
     features = json.loads(blob).get("features", [])
     areas, skipped = areas_by_name(features, p.name_property)
     if not areas:
@@ -91,6 +82,12 @@ def import_reference_areas(p: ReferenceAreasParams, ctx: StepContext) -> dict:
         run_id=ctx.run_id,
     )
     if not new_file:
+        held = repo.reference_area_names(ctx.session, dataset.id)
+        if held != {(p.kind, name) for name in areas}:
+            raise ValueError(
+                f"{p.dataset!r} already holds this file with other kinds or names, such as "
+                f"{min(held, default=None)}: import it under another dataset name"
+            )
         ctx.info(f"unchanged: dataset {dataset.id} has the same checksum")
         return {"dataset_id": dataset.id, "unchanged_file": True, "areas": len(areas)}
     for name, area in areas.items():

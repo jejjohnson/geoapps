@@ -1,7 +1,7 @@
 // What the Sources app shows at each level (the world, a country or a basin, a source), under
 // one time window. Pure functions: tests/sources-view.test.ts runs them without a browser.
 import type { Feature } from "../../api/client";
-import { addDays, fromDay, toDay } from "../../time";
+import { addDays, fromDay, nextMonth, toDay } from "../../time";
 
 /** How the world is divided: every source is in one country, and in one basin or in none. */
 export type Grouping = "country" | "basin";
@@ -34,6 +34,9 @@ export type Source = {
 export const NO_GROUP = "";
 export const groupLabel = (by: Grouping, group: string): string =>
   group !== NO_GROUP ? group : by === "basin" ? "Outside a basin" : "No country given";
+
+export const kgh = (q: number | null | undefined, none = "no flux"): string =>
+  typeof q === "number" ? `${Math.round(q).toLocaleString()} kg/h` : none;
 
 const number = (x: unknown): number | null => (typeof x === "number" ? x : null);
 const words = (x: unknown, none: string): string => (typeof x === "string" && x ? x : none);
@@ -88,6 +91,15 @@ export function kept(plumes: Plume[], sources: Map<number, Source>, hidden: Hidd
 export function within(plumes: Plume[], [from, to]: Days): Plume[] {
   const [a, b] = [fromDay(from), fromDay(to)];
   return plumes.filter((p) => p.t >= a && p.t < b);
+}
+
+/** The filters, without those that leave this plume out. */
+export function showing(hidden: Hidden, plume: Plume, source: Source): Hidden {
+  return {
+    statuses: hidden.statuses.filter((s) => s !== plume.status),
+    sectors: hidden.sectors.filter((s) => s !== source.sector),
+    sensors: hidden.sensors.filter((s) => s !== plume.sensor),
+  };
 }
 
 /** The window, widened if it has to be to hold this moment. */
@@ -159,7 +171,7 @@ export function perMonth(plumes: Plume[], [from, to]: Days): { month: string; n:
   const n = new Map<string, number>();
   for (let day = `${from.slice(0, 7)}-01`; day < to; ) {
     n.set(day.slice(0, 7), 0);
-    day = `${addDays(day, 31).slice(0, 7)}-01`;
+    day = nextMonth(day);
   }
   for (const p of plumes) {
     const month = toDay(p.t).slice(0, 7);
