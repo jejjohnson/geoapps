@@ -11,7 +11,7 @@ import {
   type FeatureCollection,
   type Stats,
 } from "./api/client";
-import type { CellLayer, ShellContext } from "./context";
+import type { CellLayer, MapStage, ShellContext } from "./context";
 import { JobsPanel } from "./JobsPanel";
 import { BASEMAPS, type BasemapId } from "./map/basemaps";
 import { geometryBounds, MapView, STATUS_COLOR } from "./map/MapView";
@@ -55,11 +55,15 @@ export function App() {
   const [datasets, setDatasets] = useState<DatasetOut[]>([]);
   const [scenes, setScenes] = useState<FeatureCollection>(EMPTY);
   const [cells, setCells] = useState<CellLayer | null>(null);
+  const [stage, setStage] = useState<MapStage | null>(null);
+  const [mapSlot, setMapSlot] = useState<HTMLElement | null>(null);
+  const [bottomSlot, setBottomSlot] = useState<HTMLElement | null>(null);
   const [cogTiles, setCogTiles] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedSourceId, setSelectedSourceId] = useState<number | null>(null);
   const [sourcePick, setSourcePick] = useState<{ id: number } | null>(null);
   const [bounds, setBounds] = useState<BBox | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
   const [focus, setFocus] = useState<[number, number, number, number] | null>(null);
   const [shown, setShown] = useState<Record<Status, boolean>>({ predicted: true, validated: true, rejected: false });
   const [basemap, setBasemap] = useState<BasemapId>(savedBasemap);
@@ -166,6 +170,9 @@ export function App() {
     config,
     user,
     bounds,
+    zoom,
+    mapSlot,
+    bottomSlot,
     detections,
     queue,
     sources,
@@ -187,13 +194,14 @@ export function App() {
     setScenes,
     setCogTiles,
     setCells,
+    setStage,
   };
   const active = apps.find((a) => a.id === tab);
 
   const credits = datasets.filter((d) => d.n_detections > 0);
 
   return (
-    <div className="app">
+    <div className={stage ? "app staged" : "app"}>
       <header className="top">
         <div className="brand">{config?.name ?? "geoapps"}</div>
         {stats && (
@@ -262,6 +270,7 @@ export function App() {
             scenes={scenes}
             cogTiles={cogTiles}
             cells={cells}
+            stage={stage}
             selectedId={selectedId}
             selectedSourceId={selectedSourceId}
             focus={focus}
@@ -277,7 +286,10 @@ export function App() {
               // the Explorer has a view of a source of its own
               if (has("sources") && tab !== "explore") setTab("sources");
             }}
-            onBounds={setBounds}
+            onView={(box, z) => {
+              setBounds(box);
+              setZoom(z);
+            }}
             onBasemapFailed={(id) => {
               if (id !== "offline") {
                 chooseBasemap("offline");
@@ -298,36 +310,40 @@ export function App() {
               </button>
             ))}
           </div>
-          <div className="legend">
-            <div className="row wrap">
-              {(Object.keys(STATUS_COLOR) as Status[]).map((s) => (
-                <label key={s}>
-                  <input type="checkbox" checked={shown[s]} onChange={(e) => setShown({ ...shown, [s]: e.target.checked })} />
-                  <i style={{ background: STATUS_COLOR[s] }} /> {s}
-                </label>
-              ))}
-              <span className="muted">
-                <i className="ring" /> source
-              </span>
-              {cogTiles && (
-                <button className="link" onClick={() => setCogTiles(null)}>
-                  Hide preview
-                </button>
+          <div ref={setMapSlot} />
+          {!stage && (
+            <div className="legend">
+              <div className="row wrap">
+                {(Object.keys(STATUS_COLOR) as Status[]).map((s) => (
+                  <label key={s}>
+                    <input type="checkbox" checked={shown[s]} onChange={(e) => setShown({ ...shown, [s]: e.target.checked })} />
+                    <i style={{ background: STATUS_COLOR[s] }} /> {s}
+                  </label>
+                ))}
+                <span className="muted">
+                  <i className="ring" /> source
+                </span>
+                {cogTiles && (
+                  <button className="link" onClick={() => setCogTiles(null)}>
+                    Hide preview
+                  </button>
+                )}
+              </div>
+              {credits.length > 0 && (
+                <div className="credits">
+                  {credits.map((d) => (
+                    <span key={d.id}>
+                      {d.attribution ?? d.name} · {d.licence}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
-            {credits.length > 0 && (
-              <div className="credits">
-                {credits.map((d) => (
-                  <span key={d.id}>
-                    {d.attribution ?? d.name} · {d.licence}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
           {toast && <div className="toast">{toast}</div>}
         </section>
       </main>
+      <footer ref={setBottomSlot} />
     </div>
   );
 }

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type BBox, type RegionOut } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { geometryBounds } from "../../map/MapView";
+import { addDays, toDay } from "../../time";
 import { ExplorerPanel } from "./ExplorerPanel";
 import { GlobeTab } from "./GlobeTab";
 import { RegionTab } from "./RegionTab";
-import { addDays, decode, encode, open, TAB_PARAM, toDay, type ExplorerState, type Zoom } from "./state";
+import { decode, encode, open, TAB_PARAM, type ExplorerState, type Zoom } from "./state";
 import { TimeWindow } from "./TimeWindow";
 import { useLoad } from "./useLoad";
 

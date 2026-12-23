@@ -2,7 +2,7 @@ import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEv
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef } from "react";
 import type { BBox, FeatureCollection } from "../api/client";
-import type { CellLayer } from "../context";
+import type { CellLayer, MapStage, StagePick } from "../context";
 import { env } from "../env";
 import { basemapStyle, type BasemapId } from "./basemaps";
 
@@ -26,6 +26,31 @@ const DATA_LAYERS = [
   "source-selected",
 ];
 
+/** The colour of what a stage draws: no status, so not one of STATUS_COLOR. */
+const STAGE_COLOR = "#a81e57";
+const STAGE_LAYERS = ["stage-cells", "stage-dots", "stage-fill", "stage-line", "stage-point", "stage-small", "stage-top", "stage-rank", "stage-origin"];
+const PICKS: Record<string, StagePick["layer"]> = {
+  "stage-cells": "cells",
+  "stage-small": "marks",
+  "stage-top": "marks",
+  "stage-fill": "outlines",
+  "stage-point": "outlines",
+};
+const RANK = "stage-rank-";
+
+/** A number as an image: the imagery basemap has no fonts to write it with. */
+function numberImage(n: string): ImageData {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 48;
+  const c = canvas.getContext("2d")!;
+  c.font = `600 ${n.length > 2 ? 20 : 25}px Inter, system-ui, sans-serif`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#fff";
+  c.fillText(n, 24, 25);
+  return c.getImageData(0, 0, 48, 48);
+}
+
 type Props = {
   basemap: BasemapId;
   detections: FeatureCollection;
@@ -35,12 +60,13 @@ type Props = {
   scenes: FeatureCollection;
   cogTiles: string | null;
   cells: CellLayer | null;
+  stage: MapStage | null;
   selectedId: number | null;
   selectedSourceId: number | null;
   focus: [number, number, number, number] | null;
   onSelect: (id: number) => void;
   onSelectSource: (id: number) => void;
-  onBounds: (b: BBox) => void;
+  onView: (b: BBox, zoom: number) => void;
   onBasemapFailed: (id: BasemapId) => void;
 };
 
@@ -166,6 +192,38 @@ export function MapView(p: Props) {
         "circle-stroke-width": 3,
       },
     });
+    addStageLayers(m);
+  }
+
+  // what an app draws in place of the layers above
+  function addStageLayers(m: maplibregl.Map) {
+    for (const id of ["stage-cells", "stage-marks", "stage-outlines", "stage-origin", "stage-dots"])
+      if (!m.getSource(id)) m.addSource(id, { type: "geojson", data: empty() });
+    const selected: maplibregl.ExpressionSpecification = ["boolean", ["get", "selected"], false];
+    m.addLayer({ id: "stage-cells", type: "fill", source: "stage-cells", paint: { "fill-color": ["get", "color"], "fill-opacity": 0.88, "fill-outline-color": "#ffffff" } });
+    m.addLayer({ id: "stage-dots", type: "circle", source: "stage-dots", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 1.5, 7, 4], "circle-color": "#6b7280", "circle-opacity": 0.55 } });
+    m.addLayer({ id: "stage-fill", type: "fill", source: "stage-outlines", filter: ["!=", ["geometry-type"], "Point"], paint: { "fill-color": STAGE_COLOR, "fill-opacity": ["case", selected, 0.4, 0.06] } });
+    m.addLayer({
+      id: "stage-line", type: "line", source: "stage-outlines", filter: ["!=", ["geometry-type"], "Point"],
+      paint: { "line-color": STAGE_COLOR, "line-width": ["case", selected, 2.5, 0.8], "line-opacity": ["case", selected, 1, 0.6] },
+    });
+    m.addLayer({
+      id: "stage-point", type: "circle", source: "stage-outlines", filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-radius": 12, "circle-color": STAGE_COLOR, "circle-opacity": ["case", selected, 0.4, 0.06], "circle-stroke-color": STAGE_COLOR, "circle-stroke-width": 1.5 },
+    });
+    m.addLayer({
+      id: "stage-small", type: "circle", source: "stage-marks", filter: ["!", ["has", "rank"]],
+      paint: { "circle-radius": 4, "circle-color": STAGE_COLOR, "circle-opacity": 0.5, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1 },
+    });
+    m.addLayer({
+      id: "stage-top", type: "circle", source: "stage-marks", filter: ["has", "rank"], layout: { "circle-sort-key": ["-", ["get", "rank"]] },
+      paint: { "circle-radius": ["get", "radius"], "circle-color": STAGE_COLOR, "circle-opacity": 0.82, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.5 },
+    });
+    m.addLayer({
+      id: "stage-rank", type: "symbol", source: "stage-marks", filter: ["has", "rank"],
+      layout: { "icon-image": ["concat", RANK, ["to-string", ["get", "rank"]]], "icon-padding": 0, "symbol-sort-key": ["get", "rank"] },
+    });
+    m.addLayer({ id: "stage-origin", type: "circle", source: "stage-origin", paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": "#111827", "circle-stroke-width": 2.5 } });
   }
 
   function sync() {
@@ -183,6 +241,16 @@ export function MapView(p: Props) {
     put("watches", cur.watches);
     put("scenes", cur.scenes);
     put("cells", cur.cells?.data ?? null);
+    const { stage } = cur;
+    put("stage-cells", stage?.cells ?? null);
+    put("stage-marks", stage?.marks ?? null);
+    put("stage-outlines", stage?.outlines ?? null);
+    put("stage-dots", stage?.dots ?? null);
+    const at = stage?.origin ?? null;
+    (m.getSource("stage-origin") as GeoJSONSource).setData(at ? { type: "Point", coordinates: at } : empty());
+    // hidden, not emptied, so leaving a stage does not send every outline again
+    for (const id of DATA_LAYERS) m.setLayoutProperty(id, "visibility", stage ? "none" : "visible");
+    for (const id of STAGE_LAYERS) m.setLayoutProperty(id, "visibility", stage ? "visible" : "none");
     const sel = cur.selectedId ?? -1;
     m.setFilter("det-selected", ["all", ["!=", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
     m.setFilter("det-selected-point", ["all", ["==", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
@@ -214,11 +282,11 @@ export function MapView(p: Props) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if (env.DEV) (window as any).__geoappsMap = m; // for debugging in the console
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
-    m.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "top-left");
+    m.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
 
     const emitBounds = () => {
       const b = m.getBounds();
-      latest.current.onBounds([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+      latest.current.onView([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], m.getZoom());
     };
 
     // every style load (the first one and each basemap switch) gets the data layers back
@@ -229,7 +297,27 @@ export function MapView(p: Props) {
       sync();
     });
 
+    m.on("styleimagemissing", ({ id }) => {
+      if (id.startsWith(RANK) && !m.hasImage(id)) m.addImage(id, numberImage(id.slice(RANK.length)), { pixelRatio: 2 });
+    });
+
+    // on a stage, the feature under the pointer, or within a finger's width of it
+    const label = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "stage-label" });
+    const staged = (e: MapMouseEvent): MapGeoJSONFeature | undefined => {
+      const layers = Object.keys(PICKS).filter((l) => m.getLayer(l));
+      const { x, y } = e.point;
+      const near: [maplibregl.PointLike, maplibregl.PointLike] = [[x - 8, y - 8], [x + 8, y + 8]];
+      return m.queryRenderedFeatures(e.point, { layers })[0] ?? m.queryRenderedFeatures(near, { layers })[0];
+    };
+
     const pick = (e: MapMouseEvent) => {
+      const { stage } = latest.current;
+      if (stage) {
+        label.remove();
+        const hit = staged(e);
+        if (hit) stage.onPick({ layer: PICKS[hit.layer.id]!, id: Number(hit.id), at: [e.lngLat.lng, e.lngLat.lat] });
+        return;
+      }
       const layers = ["det-point", "det-fill", "sources", "det-wide-fill", "cells"].filter((l) => m.getLayer(l));
       const hits: MapGeoJSONFeature[] = m.queryRenderedFeatures(e.point, { layers });
       const det = hits.find((h) => h.layer.id === "det-point" || h.layer.id === "det-fill");
@@ -242,7 +330,16 @@ export function MapView(p: Props) {
       else if (cell) latest.current.cells?.onPick?.(String(cell.properties.id));
     };
     m.on("click", pick);
+    m.on("mouseout", () => label.remove());
     m.on("mousemove", (e) => {
+      if (latest.current.stage) {
+        const hit = staged(e);
+        m.getCanvas().style.cursor = hit ? "pointer" : "";
+        if (hit?.properties.label) label.setLngLat(e.lngLat).setText(String(hit.properties.label)).addTo(m);
+        else label.remove();
+        return;
+      }
+      label.remove();
       const layers = ["det-point", "det-fill", "sources", "det-wide-fill", ...(latest.current.cells?.onPick ? ["cells"] : [])].filter((l) => m.getLayer(l));
       m.getCanvas().style.cursor = m.queryRenderedFeatures(e.point, { layers }).length ? "pointer" : "";
     });
@@ -280,7 +377,7 @@ export function MapView(p: Props) {
   }, [p.basemap]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(sync, [p.detections, p.sources, p.facilities, p.watches, p.scenes, p.cells, p.selectedId, p.selectedSourceId]);
+  useEffect(sync, [p.detections, p.sources, p.facilities, p.watches, p.scenes, p.cells, p.stage, p.selectedId, p.selectedSourceId]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncCog, [p.cogTiles]);
 

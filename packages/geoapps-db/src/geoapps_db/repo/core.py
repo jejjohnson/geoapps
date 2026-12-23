@@ -7,7 +7,18 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from geoapps_db.models import Alert, Assertion, Dataset, Detection, Etl, Job, Run, Source, Xref
+from geoapps_db.models import (
+    Alert,
+    Assertion,
+    Dataset,
+    Detection,
+    Etl,
+    Job,
+    RefArea,
+    Run,
+    Source,
+    Xref,
+)
 from geoapps_db.repo._util import iso
 
 
@@ -59,15 +70,19 @@ def register_dataset(
 
 
 def list_datasets(session: Session) -> list[dict[str, Any]]:
-    """Every dataset with how many detections it contributed: the credits for the map."""
+    """Every dataset with how many detections and areas it contributed: the credits for the map."""
     n = (
         select(Detection.dataset_id, func.count().label("n"))
         .group_by(Detection.dataset_id)
         .subquery()
     )
+    areas = (
+        select(RefArea.dataset_id, func.count().label("n")).group_by(RefArea.dataset_id).subquery()
+    )
     rows = session.execute(
-        select(Dataset, func.coalesce(n.c.n, 0))
+        select(Dataset, func.coalesce(n.c.n, 0), func.coalesce(areas.c.n, 0))
         .outerjoin(n, n.c.dataset_id == Dataset.id)
+        .outerjoin(areas, areas.c.dataset_id == Dataset.id)
         .order_by(Dataset.fetched_at.desc())
     ).all()
     return [
@@ -80,9 +95,10 @@ def list_datasets(session: Session) -> list[dict[str, Any]]:
             "sha256": d.sha256,
             "n_records": d.n_records,
             "n_detections": int(k),
+            "n_areas": int(m),
             "fetched_at": iso(d.fetched_at),
         }
-        for d, k in rows
+        for d, k, m in rows
     ]
 
 

@@ -797,6 +797,8 @@ export interface components {
             n_records: number | null;
             /** N Detections */
             n_detections: number;
+            /** N Areas */
+            n_areas: number;
             /** Fetched At */
             fetched_at: string | null;
         };

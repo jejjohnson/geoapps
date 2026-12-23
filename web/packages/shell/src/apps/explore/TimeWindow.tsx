@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent, type KeyboardEvent } from "react";
 import type { WeekOut } from "../../api/client";
-import { daysBetween, moveWindow, presets } from "./state";
+import { daysBetween, moveWindow } from "../../time";
+import { presets } from "./state";
 
 type Props = {
   weeks: WeekOut[];

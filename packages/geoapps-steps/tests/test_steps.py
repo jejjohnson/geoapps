@@ -176,3 +176,42 @@ def test_attach_sources_founds_joins_and_waits_for_review(db):
     assert (again["attached"], again["founded"]) == (1, [])
     with session_scope() as s:
         assert s.get(Detection, earlier).source_id == source_of[founder]
+
+
+def test_reference_areas_are_imported_once_and_join_by_name(db, tmp_path):
+    from sqlalchemy import func, select
+
+    from geoapps_db import repo, session_scope
+    from geoapps_db.models import RefArea
+
+    def feature(name, geometry):
+        return {"type": "Feature", "properties": {"NAME": name}, "geometry": geometry}
+
+    apart = [[[lon + 1, lat] for lon, lat in SQUARE["coordinates"][0]]]
+    features = [
+        feature("Permian", SQUARE),
+        feature("AMU-DAR'YA", SQUARE),
+        feature("Permian", {"type": "MultiPolygon", "coordinates": [apart]}),
+        feature(None, SQUARE),
+        feature("a point", {"type": "Point", "coordinates": [0, 0]}),
+    ]
+    path = tmp_path / "basins.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
+    params = {"source": str(path), "kind": "basin", "dataset": "basins", "licence": "CC BY 4.0"}
+
+    results = []
+    for extra in ({"name_property": "NAME"}, {"name_property": "NAME"}, {}):
+        job_id = submit("import_reference_areas", params | extra)
+        run_job(job_id)
+        with session_scope() as s:
+            results.append(repo.get_job(s, job_id))
+    first, again, unnamed = results
+    assert first["result"]["areas"] == 2
+    assert first["result"]["skipped"] == {"no name": 1, "not a polygon": 1}
+    assert again["result"]["unchanged_file"]
+    assert unnamed["state"] == "failed" and "no polygon with a name in 'name'" in unnamed["error"]
+    with session_scope() as s:
+        rows = s.execute(select(RefArea.name, func.ST_NumGeometries(RefArea.area))).all()
+        (dataset,) = repo.list_datasets(s)
+    assert {name: n for name, n in rows} == {"Permian": 2, "Amu-Dar'ya": 1}
+    assert (dataset["n_areas"], dataset["n_detections"]) == (2, 0)

@@ -332,6 +332,30 @@ def test_reference_areas_are_kept_apart_from_monitoring(session):
         )
 
 
+def test_a_source_is_in_the_smallest_basin_around_it(session):
+    dataset, _ = repo.register_dataset(session, name="basins", sha256="ef" * 32)
+    # the inner outline crosses itself, as some published ones do: a bow tie, repaired on the way in
+    bow_tie = {
+        "type": "Polygon",
+        "coordinates": [
+            [[-103.6, 31.8], [-103.4, 32.0], [-103.4, 31.8], [-103.6, 32.0], [-103.6, 31.8]]
+        ],
+    }
+    for name, kind, area in (
+        ("Permian", "basin", box(-104, 31, -103, 33)),
+        ("Delaware", "basin", bow_tie),
+        ("United States", "country", box(-103.6, 31.8, -103.4, 32.0)),
+    ):
+        repo.add_reference_area(session, name=name, kind=kind, area=area, dataset_id=dataset.id)
+    for name, lon in (("inside both", -103.59), ("in one", -103.2), ("outside", -90.0)):
+        repo.add_source(session, name, lon, 31.9, event_kind=KIND)
+    basins = {
+        f["properties"]["name"]: f["properties"]["basin"]
+        for f in repo.sources_geojson(session)["features"]
+    }
+    assert basins == {"inside both": "Delaware", "in one": "Permian", "outside": None}
+
+
 def test_looks_without_a_scene_id_still_count_once(session):
     pads(session)
     basin = repo.add_location(session, name="basin", area=BASIN, by="eman")

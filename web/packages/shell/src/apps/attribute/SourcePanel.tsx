@@ -1,217 +1,437 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { api, type Feature, type Proposal, type SourceDetail } from "../../api/client";
-import { STATUS_COLOR } from "../../map/MapView";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import type { BBox, Feature, FeatureCollection } from "../../api/client";
+import type { MapStage, ShellContext, StagePick } from "../../context";
+import { geometryBounds } from "../../map/MapView";
+import { toDay } from "../../time";
+import { FilterBox } from "./FilterBox";
+import { FluxChart } from "./FluxChart";
+import { SourceRecord } from "./SourceRecord";
+import { TimeBar } from "./TimeBar";
+import {
+  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, sourcesOf, within,
+  type Active, type Days, type Grouping, type Hidden, type Order,
+} from "./view";
 
-type Props = {
-  sources: Feature[];
-  selectedSourceId: number | null;
-  onSelectSource: (id: number | null) => void;
-  onSelectDetection: (id: number) => void;
-  onChanged: (message: string) => void;
+/** How many sources a country or basin numbers on the map and lists, before asking for more. */
+const TOP = 20;
+const GROUPS_SHOWN = 8;
+const HEXAGON_PX = 11;
+// one hue, light to dark: the more sources, the darker
+const STEPS = [
+  { from: 1, color: "#f0bfd1" },
+  { from: 2, color: "#e08cab" },
+  { from: 5, color: "#c95583" },
+  { from: 10, color: "#a81e57" },
+  { from: 25, color: "#6d0f38" },
+];
+
+const kgh = (q: number | null) => (q === null ? "no flux" : `${Math.round(q).toLocaleString()} kg/h`);
+const count = (n: number, noun: string) => `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
+const markRadius = (q: number | null) => (q === null ? 9 : Math.min(26, 9 + Math.sqrt(q) / 14));
+const collection = (features: Feature[]): FeatureCollection => ({ type: "FeatureCollection", features });
+const boxAround = (active: Active[]) => geometryBounds(active.map((a) => ({ type: "Point", coordinates: a.source.at }))) as BBox | null;
+
+type View = {
+  by: Grouping;
+  /** The country or basin that is open, or null for the world. */
+  group: string | null;
+  /** The window, or null until someone moves it: then it follows the newest plume. */
+  window: Days | null;
+  order: Order;
+  hidden: Hidden;
+  /** Whether the plumes with no source are drawn too. */
+  loose: boolean;
+};
+// the view to come back to after a visit to another app
+let left: View = {
+  by: "country",
+  group: null,
+  window: null,
+  order: "flux",
+  hidden: { statuses: ["rejected"], sectors: [], sensors: [] },
+  loose: false,
 };
 
-const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : "—");
-const kgh = (x?: number | null) => (typeof x === "number" ? `${Math.round(x).toLocaleString()} kg/h` : "—");
-
-/** One flux per detection along time: a strip, so a source's history reads at a glance. */
-function FluxStrip({ detail, onPick }: { detail: SourceDetail; onPick: (id: number) => void }) {
-  const dets = detail.detections;
-  if (!dets.length) return null;
-  const t = dets.map((d) => new Date(d.observed_at).getTime());
-  const t0 = Math.min(...t), t1 = Math.max(...t);
-  const qmax = Math.max(1, ...dets.map((d) => d.q_kg_h ?? 0));
-  const W = 300, H = 64, pad = 6;
-  const x = (ti: number) => (t1 === t0 ? W / 2 : pad + ((ti - t0) / (t1 - t0)) * (W - 2 * pad));
-  const y = (q: number | null | undefined) => H - pad - ((q ?? 0) / qmax) * (H - 2 * pad);
-  return (
-    <svg className="strip" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Flux of each detection over time">
-      {detail.events.map((e) => (
-        <rect
-          key={e.id}
-          x={x(new Date(e.t_b).getTime()) - 3}
-          width={Math.max(6, x(new Date(e.t_c).getTime()) - x(new Date(e.t_b).getTime()) + 6)}
-          y={2}
-          height={H - 4}
-          rx={3}
-          className="strip-event"
-        />
-      ))}
-      <line x1={pad} x2={W - pad} y1={H - pad} y2={H - pad} className="strip-axis" />
-      {dets.map((d, i) => (
-        <circle
-          key={d.id}
-          cx={x(t[i])}
-          cy={y(d.q_kg_h)}
-          r={d.q_kg_h == null ? 2.5 : 3.5}
-          fill={STATUS_COLOR[d.status as keyof typeof STATUS_COLOR] ?? "#999"}
-          onClick={() => onPick(d.id)}
-        >
-          <title>{`${day(d.observed_at)} · ${kgh(d.q_kg_h)} · ${d.status}`}</title>
-        </circle>
-      ))}
-    </svg>
-  );
-}
-
-/** Apps 2 and 4: one source's history, its events, and who is behind it. */
-export function SourcePanel({ sources, selectedSourceId, onSelectSource, onSelectDetection, onChanged }: Props) {
-  const [detail, setDetail] = useState<SourceDetail | null>(null);
-  const [proposals, setProposals] = useState<Proposal[] | null>(null);
-  const [filter, setFilter] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
+/** The Sources app: the world, a country or a basin, and a source, one at a time under one time window. */
+export function SourcePanel({ shell }: { shell: ShellContext }) {
+  const { setStage, selectSource, setSelected, focus, selectedSourceId, selectedId, zoom } = shell;
+  const [view, setView] = useState(left);
   useEffect(() => {
-    setProposals(null);
-    setError(null);
-    if (selectedSourceId == null) return setDetail(null);
-    api.source(selectedSourceId).then(setDetail, (e) => setError(String(e)));
-  }, [selectedSourceId]);
+    left = view;
+  }, [view]);
+  const change = useCallback((part: Partial<View>) => setView((v) => ({ ...v, ...part })), []);
+  const [shown, setShown] = useState(TOP);
+  const [allGroups, setAllGroups] = useState(false);
+  const [allOutlines, setAllOutlines] = useState(false);
+  const { by, group, order, hidden, loose } = view;
+  // a full record still leaves out the rejected plumes, unless someone asked for them
+  const rejected = hidden.statuses.filter((s) => s === "rejected");
 
-  const ranked = useMemo(() => {
-    const f = filter.trim().toLowerCase();
-    return sources
-      .filter((s) => !f || [s.properties?.name, s.properties?.country, s.properties?.sector].some((v) => String(v ?? "").toLowerCase().includes(f)))
-      .sort((a, b) => Number(b.properties?.n_detections ?? 0) - Number(a.properties?.n_detections ?? 0))
-      .slice(0, 300);
-  }, [sources, filter]);
+  // ── what the window holds ─────────────────────────────────────────────────
+  const sources = useMemo(() => sourcesOf(shell.sources.features), [shell.sources]);
+  const everyPlume = useMemo(() => plumesOf(shell.detections.features), [shell.detections]);
+  const plumes = useMemo(() => kept(everyPlume, sources, hidden), [everyPlume, sources, hidden]);
+  const range = useMemo(() => barRange(everyPlume, toDay(Date.now())), [everyPlume]);
+  const windows = useMemo(() => (range ? presets(everyPlume, range) : []), [everyPlume, range]);
+  const days = view.window ?? windows[0]?.window ?? null;
+  const [from, to] = days ?? ["", ""];
+  const current = useMemo(() => (from ? within(plumes, [from, to]) : []), [plumes, from, to]);
+  const active = useMemo(() => activeSources(current, sources), [current, sources]);
+  const inGroup = useMemo(() => (group === null ? [] : ranked(active.filter((a) => a.source[by] === group), order)), [active, group, by, order]);
+  const source = selectedSourceId === null ? undefined : sources.get(selectedSourceId);
+  const level = source ? "source" : group !== null ? "group" : "world";
+  const own = useMemo(() => active.find((a) => a.source.id === source?.id)?.plumes ?? [], [active, source]);
+  // the plume picked, or the newest in the window
+  const plume = own.find((p) => p.id === selectedId) ?? own.at(-1);
+  const free = useMemo(() => (loose ? current.filter((p) => p.source === null) : []), [loose, current]);
+  const months = useMemo(() => {
+    if (!range) return [];
+    const here = (p: (typeof plumes)[number]) => {
+      const s = p.source === null ? undefined : sources.get(p.source);
+      if (source) return s === source;
+      return s ? group === null || s[by] === group : loose && group === null;
+    };
+    return perMonth(plumes.filter(here), range);
+  }, [plumes, range, sources, source, group, by, loose]);
 
-  async function propose() {
-    if (!detail) return;
-    try {
-      setProposals(await api.propose(detail.id));
-    } catch (e) {
-      setError(String(e));
-    }
-  }
+  // ── moving between the levels ─────────────────────────────────────────────
+  const openWorld = useCallback(() => {
+    selectSource(null);
+    change({ group: null });
+    const box = boxAround(active);
+    if (box) focus(box);
+  }, [selectSource, change, focus, active]);
+  const openGroup = useCallback(
+    (to: string) => {
+      selectSource(null);
+      setShown(TOP);
+      change({ group: to });
+      const inside = active.filter((a) => a.source[by] === to);
+      const box = boxAround(inside) ?? geometryBounds([...sources.values()].filter((s) => s[by] === to).map((s) => ({ type: "Point", coordinates: s.at })));
+      if (box) focus(box as BBox);
+    },
+    [selectSource, change, focus, active, sources, by],
+  );
+  const openSource = useCallback(
+    (id: number) => {
+      setAllOutlines(false);
+      setSelected(null);
+      selectSource(id);
+    },
+    [setSelected, selectSource],
+  );
+  // a source opened from anywhere (another app, the find box) has its own group above it
+  useEffect(() => {
+    if (source && source[by] !== group) change({ group: source[by] });
+  }, [source, by, group, change]);
+  // and a plume of it picked there is in the window, widened if it has to be
+  useEffect(() => {
+    const picked = everyPlume.find((p) => p.id === selectedId);
+    if (!source || !days || picked?.source !== source.id) return;
+    const window = around(days, picked.t);
+    if (window !== days) change({ window });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source?.id, everyPlume]);
+  // the map frames the plume shown, with its source
+  const plumeId = plume?.id;
+  useEffect(() => {
+    if (!source || !plume) return;
+    const box = geometryBounds([plume.geometry, { type: "Point", coordinates: source.at }]);
+    if (box) focus(box);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source?.id, plumeId, focus]);
 
-  async function decide(p: Proposal, confirm: boolean) {
-    try {
-      await api.decide(p.id, confirm, detail?.first_seen ?? undefined);
-      setDetail(await api.source(detail!.id));
-      setProposals((ps) => ps?.filter((x) => x.id !== p.id) ?? null);
-      onChanged(confirm ? "Attribution confirmed" : "Proposal rejected");
-    } catch (e) {
-      setError(String(e));
-    }
-  }
+  // ── the map ───────────────────────────────────────────────────────────────
+  const cells = useMemo(() => (level === "world" ? hexagons(active, zoom ?? 1, HEXAGON_PX) : []), [level, active, zoom]);
+  const onPick = useCallback(
+    (pick: StagePick) => {
+      if (pick.layer === "cells") {
+        const hit = nearest(cells[pick.id]?.active ?? [], pick.at);
+        if (hit) openGroup(hit.source[by]);
+      } else if (pick.layer === "marks") openSource(pick.id);
+      else setSelected(pick.id);
+    },
+    [cells, by, openGroup, openSource, setSelected],
+  );
+  const stage = useMemo<MapStage>(() => {
+    const point = (id: number, at: [number, number], properties: Feature["properties"]): Feature => ({ type: "Feature", id, geometry: { type: "Point", coordinates: at }, properties });
+    const drawn = allOutlines ? own : plume ? [plume] : [];
+    return {
+      cells: collection(
+        cells.map(({ ring, active: inside }, id) => ({
+          type: "Feature",
+          id,
+          geometry: { type: "Polygon", coordinates: [ring] },
+          properties: { color: STEPS.filter((s) => inside.length >= s.from).at(-1)!.color, label: count(inside.length, "source") },
+        })),
+      ),
+      marks: collection(
+        level === "group"
+          ? inGroup.map((a, i) =>
+              point(a.source.id, a.source.at, {
+                label: `${a.source.name} · ${kgh(a.q)} · ${count(a.plumes.length, "plume")}`,
+                ...(i < shown ? { rank: i + 1, radius: markRadius(a.q) } : {}),
+              }),
+            )
+          : [],
+      ),
+      outlines: collection(
+        drawn.map((p) => ({ type: "Feature", id: p.id, geometry: p.geometry, properties: { selected: p === plume, label: `${toDay(p.t)} · ${kgh(p.q)}` } })),
+      ),
+      origin: source && level === "source" ? source.at : null,
+      dots: collection(level === "world" ? free.flatMap((p) => dotOf(p)) : []),
+      onPick,
+    };
+  }, [cells, level, inGroup, shown, allOutlines, own, plume, source, free, onPick]);
+  useEffect(() => setStage(stage), [stage, setStage]);
+  useEffect(() => () => setStage(null), [setStage]);
 
-  if (detail)
+  if (!range || !days)
     return (
       <div className="panel-body">
-        <button className="link" onClick={() => onSelectSource(null)}>
-          ← All sources
-        </button>
-        <div className="card">
-          <div className="card-head">
-            <strong>{detail.name}</strong>
-            <span className="pill">{detail.status}</span>
-          </div>
-          <dl className="marks">
-            <dt>Country</dt>
-            <dd>{detail.country ?? "—"}</dd>
-            <dt>Sector</dt>
-            <dd>{detail.sector ?? "—"}</dd>
-            <dt>Type</dt>
-            <dd>{detail.source_type === "unknown" ? "—" : detail.source_type}</dd>
-            <dt>Seen</dt>
-            <dd>
-              {day(detail.first_seen)} → {day(detail.last_seen)}
-            </dd>
-            <dt>Detections</dt>
-            <dd>{detail.detections.length}</dd>
-            {detail.xrefs.map((x) => (
-              <Fragment key={`${x.provider}/${x.record_id}`}>
-                <dt>{x.provider}</dt>
-                <dd className="mono">{x.record_id}</dd>
-              </Fragment>
-            ))}
-          </dl>
-          <FluxStrip detail={detail} onPick={onSelectDetection} />
-          <p className="hint">Each dot is a detection (height = flux); shaded spans are events.</p>
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <strong>Events</strong>
-            <span className="muted">{detail.events.length}</span>
-          </div>
-          {detail.events.length === 0 && <p className="hint">Events are chained from validated detections only.</p>}
-          <table className="table">
-            <tbody>
-              {detail.events.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    {day(e.t_b)}
-                    {e.t_c !== e.t_b && <> → {day(e.t_c)}</>}
-                  </td>
-                  <td>{e.n_detections}×</td>
-                  <td>{kgh(e.q_mean_kg_h)}</td>
-                  <td>
-                    <span className={`pill pill-${e.status === "open" ? "raised" : "seen"}`}>{e.status}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="hint">With no clear looks recorded, an event closes after 30 days without a plume.</p>
-        </div>
-
-        <div className="card">
-          <div className="card-head">
-            <strong>Who is behind it</strong>
-          </div>
-          {detail.who ? (
-            <dl className="marks">
-              <dt>Facility</dt>
-              <dd>{String(detail.who.facility.name)}</dd>
-              <dt>Asset</dt>
-              <dd>{detail.who.asset ? String(detail.who.asset.name) : "—"}</dd>
-              <dt>Operator</dt>
-              <dd>{detail.who.operator ? String(detail.who.operator.org) : "—"}</dd>
-              <dt>Government</dt>
-              <dd>{detail.who.governments.map((g) => String(g.org)).join(", ") || "—"}</dd>
-            </dl>
-          ) : (
-            <p className="hint">Not attributed yet. Facilities come from an inventory import or an analyst.</p>
-          )}
-          <button className="btn" onClick={propose}>
-            Find nearby facilities
-          </button>
-          {proposals && proposals.length === 0 && <p className="hint">No facility within 2 km.</p>}
-          {proposals?.map((p) => (
-            <div key={p.id} className="row spread">
-              <span>
-                #{p.facility_id} · {Math.round(p.distance_m)} m · p = {p.score.toFixed(2)}
-              </span>
-              <span className="row">
-                <button className="btn btn-small" onClick={() => decide(p, true)}>
-                  Confirm
-                </button>
-                <button className="btn btn-small" onClick={() => decide(p, false)}>
-                  Reject
-                </button>
-              </span>
-            </div>
-          ))}
-          {error && <p className="error">{error}</p>}
-        </div>
+        <p className="empty">No plumes yet. Import some from the Jobs tab.</p>
       </div>
     );
 
+  const hasBasins = [...sources.values()].some((s) => s.basin);
+  const windowText = `${from} to ${toDay(Date.parse(to) - 1)}`;
+  const listed = groups(active, by);
+  const nGroups = listed.filter((g) => g.group).length;
+  const most = Math.max(1, ...listed.map((g) => g.n));
+
   return (
     <div className="panel-body">
-      <input className="input" placeholder="Filter by name, country or sector" value={filter} onChange={(e) => setFilter(e.target.value)} />
-      {sources.length === 0 && <p className="empty">No sources yet. Import plumes from the Jobs tab.</p>}
-      <ol className="list">
-        {ranked.map((s) => (
-          <li key={String(s.id)} onClick={() => onSelectSource(s.id as number)}>
-            <span className="mono">{String(s.properties?.name)}</span>
-            <span className="muted ellipsis">{String(s.properties?.country ?? "")}</span>
-            <span className="prio">{String(s.properties?.n_detections ?? 0)}</span>
-          </li>
-        ))}
-      </ol>
-      {error && <p className="error">{error}</p>}
+      {level !== "world" && (
+        <nav className="crumbs" aria-label="Breadcrumb">
+          <button className="link" onClick={openWorld}>
+            World
+          </button>
+          {" › "}
+          <button className="link" disabled={level === "group"} onClick={() => openGroup(group!)}>
+            {groupLabel(by, group ?? "")}
+          </button>
+          {source && <> › {source.name}</>}
+        </nav>
+      )}
+
+      {level === "world" && (
+        <>
+          <Heading title={count(active.length, "source")} below={`${count(current.length - current.filter((p) => p.source === null).length, "plume")}, ${windowText}`} />
+          <Choice
+            label="Group the sources by"
+            options={{ country: "By country", basin: "By basin" }}
+            value={by}
+            disabled={hasBasins ? undefined : { basin: "No basins yet: import them with the import_reference_areas step in Jobs" }}
+            onChange={(to) => {
+              setAllGroups(false);
+              change({ by: to });
+            }}
+          />
+          <ol className="groups">
+            {(allGroups ? listed : listed.filter((g, i) => i < GROUPS_SHOWN || !g.group)).map((g) => (
+              <li key={g.group}>
+                <button onClick={() => openGroup(g.group)}>
+                  <span className={g.group ? "ellipsis" : "ellipsis muted"}>{groupLabel(by, g.group)}</span>
+                  <span className="num">{g.n.toLocaleString()}</span>
+                  <i style={{ width: `${(100 * g.n) / most}%` }} />
+                </button>
+              </li>
+            ))}
+          </ol>
+          {nGroups > GROUPS_SHOWN && (
+            <button className="link" onClick={() => setAllGroups(!allGroups)}>
+              {allGroups ? "Show fewer" : `Show all ${nGroups} ${by === "basin" ? "basins" : "countries"}`}
+            </button>
+          )}
+          {loose && <p className="hint">Grey dots: {count(free.length, "plume")} with no source.</p>}
+        </>
+      )}
+
+      {level === "group" && (
+        <>
+          <Heading title={`${groupLabel(by, group!)}: ${count(inGroup.length, "source")}`} below={`${count(inGroup.reduce((n, a) => n + a.plumes.length, 0), "plume")}, ${windowText}`} />
+          <Choice label="Order" options={{ flux: "Largest mean flux", plumes: "Most plumes" }} value={order} onChange={(to) => change({ order: to })} />
+          {inGroup.length === 0 && <p className="empty">No plumes from a source here in this window. Move the time bar, or change the filters.</p>}
+          <ol className="ranks">
+            {inGroup.slice(0, shown).map((a, i) => (
+              <li key={a.source.id}>
+                <button onClick={() => openSource(a.source.id)}>
+                  <i className="num">{i + 1}</i>
+                  <span>
+                    <span className="ellipsis">{a.source.type}</span>
+                    <small className="ellipsis">{a.source.name}</small>
+                  </span>
+                  <span className="num">
+                    {kgh(a.q)}
+                    <small>{count(a.plumes.length, "plume")}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {inGroup.length > shown && (
+            <button className="link" onClick={() => setShown(shown + TOP)}>
+              Show {Math.min(TOP, inGroup.length - shown)} more of {(inGroup.length - shown).toLocaleString()} (small dots on the map)
+            </button>
+          )}
+        </>
+      )}
+
+      {source && (
+        <>
+          <Heading title={source.type} below={[source.name, source.sector, groupLabel("country", source.country), source.basin].filter(Boolean).join(" · ")} />
+          {plume ? (
+            <>
+              <div className="row spread">
+                <button className="btn step" aria-label="Earlier plume" disabled={plume === own[0]} onClick={() => setSelected(own[own.indexOf(plume) - 1]!.id)}>
+                  ‹
+                </button>
+                <div className="reading">
+                  <strong className="num">
+                    {kgh(plume.q)}
+                    {plume.q !== null && plume.sigma !== null && ` ± ${Math.round(plume.sigma).toLocaleString()}`}
+                  </strong>
+                  <span className="muted">
+                    {toDay(plume.t)}, {plume.sensor}
+                  </span>
+                  <span className={`pill pill-${plume.status}`}>{plume.status}</span>
+                </div>
+                <button className="btn step" aria-label="Later plume" disabled={plume === own.at(-1)} onClick={() => setSelected(own[own.indexOf(plume) + 1]!.id)}>
+                  ›
+                </button>
+              </div>
+              <p className="hint">
+                Plume {own.indexOf(plume) + 1} of {own.length} in this window
+              </p>
+              <FluxChart plumes={own} window={days} selected={plume.id} onPick={setSelected} />
+              {own.length > 1 && (
+                <button className={allOutlines ? "btn btn-on" : "btn"} aria-pressed={allOutlines} onClick={() => setAllOutlines(!allOutlines)}>
+                  {allOutlines ? "Show only this outline" : `Show all ${own.length} outlines`}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="empty">No plumes detected in this window. That can mean no clear view, so it does not show that the source stopped.</p>
+          )}
+          <FullRecord
+            all={everyPlume.filter((p) => p.source === source.id && (p.status !== "rejected" || !rejected.length))}
+            own={own.length}
+            onOpen={(window) => change({ window, hidden: { statuses: rejected, sectors: [], sensors: [] } })}
+          />
+          <SourceRecord id={source.id} onChanged={shell.changed} />
+        </>
+      )}
+
+      {shell.mapSlot &&
+        createPortal(
+          <>
+            <FilterBox
+              plumes={everyPlume}
+              sources={sources}
+              hidden={hidden}
+              loose={loose}
+              onHide={(to) => change({ hidden: to })}
+              onLoose={(to) => change({ loose: to })}
+              onFind={openSource}
+            />
+            <Legend level={level} credits={shell.datasets.filter((d) => d.n_detections > 0 || d.n_areas > 0).map((d) => `${d.attribution ?? d.name} · ${d.licence}`)} />
+          </>,
+          shell.mapSlot,
+        )}
+      {shell.bottomSlot &&
+        createPortal(
+          <TimeBar months={months} range={range} value={days} presets={windows} newest={toDay(everyPlume.at(-1)!.t)} onChange={(window) => change({ window })} />,
+          shell.bottomSlot,
+        )}
+    </div>
+  );
+}
+
+/** A plume with no source as a point: the middle of its outline's box. */
+function dotOf(p: { id: number; geometry: Feature["geometry"] }): Feature[] {
+  const box = geometryBounds(p.geometry);
+  return box ? [{ type: "Feature", id: p.id, geometry: { type: "Point", coordinates: [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] }, properties: {} }] : [];
+}
+
+function Heading({ title, below }: { title: string; below: string }) {
+  return (
+    <div>
+      <h2 className="title">{title}</h2>
+      <p className="muted summary">{below}</p>
+    </div>
+  );
+}
+
+function Choice<K extends string>({ label, options, value, disabled, onChange }: { label: string; options: Record<K, string>; value: K; disabled?: Partial<Record<K, string>>; onChange: (value: K) => void }) {
+  return (
+    <div className="row seg-row" role="group" aria-label={label}>
+      {(Object.keys(options) as K[]).map((k) => (
+        <button key={k} className={k === value ? "seg on" : "seg"} aria-pressed={k === value} disabled={disabled?.[k] !== undefined} title={disabled?.[k]} onClick={() => onChange(k)}>
+          {options[k]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A way to a source's whole record, when the window or the filters leave some of it out. */
+function FullRecord({ all, own, onOpen }: { all: { t: number }[]; own: number; onOpen: (window: Days) => void }) {
+  if (all.length <= own) return null;
+  return (
+    <button className="link" onClick={() => onOpen([toDay(all[0]!.t), toDay(all.at(-1)!.t + 86_400_000)])}>
+      {count(all.length - own, "more plume")} outside this window or filtered out. Show the full record
+    </button>
+  );
+}
+
+function Legend({ level, credits }: { level: "world" | "group" | "source"; credits: string[] }) {
+  return (
+    <div className="legend stage-legend">
+      {level === "world" && (
+        <>
+          <span>Sources per hexagon</span>
+          <div className="ramp">
+            {STEPS.map((s, i) => {
+              const next = STEPS[i + 1]?.from;
+              return (
+                <span key={s.from}>
+                  <i style={{ background: s.color }} />
+                  {next === undefined ? `${s.from}+` : next - 1 > s.from ? `${s.from}–${next - 1}` : s.from}
+                </span>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {level === "group" && (
+        <>
+          <span>Mean flux, kg/h</span>
+          <div className="sizes">
+            {[1000, 10000].map((q) => (
+              <span key={q}>
+                <i style={{ width: 2 * markRadius(q), height: 2 * markRadius(q) }} />
+                {q.toLocaleString()}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+      {level === "source" && (
+        <span>
+          <i className="ring" /> source, with a plume's outline
+        </span>
+      )}
+      {credits.length > 0 && (
+        <details>
+          <summary>Data credits</summary>
+          <div className="credits">
+            {credits.map((c) => (
+              <span key={c}>{c}</span>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }

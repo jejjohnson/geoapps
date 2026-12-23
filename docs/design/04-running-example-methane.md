@@ -69,6 +69,13 @@ actionable, notified, institutions, last_update, insert_date → attrs
 
 **Licence.** CC BY-NC-SA 4.0: non-commercial use only, credit to UNEP IMEO, and anything derived from it shared under the same licence. The map shows the credit line for every dataset that contributed detections.
 
+**Basins.** MARS names a country for each source and no basin. `import_reference_areas` adds basins from any GeoJSON file of named polygons, and the Sources app can then group the sources by basin as well as by country; a source outside every basin is listed as such. The Environmental Defense Fund's [Oil and Gas Infrastructure Mapping database](https://doi.org/10.5281/zenodo.24505991) (OGIM, CC BY 4.0) has 709 outlines, most of them redistributed from CGG's Sedimentary Basins of the World. 97 % of the oil and gas sources of MARS are inside one (release of 23 December 2026, OGIM v3.1). To use it, download the GeoPackage (3.8 GB), take its basin layer out with GDAL and import that:
+
+```bash
+ogr2ogr -f GeoJSON basins.geojson OGIM_v3.1.gpkg Oil_and_Natural_Gas_Basins
+uv run geoapps-steps run import_reference_areas '{"source": "basins.geojson", "kind": "basin", "dataset": "ogim-basins", "licence": "CC BY 4.0", "attribution": "Environmental Defense Fund, OGIM v3.1", "name_property": "NAME"}'
+```
+
 **Queue order on an archive.** The urgency term u(a) decays after the notification window, so plumes months old all score near zero. The queue then falls back to newest first.
 
 ## 4. Try it

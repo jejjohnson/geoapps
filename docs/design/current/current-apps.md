@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · \@J. Emmanuel Johnson · current state: true of `main` at `f684161`; change this page in the PR that changes what it describes
 
-The shell (`@geoapps/shell`) draws one map, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets) and one tab per registered app, with Jobs last. geoapps' own web build registers four core apps. Apps share objects through the API and the shell's context, never by importing each other; one app sends the user to another with `setTab` and `selectSource`, and no view has an address of its own.
+The shell (`@geoapps/shell`) draws one map, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets) and one tab per registered app, with Jobs last. An app may draw a stage of its own in place of the shared layers, as Sources does. geoapps' own web build registers four core apps. Apps share objects through the API and the shell's context, never by importing each other; one app sends the user to another with `setTab` and `selectSource`, and no view has an address of its own.
 
 The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth map served by the app itself, which it falls back to when a remote basemap cannot be reached.
 
@@ -14,7 +14,13 @@ Routes: `GET /api/detections`, `GET /api/queue` (`?rung=labelled` for second opi
 
 ## Sources (target: Attribution)
 
-The list of sources, filtered by name, country or sector, and one source's page: its country, sector, when it was seen and its detections; a strip of each detection's flux over time with its events shaded (events are chained from validated detections only, and close after 30 days without a plume when no clear looks are recorded); and who is behind it (facility, asset, operator, government) as of today. **Propose** lists facilities within 2 km with a score; each is confirmed or rejected.
+Three levels, one at a time, under one time window and a breadcrumb. While the app is open the map holds only what its level shows, in place of the shared layers.
+
+- **World** counts the sources with a plume in the window in hexagons on the map, and lists them by country or by basin, the most sources first. The basins are the reference areas of kind `basin` (`import_reference_areas`): a source is in the smallest one around it, and those outside every basin are a group of their own. Without basins the choice is disabled and says why.
+- **Country or basin** ranks its sources by mean flux or by number of plumes. The first 20 are numbered, in the list and on the map, where a circle grows with the mean flux; the others are small dots until "Show more" numbers them.
+- **Source** shows one plume of the window at a time, the newest first: its outline, its flux with the uncertainty, date, sensor and status, with steps to the plume before and after, a chart of the fluxes over the window, and a switch that draws every outline of the window at once. Below, folded, are its events (chained from validated detections only, and closed after 30 days without a plume when no clear looks are recorded) and who is behind it (facility, asset, operator, government) as of today. **Propose** lists facilities within 2 km with a score; each is confirmed or rejected.
+
+The window has a first and a last day, set by dragging either end over a histogram of plumes per month, with the arrow keys, or as dates; dragging the middle moves both. It starts as the 90 days up to the newest plume, not up to today, since an archive can end weeks ago. A menu over the map finds a source by name, filters by status (rejected plumes start hidden), sector and satellite, and adds the plumes with no source as grey dots. An empty window is not evidence that a source stopped: the app counts plumes, not clear looks.
 
 Routes: `GET /api/sources`, `GET /api/sources/{id}`, `GET /api/facilities`, `GET /api/events`, `POST /api/sources/{id}/propose`, `POST /api/attributions/{link_id}`.
 

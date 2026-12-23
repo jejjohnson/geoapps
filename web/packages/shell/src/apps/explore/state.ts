@@ -1,5 +1,6 @@
 // What the Explorer shows, as the page's address keeps it, so a view is sent as a link
 // (#99). Pure functions: tests/explore-state.test.ts runs them without a browser.
+import { addDays, fromDay, toDay } from "../../time";
 
 export type Zoom = "globe" | "region" | "source";
 
@@ -73,13 +74,7 @@ export function legend(stat: string): { color: string; from: string }[] {
 
 /** The address parameter the shell reads to open an app's tab. */
 export const TAB_PARAM = "tab";
-const DAY = 86_400_000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-export const toDay = (t: number): string => new Date(t).toISOString().slice(0, 10);
-export const fromDay = (day: string): number => Date.parse(`${day}T00:00:00Z`);
-export const addDays = (day: string, n: number): string => toDay(fromDay(day) + n * DAY);
-export const daysBetween = (a: string, b: string): number => Math.round((fromDay(b) - fromDay(a)) / DAY);
 
 const defaultStat = (zoom: Zoom): string => Object.keys(STATS[zoom])[0] ?? "";
 
@@ -140,21 +135,4 @@ export function decode(search: string, today: string): ExplorerState {
     sensors: (p.get("sensors") ?? "").split(",").filter(Boolean),
     stat: Object.hasOwn(STATS[zoom], stat) ? stat : defaultStat(zoom),
   };
-}
-
-/** Move an end of the window, or all of it, keeping it inside [from, to] and at least a day long. */
-export function moveWindow(
-  [t0, t1]: [string, string],
-  move: "start" | "end" | "both",
-  days: number,
-  [from, to]: [string, string],
-): [string, string] {
-  const clamp = (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), hi);
-  const a = daysBetween(from, t0);
-  const b = daysBetween(from, t1);
-  const span = daysBetween(from, to);
-  if (move === "start") return [addDays(from, clamp(a + days, 0, b - 1)), t1];
-  if (move === "end") return [t0, addDays(from, clamp(b + days, a + 1, span))];
-  const shift = clamp(days, -a, span - b);
-  return [addDays(t0, shift), addDays(t1, shift)];
 }

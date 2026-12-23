@@ -5,11 +5,36 @@ import type { AlertOut, BBox, ClientConfig, DatasetOut, Feature, FeatureCollecti
 /** Areas filled with each feature's `color`; a click on one gives back its id. */
 export type CellLayer = { data: FeatureCollection; onPick?: (id: string) => void };
 
+/** What was clicked on a stage: a feature's id in one of its layers, and where. */
+export type StagePick = { layer: "cells" | "marks" | "outlines"; id: number; at: [number, number] };
+
+/**
+ * What an app draws on the map in place of the shared layers, so its view holds one thing at a
+ * time. Every feature's `label` shows under the pointer.
+ */
+export type MapStage = {
+  /** Areas filled with each feature's `color`. */
+  cells: FeatureCollection;
+  /** Points: with a `rank`, a numbered circle of `radius` pixels, and without one a small dot. */
+  marks: FeatureCollection;
+  /** Plume outlines (or points), the one that is `selected` drawn strongest. */
+  outlines: FeatureCollection;
+  /** The one source the outlines belong to. */
+  origin: [number, number] | null;
+  /** Grey dots, which a click does not pick. */
+  dots: FeatureCollection;
+  onPick: (pick: StagePick) => void;
+};
+
 export type ShellContext = {
   config: ClientConfig | null;
   user: string;
   /** The map's current view. */
   bounds: BBox | null;
+  zoom: number | null;
+  /** Where a panel may draw (with a React portal): over the map, and along the bottom of the page. */
+  mapSlot: HTMLElement | null;
+  bottomSlot: HTMLElement | null;
 
   // the shared layers, refreshed together after every change
   detections: FeatureCollection;
@@ -44,4 +69,6 @@ export type ShellContext = {
   setCogTiles: (tiles: string | null) => void;
   /** Coloured areas under the other layers, or none. */
   setCells: (cells: CellLayer | null) => void;
+  /** Draw this in place of the shared layers, until null brings them back. */
+  setStage: (stage: MapStage | null) => void;
 };

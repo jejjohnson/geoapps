@@ -106,7 +106,7 @@ registerApp(...coreApps);
 registerApp({ id: "outreach", label: "Outreach", Panel: OutreachPanel });
 ```
 
-Each panel receives a `ShellContext`: the configuration, the user, the map's bounds, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets), the selection, and `select`, `setSelected`, `selectSource`, `focus`, `setTab`, `changed(message)`, `say(message)` and the two map overlays (`setScenes`, `setCogTiles`). Apps are drawn in registration order, with Jobs last, which belongs to the shell. geoapps' own `web/` is then the smallest plug-in of all, the four core apps and nothing else. A plug-in's web build is its own Vite app, and generates its types from the OpenAPI schema of an API with the plug-in installed.
+Each panel receives a `ShellContext`: the configuration, the user, the map's bounds and zoom, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets), the selection, and `select`, `setSelected`, `selectSource`, `focus`, `setTab`, `changed(message)`, `say(message)` the map overlays (`setScenes`, `setCogTiles`, `setCells`), and `setStage`, which draws the panel's own layers in place of the shared ones until it is set to null. A panel may also draw over the map and along the bottom of the page, with a React portal into `mapSlot` and `bottomSlot`. Apps are drawn in registration order, with Jobs last, which belongs to the shell. geoapps' own `web/` is then the smallest plug-in of all, the four core apps and nothing else. A plug-in's web build is its own Vite app, and generates its types from the OpenAPI schema of an API with the plug-in installed.
 
 ## What a plug-in may not do
 

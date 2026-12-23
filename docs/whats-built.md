@@ -30,6 +30,7 @@ Registered steps:
 |---|---|
 | `import_detections` | Any GeoJSON FeatureCollection of detections, for any registered kind. |
 | `import_eye_on_methane` | (`kinds/ch4-plume`) Public methane plumes from UNEP IMEO's Eye on Methane, with outlines, sources and sensors ([details](design/04-running-example-methane.md#id-3-public-data-the-eye-on-methane-plumes)). |
+| `import_reference_areas` | Basins, countries or concessions from a GeoJSON file of named polygons, with its licence. The Sources app groups the sources by basin, and the Explorer opens each area as a region ([an example](design/04-running-example-methane.md#id-3-public-data-the-eye-on-methane-plumes)). |
 | `seed_demo` | (`kinds/ch4-plume`) Synthetic methane plumes around made-up Permian well pads, for tests and offline trials only. |
 | `seed_permian` | (`kinds/ch4-plume`) The toy Permian of the design: five sources and 90 days of EMIT looks with their catalog scenes, for tests and offline trials only. |
 | `record_emit_scene` | (`kinds/ch4-plume`) One EMIT scene's chain output (a `PlumeSceneResult` as JSON: geoapps-core's result contract, `SceneResult`, with the plume marks): every look at a watch area, every plume as predicted, and the lineage that names the recipe, model and snapshots. The chain itself is GeoStack's, `plumax.pipelines.EmitPlumes`; `run_chain` runs it on a prepared scene over the watched locations and records it the same way. |
