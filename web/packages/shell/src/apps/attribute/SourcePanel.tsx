@@ -111,6 +111,8 @@ export function SourcePanel({ sources, selectedSourceId, onSelectSource, onSelec
             <dd>{detail.country ?? "—"}</dd>
             <dt>Sector</dt>
             <dd>{detail.sector ?? "—"}</dd>
+            <dt>Type</dt>
+            <dd>{detail.source_type === "unknown" ? "—" : detail.source_type}</dd>
             <dt>Seen</dt>
             <dd>
               {day(detail.first_seen)} → {day(detail.last_seen)}

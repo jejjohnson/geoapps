@@ -1,6 +1,6 @@
 import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { BBox, FeatureCollection } from "../api/client";
 import type { CellLayer } from "../context";
 import { env } from "../env";
@@ -15,6 +15,8 @@ const DATA_LAYERS = [
   "watches-fill",
   "watches-line",
   "facilities",
+  "det-wide-fill",
+  "det-wide-line",
   "det-fill",
   "det-line",
   "det-point",
@@ -45,12 +47,51 @@ type Props = {
 const empty = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });
 const asGeo = (fc: FeatureCollection) => fc as unknown as GeoJSON.FeatureCollection;
 
+// An outline wider than this many degrees (about 20 km, mostly TROPOMI's) covers
+// the whole map from this zoom on and would hide the small ones, so it is not drawn past it.
+const WIDE_DEG = 0.2;
+const WIDE_MAX_ZOOM = 10;
+
+/** The detections with ``wide`` on each: whether its outline is wider than ``WIDE_DEG``. */
+function markWide(fc: FeatureCollection): FeatureCollection {
+  const wide = (g: unknown) => {
+    const b = geometryBounds(g);
+    return b !== null && Math.max(b[2] - b[0], b[3] - b[1]) > WIDE_DEG;
+  };
+  return { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, wide: wide(f.geometry) } })) };
+}
+
+/**
+ * A point plume's radius in pixels: it grows with flux, and with the zoom up to 9; an
+ * unquantified plume draws at the size of a 300 kg/h one.
+ */
+function plumeRadius(margin: number): maplibregl.ExpressionSpecification {
+  const flux: maplibregl.ExpressionSpecification = [
+    "interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "q_kg_h"], 300]],
+    0, 3, 30, 5, 100, 9, 250, 15,
+  ];
+  return ["interpolate", ["linear"], ["zoom"], 3, ["+", margin, ["*", 0.25, flux]], 9, ["+", margin, flux]];
+}
+
+/** A source's radius in pixels: it grows with the times it was seen, and with the zoom up to 9. */
+function sourceRadius(margin: number): maplibregl.ExpressionSpecification {
+  const seen: maplibregl.ExpressionSpecification = ["sqrt", ["coalesce", ["get", "n_detections"], 0]];
+  return [
+    "interpolate", ["linear"], ["zoom"],
+    3, ["+", 1.5 + margin, ["*", 0.35, seen]],
+    9, ["+", 6 + margin, ["*", 2.5, seen]],
+  ];
+}
+
 export function MapView(p: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
   const latest = useRef(p);
-  latest.current = p;
+  const detections = useMemo(() => markWide(p.detections), [p.detections]);
+  latest.current = { ...p, detections };
+  // what each map source holds, so a selection does not send thousands of outlines again
+  const held = useRef(new Map<string, FeatureCollection | null>());
 
   // the data layers live on top of whichever basemap is loaded, and are re-added after a switch
   function addDataLayers(m: maplibregl.Map) {
@@ -64,11 +105,8 @@ export function MapView(p: Props) {
     ];
     const isPoint: maplibregl.FilterSpecification = ["==", ["geometry-type"], "Point"];
     const isArea: maplibregl.FilterSpecification = ["!=", ["geometry-type"], "Point"];
-    // radius grows with flux; an unquantified plume draws at the size of a 300 kg/h one
-    const radius: maplibregl.ExpressionSpecification = [
-      "interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "q_kg_h"], 300]],
-      0, 3, 30, 5, 100, 9, 250, 15,
-    ];
+    const isWide: maplibregl.FilterSpecification = ["all", isArea, ["get", "wide"]];
+    const isSmall: maplibregl.FilterSpecification = ["all", isArea, ["!", ["get", "wide"]]];
     m.addLayer({
       id: "cells", type: "fill", source: "cells",
       paint: { "fill-color": ["get", "color"], "fill-opacity": 0.65, "fill-outline-color": "rgba(17,24,39,0.2)" },
@@ -82,38 +120,47 @@ export function MapView(p: Props) {
       id: "facilities", type: "circle", source: "facilities", minzoom: 8,
       paint: { "circle-radius": 3, "circle-color": "#6b7280", "circle-stroke-color": "#fff", "circle-stroke-width": 1 },
     });
-    m.addLayer({ id: "det-fill", type: "fill", source: "detections", filter: isArea, paint: { "fill-color": statusColor, "fill-opacity": 0.35 } });
-    m.addLayer({ id: "det-line", type: "line", source: "detections", filter: isArea, paint: { "line-color": statusColor, "line-width": 1 } });
+    m.addLayer({ id: "det-wide-fill", type: "fill", source: "detections", filter: isWide, maxzoom: WIDE_MAX_ZOOM, paint: { "fill-color": statusColor, "fill-opacity": 0.05 } });
+    m.addLayer({ id: "det-wide-line", type: "line", source: "detections", filter: isWide, maxzoom: WIDE_MAX_ZOOM, paint: { "line-color": statusColor, "line-width": 0.6, "line-opacity": 0.4 } });
+    m.addLayer({ id: "det-fill", type: "fill", source: "detections", filter: isSmall, paint: { "fill-color": statusColor, "fill-opacity": 0.35 } });
+    m.addLayer({ id: "det-line", type: "line", source: "detections", filter: isSmall, paint: { "line-color": statusColor, "line-width": 1 } });
     m.addLayer({
       id: "det-point", type: "circle", source: "detections", filter: isPoint,
       paint: {
-        "circle-radius": radius,
+        "circle-radius": plumeRadius(0),
         "circle-color": statusColor,
         "circle-opacity": 0.75,
         "circle-stroke-color": "#ffffff",
-        "circle-stroke-width": 0.8,
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 3, 0.2, 9, 0.8],
       },
     });
-    // a source is a ring around its plumes, sized by how often it was seen
+    // a source is a ring around its plumes, sized by how often it was seen; zoomed out, where a
+    // plume is smaller than a pixel, it is a small dot of its plumes' colour, so thousands stay readable
     m.addLayer({
       id: "sources", type: "circle", source: "sources",
       paint: {
-        "circle-radius": ["+", 6, ["*", 2.5, ["sqrt", ["coalesce", ["get", "n_detections"], 0]]]],
-        "circle-color": "rgba(0,0,0,0)",
+        "circle-radius": sourceRadius(0),
+        "circle-color": [
+          "case",
+          [">", ["coalesce", ["get", "n_validated"], 0], 0], STATUS_COLOR.validated,
+          [">", ["coalesce", ["get", "n_predicted"], 0], 0], STATUS_COLOR.predicted,
+          STATUS_COLOR.rejected,
+        ],
+        "circle-opacity": ["interpolate", ["linear"], ["zoom"], 7, 0.45, 9, 0],
         "circle-stroke-color": "#111827",
-        "circle-stroke-width": 1.2,
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 3, 0.4, 9, 1.2],
         "circle-stroke-opacity": 0.7,
       },
     });
     m.addLayer({ id: "det-selected", type: "line", source: "detections", filter: ["all", isArea, ["==", ["id"], -1]], paint: { "line-color": "#111827", "line-width": 3 } });
     m.addLayer({
       id: "det-selected-point", type: "circle", source: "detections", filter: ["all", isPoint, ["==", ["id"], -1]],
-      paint: { "circle-radius": ["+", radius, 3], "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111827", "circle-stroke-width": 3 },
+      paint: { "circle-radius": plumeRadius(3), "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#111827", "circle-stroke-width": 3 },
     });
     m.addLayer({
       id: "source-selected", type: "circle", source: "sources", filter: ["==", ["id"], -1],
       paint: {
-        "circle-radius": ["+", 9, ["*", 2.5, ["sqrt", ["coalesce", ["get", "n_detections"], 0]]]],
+        "circle-radius": sourceRadius(3),
         "circle-color": "rgba(0,0,0,0)",
         "circle-stroke-color": "#2563eb",
         "circle-stroke-width": 3,
@@ -125,12 +172,17 @@ export function MapView(p: Props) {
     const m = map.current;
     if (!m || !ready.current || !m.getSource("detections")) return;
     const cur = latest.current;
-    (m.getSource("detections") as GeoJSONSource).setData(asGeo(cur.detections));
-    (m.getSource("sources") as GeoJSONSource).setData(asGeo(cur.sources));
-    (m.getSource("facilities") as GeoJSONSource).setData(asGeo(cur.facilities));
-    (m.getSource("watches") as GeoJSONSource).setData(asGeo(cur.watches));
-    (m.getSource("scenes") as GeoJSONSource).setData(asGeo(cur.scenes));
-    (m.getSource("cells") as GeoJSONSource).setData(cur.cells ? asGeo(cur.cells.data) : empty());
+    const put = (id: string, fc: FeatureCollection | null) => {
+      if (held.current.get(id) === fc) return;
+      held.current.set(id, fc);
+      (m.getSource(id) as GeoJSONSource).setData(fc ? asGeo(fc) : empty());
+    };
+    put("detections", cur.detections);
+    put("sources", cur.sources);
+    put("facilities", cur.facilities);
+    put("watches", cur.watches);
+    put("scenes", cur.scenes);
+    put("cells", cur.cells?.data ?? null);
     const sel = cur.selectedId ?? -1;
     m.setFilter("det-selected", ["all", ["!=", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
     m.setFilter("det-selected-point", ["all", ["==", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
@@ -172,23 +224,26 @@ export function MapView(p: Props) {
     // every style load (the first one and each basemap switch) gets the data layers back
     m.on("style.load", () => {
       addDataLayers(m);
+      held.current.clear(); // the new style's sources are empty
       ready.current = true;
       sync();
     });
 
     const pick = (e: MapMouseEvent) => {
-      const layers = ["det-point", "det-fill", "sources", "cells"].filter((l) => m.getLayer(l));
+      const layers = ["det-point", "det-fill", "sources", "det-wide-fill", "cells"].filter((l) => m.getLayer(l));
       const hits: MapGeoJSONFeature[] = m.queryRenderedFeatures(e.point, { layers });
-      const det = hits.find((h) => h.layer.id.startsWith("det-"));
+      const det = hits.find((h) => h.layer.id === "det-point" || h.layer.id === "det-fill");
+      const wide = hits.find((h) => h.layer.id === "det-wide-fill");
       const cell = hits.find((h) => h.layer.id === "cells");
       const src = hits.find((h) => h.layer.id === "sources");
       if (det && typeof det.id === "number") latest.current.onSelect(det.id);
       else if (src && typeof src.id === "number") latest.current.onSelectSource(src.id);
+      else if (wide && typeof wide.id === "number") latest.current.onSelect(wide.id);
       else if (cell) latest.current.cells?.onPick?.(String(cell.properties.id));
     };
     m.on("click", pick);
     m.on("mousemove", (e) => {
-      const layers = ["det-point", "det-fill", "sources", ...(latest.current.cells?.onPick ? ["cells"] : [])].filter((l) => m.getLayer(l));
+      const layers = ["det-point", "det-fill", "sources", "det-wide-fill", ...(latest.current.cells?.onPick ? ["cells"] : [])].filter((l) => m.getLayer(l));
       m.getCanvas().style.cursor = m.queryRenderedFeatures(e.point, { layers }).length ? "pointer" : "";
     });
     m.on("load", emitBounds);
