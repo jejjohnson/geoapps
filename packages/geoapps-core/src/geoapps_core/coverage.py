@@ -25,6 +25,10 @@ import h3
 # scene cloud cover (%) below which a scene we do not hold counts as likely clear, until pairs of
 # an estimate and its fact say what it should be for a sensor and region
 CLEAR_BELOW_PCT = 30.0
+# the sensors with a limit of their own. EMIT's comes from the MARS plumes to November 2026: under
+# 50 % cloud a source reported plumes at half its cloud-free rate or more, so it was seen more often
+# than not, and as many passes count as clear as were
+CLEAR_BELOW_PCT_BY_SENSOR = {"EMIT": 50.0}
 REGION_RES = 7  # about 5 km² a cell
 GLOBE_RES = 3  # about 12,400 km², the coarsest at which an EMIT swath still shows as a stripe
 # scenes of one sensor this close in time are one overpass (tiles or granules along the track), and
@@ -69,12 +73,14 @@ def likely_clear(
 ) -> bool:
     """Whether a scene we do not hold probably saw the ground, from its catalog's cloud cover (%).
 
-    One threshold for every ``sensor`` and ``region`` until it is fitted from estimate/fact
-    pairs. An unknown cloud cover (none given, or a catalog's fill value such as −1) is never
-    likely clear, and neither is a scene taken in the ``dark``: a cloud cover read there says
-    nothing (EMIT's catalog gives 0 % at night).
+    The threshold is the ``sensor``'s own where it has one (``CLEAR_BELOW_PCT_BY_SENSOR``), the
+    same in every ``region`` until it is fitted from estimate/fact pairs. An unknown cloud cover
+    (none given, or a catalog's fill value such as −1) is never likely clear, and neither is a
+    scene taken in the ``dark``: a cloud cover read there says nothing (EMIT's catalog gives 0 %
+    at night).
     """
-    return not dark and scene_cloud is not None and 0.0 <= scene_cloud < CLEAR_BELOW_PCT
+    limit = CLEAR_BELOW_PCT_BY_SENSOR.get(sensor or "", CLEAR_BELOW_PCT)
+    return not dark and scene_cloud is not None and 0.0 <= scene_cloud < limit
 
 
 def sun_elevation(t: datetime, lon: float, lat: float) -> float:

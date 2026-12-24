@@ -73,7 +73,7 @@ Before a scene is ingested we know only what its catalog says: that it exists, w
 
 Once a scene is ingested its estimate is replaced by the fact, and the pair is kept: a backfill that expected 27 likely clear scenes reports how many were clear over the source, which is how the estimate is tuned.
 
-A scene we do not hold counts as likely clear when its scene cloud cover is under 30 %. That threshold becomes one per sensor and region once enough estimate/fact pairs exist, and wherever a provider publishes its cloud mask as a COG (Sentinel-2's scene classification layer) a windowed read at the source replaces the guess with the provider's mask, badged catalog. A probability per look can come later.
+A scene we do not hold counts as likely clear when its scene cloud cover is under 30 %, or 50 % for EMIT (fitted to the MARS plumes on 24 Dec 2026). That threshold becomes one per sensor and region once enough estimate/fact pairs exist, and wherever a provider publishes its cloud mask as a COG (Sentinel-2's scene classification layer) a windowed read at the source replaces the guess with the provider's mask, badged catalog. A probability per look can come later.
 
 ## Three zooms
 
@@ -207,7 +207,7 @@ Actions split by what they cost. Anyone signed in does what is free or bounded: 
 | One locations table: a polygon with an optional source; a point is a 5 km buffer around its source that moves with it; a source takes the union of its locations' sensors | two kinds of location; the most specific location deciding |
 | Globe, Region and Source as tabs of one app, one window, one set of filters | the globe as a separate planning app |
 | A region is any polygon: an area location, a reference area in `ref`, or a drawn box; monitoring starts by an explicit step | regions only as monitored areas; a regions table beside locations |
-| Likely clear below 30 % scene cloud, tuned per sensor and region from estimate/fact pairs; a provider's COG mask read at the source where there is one | one threshold forever; a probability from day one |
+| Likely clear below 30 % scene cloud (50 % for EMIT since 24 Dec 2026), tuned per sensor and region from estimate/fact pairs; a provider's COG mask read at the source where there is one | one threshold forever; a probability from day one |
 | Valid looks by default, a useful-looks filter at Q kg/h; probability of detection later | valid looks only; useful looks only |
 | Globe defaults to clear revisit, the region to days since the last valid look, with a summary line | the same statistic everywhere |
 | A compare mode, off by default; local time of overpass as a filter | one window only; local time shown but not filtered |

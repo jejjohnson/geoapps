@@ -14,6 +14,7 @@ from geoapps_core.attribution import (
 from geoapps_core.coverage import (
     AGENCY_SUFFIX,
     CLEAR_BELOW_PCT,
+    CLEAR_BELOW_PCT_BY_SENSOR,
     GLOBE_RES,
     REGION_RES,
     SAME_PASS,
@@ -83,6 +84,7 @@ __all__ = [
     "AGENCY_SUFFIX",
     "ALERT_FROM",
     "CLEAR_BELOW_PCT",
+    "CLEAR_BELOW_PCT_BY_SENSOR",
     "GLOBE_RES",
     "NEXT_DAYS",
     "OVERDUE_FROM",

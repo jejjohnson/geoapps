@@ -122,6 +122,12 @@ def test_likely_clear_is_below_30_percent():
     assert not likely_clear(None) and not likely_clear(-1.0) and not likely_clear(math.nan)
 
 
+def test_emit_is_likely_clear_below_50_percent():
+    assert likely_clear(49.9, "EMIT") and not likely_clear(50.0, "EMIT")
+    assert not likely_clear(49.9, "Sentinel-2") and not likely_clear(49.9)
+    assert not likely_clear(49.9, "EMIT", dark=True) and not likely_clear(-1.0, "EMIT")
+
+
 def test_looks_within_the_hour_count_once():
     a = T0
     times = [a + timedelta(minutes=m) for m in (59, 0, 30, 60, 300)]

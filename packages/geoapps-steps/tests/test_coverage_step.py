@@ -196,7 +196,7 @@ def test_a_look_over_a_basin_saw_only_the_part_its_scene_covered(session, catalo
 def test_ingesting_a_likely_clear_scene_records_the_pair(session, catalogs):
     lid = basin(session)
     emit = repo.upsert_sensor(session, "EMIT (NASA)", detection_limits={})
-    catalogs.listed["EMITL2ARFL"] = [row("listed first", 1, 10.0), row("held first", 4, 60.0)]
+    catalogs.listed["EMITL2ARFL"] = [row("listed first", 1, 40.0), row("held first", 4, 60.0)]
     before = repo.add_observation(
         session,
         location_id=lid,
@@ -224,7 +224,8 @@ def test_ingesting_a_likely_clear_scene_records_the_pair(session, catalogs):
             select(c.observation_id, c.scene_cloud, c.likely_clear, c.clear)
         )
     }
-    assert pairs == {before.id: (60.0, False, True), after.id: (10.0, True, False)}
+    # 40 % is under EMIT's own limit, not the one the other sensors share
+    assert pairs == {before.id: (60.0, False, True), after.id: (40.0, True, False)}
 
 
 def test_a_source_nobody_read_makes_no_pair(session, catalogs):
