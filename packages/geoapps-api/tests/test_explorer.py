@@ -450,6 +450,21 @@ def test_the_reach_of_the_sensors_says_which_see_small_plumes(client, permian):
     assert client.get("/api/explore/reach", params={"area": "0,0,1,1"}).json()["sensors"] == []
 
 
+def test_a_sensor_that_sees_small_plumes_does_so_in_every_region(client, permian):
+    from geoapps_db import repo, session_scope
+
+    pad = next(r["id"] for r in sources(client, permian) if r["name"] == "pad 7")
+    with session_scope() as s:
+        desert = repo.add_source(s, "desert", 5.0, 30.0, event_kind="ch4_plume").id
+        for k in range(20):
+            report_plume(s, desert, "EnMAP (DLR)", k + 1, 500.0)
+            report_plume(s, pad, "EnMAP (DLR)", k + 1, 900.0)  # only stronger ones here
+    for area, strength in ((permian, 900), ("4,29,6,31", 500)):
+        r = client.get("/api/explore/reach", params={"area": area}).json()
+        (enmap,) = (x for x in r["sensors"] if x["sensor"] == "EnMAP")
+        assert (enmap["strength"], enmap["fine"]) == (strength, True)
+
+
 def test_a_source_shows_every_pass_and_the_looks_since_its_plume(client, permian):
     from geoapps_db import session_scope
 

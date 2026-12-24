@@ -354,6 +354,8 @@ export interface paths {
         /**
          * Explore Reach
          * @description How weak a plume each sensor reports in a region, of the kind most of its sources emit.
+         *
+         *     Which sensors see small plumes is the same everywhere, so regions compare.
          */
         get: operations["explore_reach_api_explore_reach_get"];
         put?: never;
@@ -1539,7 +1541,7 @@ export interface components {
             plumes: number;
             /**
              * Fine
-             * @description It sees what the event kind counts as small
+             * @description Over the world, it sees what the event kind counts as small
              */
             fine: boolean;
         };
