@@ -45,7 +45,7 @@ export function SourceTable({ rows, onSource }: { rows: SourceRow[]; onSource: (
                   Last clear look {r.last_look.at.slice(0, 10)}, {r.last_look.sensor} <ProvenanceBadge kind={r.last_look.kind} />
                   {!!r.cloudy_since?.value && (
                     <>
-                      ; covered <NumberWithBadge num={r.cloudy_since} unit="times" /> since, all cloudy
+                      ; covered <NumberWithBadge num={r.cloudy_since} unit="times" /> since, none of them clear
                     </>
                   )}
                 </>

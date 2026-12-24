@@ -15,7 +15,7 @@ import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 from statistics import median
 from typing import Any
@@ -31,7 +31,14 @@ GLOBE_RES = 3  # about 12,400 km², the coarsest at which an EMIT swath still sh
 # valid looks of any sensors this close are one look; a geostationary sensor would need another rule
 SAME_PASS = timedelta(hours=1)
 
-AGENCY_SUFFIX = r"\s*\([^()]*\)$"  # read by Postgres too, so it stays in the syntax both share
+# the sun's elevation below which a pass counts as in the dark: over the Permian, EMIT's passes
+# without a reflectance product had it at 1° or lower, and those with one at 29° or higher
+SUNLIT_FROM_DEG = 5.0
+_J2000 = datetime(2000, 1, 1, 12, tzinfo=UTC)
+
+# "EMIT (NASA)", or "EMIT - NASA" as MARS has it since December 2026; read by Postgres too, so it
+# stays in the syntax both share
+AGENCY_SUFFIX = r"(\s*\([^()]*\)|\s+-\s+[^-]+)$"
 
 
 @dataclass(frozen=True)
@@ -54,15 +61,50 @@ class CoverageStats:
 
 
 def likely_clear(
-    scene_cloud: float | None, sensor: str | None = None, region: str | None = None
+    scene_cloud: float | None,
+    sensor: str | None = None,
+    region: str | None = None,
+    *,
+    dark: bool = False,
 ) -> bool:
     """Whether a scene we do not hold probably saw the ground, from its catalog's cloud cover (%).
 
     One threshold for every ``sensor`` and ``region`` until it is fitted from estimate/fact
     pairs. An unknown cloud cover (none given, or a catalog's fill value such as −1) is never
-    likely clear.
+    likely clear, and neither is a scene taken in the ``dark``: a cloud cover read there says
+    nothing (EMIT's catalog gives 0 % at night).
     """
-    return scene_cloud is not None and 0.0 <= scene_cloud < CLEAR_BELOW_PCT
+    return not dark and scene_cloud is not None and 0.0 <= scene_cloud < CLEAR_BELOW_PCT
+
+
+def sun_elevation(t: datetime, lon: float, lat: float) -> float:
+    """How high the sun stands over a place, in degrees, negative below the horizon.
+
+    The Astronomical Almanac's low-precision formula, within about 0.01° until 2050 (refraction
+    left out):
+
+        λ = q + 1.915° sin g + 0.020° sin 2g      the sun's ecliptic longitude
+        sin h = sin φ sin δ + cos φ cos δ cos H    its elevation, H the hour angle
+    """
+    days = (t - _J2000) / timedelta(days=1)
+    g = math.radians(357.529 + 0.98560028 * days)
+    longitude = math.radians(
+        280.459 + 0.98564736 * days + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)
+    )
+    tilt = math.radians(23.439 - 0.00000036 * days)
+    right_ascension = math.atan2(math.cos(tilt) * math.sin(longitude), math.cos(longitude))
+    declination = math.asin(math.sin(tilt) * math.sin(longitude))
+    sidereal = math.radians(280.46061837 + 360.98564736629 * days + lon)
+    phi = math.radians(lat)
+    sin_h = math.sin(phi) * math.sin(declination) + math.cos(phi) * math.cos(
+        declination
+    ) * math.cos(sidereal - right_ascension)
+    return math.degrees(math.asin(min(1.0, max(-1.0, sin_h))))
+
+
+def in_the_dark(t: datetime, lon: float, lat: float) -> bool:
+    """Whether the sun was too low for a sensor that reads its reflected light."""
+    return sun_elevation(t, lon, lat) < SUNLIT_FROM_DEG
 
 
 def sensor_key(name: str) -> str:

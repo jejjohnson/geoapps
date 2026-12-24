@@ -1,7 +1,7 @@
 // What the Sources app shows at each level (the world, a country or a basin, a source), under
 // one time window. Pure functions: tests/sources-view.test.ts runs them without a browser.
 import type { Feature } from "../../api/client";
-import { addDays, fromDay, nextMonth, toDay, type Days } from "../../time";
+import { addDays, fromDay, monthsIn, toDay, type Days } from "../../time";
 
 /** How the world is divided: every source is in one country, and in one basin or in none. */
 export type Grouping = "country" | "basin";
@@ -34,9 +34,6 @@ export type Source = {
 export const NO_GROUP = "";
 export const groupLabel = (by: Grouping, group: string): string =>
   group !== NO_GROUP ? group : by === "basin" ? "Outside a basin" : "No country given";
-
-export const kgh = (q: number | null | undefined, none = "no flux"): string =>
-  typeof q === "number" ? `${Math.round(q).toLocaleString()} kg/h` : none;
 
 const number = (x: unknown): number | null => (typeof x === "number" ? x : null);
 const words = (x: unknown, none: string): string => (typeof x === "string" && x ? x : none);
@@ -167,12 +164,8 @@ export function presets(plumes: Plume[], range: Days): { label: string; window: 
 }
 
 /** The plumes of each calendar month (UTC) the range touches. */
-export function perMonth(plumes: Plume[], [from, to]: Days): { month: string; n: number }[] {
-  const n = new Map<string, number>();
-  for (let day = `${from.slice(0, 7)}-01`; day < to; ) {
-    n.set(day.slice(0, 7), 0);
-    day = nextMonth(day);
-  }
+export function perMonth(plumes: Plume[], range: Days): { month: string; n: number }[] {
+  const n = new Map(monthsIn(range).map((month) => [month, 0]));
   for (const p of plumes) {
     const month = toDay(p.t).slice(0, 7);
     if (n.has(month)) n.set(month, n.get(month)! + 1);

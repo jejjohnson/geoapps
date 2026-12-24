@@ -1,7 +1,10 @@
 // The Explorer's address and window (#99); run with `npm test` in web/.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { colorOf, decode, encode, initialState, legend, NEVER, open, presets, valueText, type ExplorerState } from "../src/apps/explore/state.ts";
+import type { Reach, SourceRow } from "../src/api/client.ts";
+import {
+  colorOf, counted, decode, encode, initialState, legend, longestFirst, looksPerMonth, medianWait, NEVER, open, presets, reachText, sinceColor, SINCE, valueText, waited, type ExplorerState,
+} from "../src/apps/explore/state.ts";
 import { moveWindow } from "../src/time.ts";
 
 const TODAY = "2026-12-16";
@@ -9,9 +12,9 @@ const TODAY = "2026-12-16";
 test("a link opens the view it was copied from", () => {
   const views: ExplorerState[] = [
     initialState(TODAY),
-    { zoom: "region", region: "location:3", t0: "2026-09-01", t1: "2026-12-01", sensors: ["EMIT", "Sentinel-2"], stat: "gap" },
-    { zoom: "region", region: "-104,31.6,-103,32.3", t0: "2026-09-01", t1: "2026-12-01", sensors: [], stat: "staleness" },
-    { zoom: "source", region: "ref:1", source: 7, t0: "2025-12-16", t1: TODAY, sensors: ["EMIT"], stat: "" },
+    { zoom: "region", region: "location:3", t0: "2026-09-01", t1: "2026-12-01", sensors: ["EMIT", "Sentinel-2"], size: "small", stat: "gap" },
+    { zoom: "region", region: "-104,31.6,-103,32.3", t0: "2026-09-01", t1: "2026-12-01", sensors: [], size: "large", stat: "staleness" },
+    { zoom: "source", region: "ref:1", source: 7, t0: "2025-12-16", t1: TODAY, sensors: ["EMIT"], size: "small", stat: "" },
   ];
   // compared as JSON: a region left out and one that is undefined are the same view
   for (const view of views) assert.deepEqual(JSON.parse(JSON.stringify(decode(encode(view), TODAY))), JSON.parse(JSON.stringify(view)));
@@ -24,14 +27,14 @@ test("an address that makes no sense falls back to the defaults", () => {
 });
 
 test("the presets end today, and a season is the last full one", () => {
-  assert.deepEqual(presets(TODAY).map((p) => [p.t0, p.t1]), [
+  assert.deepEqual(presets(TODAY).map((p) => p.window), [
     ["2026-09-17", "2026-12-16"],
     ["2025-12-16", "2026-12-16"],
     ["2026-09-01", "2026-12-01"],
   ]);
-  const season = (day: string) => presets(day)[2]!;
-  assert.deepEqual([season("2027-02-10").t0, season("2027-02-10").t1], ["2026-09-01", "2026-12-01"]);
-  assert.deepEqual([season("2027-03-01").t0, season("2027-03-01").t1], ["2026-12-01", "2027-03-01"]);
+  const season = (day: string) => presets(day)[2]!.window;
+  assert.deepEqual(season("2027-02-10"), ["2026-09-01", "2026-12-01"]);
+  assert.deepEqual(season("2027-03-01"), ["2026-12-01", "2027-03-01"]);
 });
 
 test("another zoom keeps the window and the sensors", () => {
@@ -63,4 +66,51 @@ test("a cell's colour is its step in the legend, and never has its own", () => {
   assert.equal(colorOf("unseen", 1), legend("unseen")[4]!.color);
   assert.equal(colorOf("revisit", null), NEVER);
   assert.deepEqual([valueText("unseen", 0.08), valueText("revisit", 8.18), valueText("gap", null)], ["8 %", "8.2 d", "never"]);
+});
+
+const REACH: Reach = {
+  newest_plume: "2026-11-23T18:00:00Z",
+  sensors: [
+    { sensor: "EnMAP", strength: 399, plumes: 0, fine: true },
+    { sensor: "PRISMA", strength: 456, plumes: 0, fine: true },
+    { sensor: "EMIT", strength: 608.4, plumes: 90, fine: true },
+    { sensor: "Landsat", strength: 2088, plumes: 40, fine: false },
+    { sensor: "Sentinel-2", strength: 2444, plumes: 120, fine: false },
+  ],
+};
+
+test("the size of a leak picks the satellites that can see it, unless some are named", () => {
+  const at = (part: Partial<ExplorerState>) => counted({ zoom: "region", sensors: [], size: "small", ...part }, REACH, ["EMIT", "EnMAP", "Sentinel-1"]);
+  assert.deepEqual(at({}), ["EnMAP", "PRISMA", "EMIT"]);
+  assert.deepEqual(at({ size: "large" }), ["EnMAP", "PRISMA", "EMIT", "Landsat", "Sentinel-2", "Sentinel-1"]);
+  assert.deepEqual(at({ sensors: ["Landsat"] }), ["Landsat"]);
+  // the world has no one reach, and neither has a region whose plumes nobody measured
+  assert.deepEqual(at({ zoom: "globe" }), []);
+  assert.deepEqual(counted({ zoom: "region", sensors: [], size: "small" }, { ...REACH, sensors: REACH.sensors.slice(3) }, ["EMIT"]), []);
+});
+
+test("the line under the groups names the satellites that saw anything, and how weak a leak", () => {
+  // PRISMA has no catalog and no plume here, so it is not named
+  assert.equal(reachText(["EnMAP", "PRISMA", "EMIT"], "small", REACH, ["EMIT", "EnMAP"]), "Counting EnMAP and EMIT. Nine in ten of the plumes reported from EMIT are above 610 kg/h.");
+  assert.match(reachText(["EMIT", "Sentinel-2", "Landsat"], "large", REACH, []), /from Sentinel-2 are above 2,400 kg\/h/);
+});
+
+const row = (id: number, days: number | null) => ({ id, since_clear: days === null ? null : { value: days, kind: "estimate", rests_on: "x" } }) as SourceRow;
+
+test("the sources never seen come first, then the longest wait", () => {
+  const rows = [row(1, 3.9), row(2, null), row(3, 200), row(4, 40), row(5, 90)];
+  assert.deepEqual(longestFirst(rows).map((r) => r.id), [2, 3, 5, 4, 1]);
+  assert.equal(medianWait(rows), 90);
+  assert.equal(medianWait([row(1, 5), row(2, null), row(3, null)]), null);
+  assert.deepEqual([null, 0.4, 1.9, 1234.5].map(waited), ["never", "under a day", "1 day", "1,234 days"]);
+  assert.deepEqual([29.9, 30, 400].map(sinceColor), [SINCE[0]!.color, SINCE[1]!.color, SINCE[3]!.color]);
+});
+
+test("a week's looks go to the month of its Monday, or to the bar's first", () => {
+  const week = (day: string, value: number) => ({ week: day, looks: { value, kind: "estimate" as const, rests_on: "x" } });
+  assert.deepEqual(looksPerMonth([week("2026-08-31", 1), week("2026-09-28", 2), week("2026-11-02", 0.5)], ["2026-09-03", "2026-12-01"]), [
+    { month: "2026-09", n: 3 },
+    { month: "2026-10", n: 0 },
+    { month: "2026-11", n: 0.5 },
+  ]);
 });

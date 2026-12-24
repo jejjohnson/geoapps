@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { BBox, Feature, FeatureCollection } from "../../api/client";
+import type { BBox, DatasetOut, Feature, FeatureCollection } from "../../api/client";
 import type { MapStage, ShellContext, StagePick } from "../../context";
+import { Credits } from "../../Credits";
 import { geometryBounds } from "../../map/MapView";
+import { count, dayText, kgh } from "../../text";
+import { TimeBar } from "../../TimeBar";
 import { addDays, toDay } from "../../time";
 import { FilterBox } from "./FilterBox";
 import { FluxChart } from "./FluxChart";
 import { SourceRecord } from "./SourceRecord";
-import { TimeBar } from "./TimeBar";
 import {
-  activeSources, around, barRange, groupLabel, groups, hexagons, kept, kgh, nearest, perMonth, plumesOf, presets, ranked, showing, sourcesOf, within,
+  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, showing, sourcesOf, within,
   type Active, type Days, type Grouping, type Hidden, type Order,
 } from "./view";
 
@@ -26,7 +28,6 @@ const STEPS = [
   { from: 25, color: "#6d0f38" },
 ];
 
-const count = (n: number, noun: string) => `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
 const markRadius = (q: number | null) => (q === null ? 9 : Math.min(26, 9 + Math.sqrt(q) / 14));
 const collection = (features: Feature[]): FeatureCollection => ({ type: "FeatureCollection", features });
 const boxAround = (active: Active[]) => geometryBounds(active.map((a) => ({ type: "Point", coordinates: a.source.at }))) as BBox | null;
@@ -338,13 +339,22 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
               onLoose={(to) => change({ loose: to })}
               onFind={openSource}
             />
-            <Legend level={level} credits={shell.datasets.filter((d) => d.n_detections > 0 || d.n_areas > 0).map((d) => `${d.attribution ?? d.name} · ${d.licence}`)} />
+            <Legend level={level} datasets={shell.datasets} />
           </>,
           shell.mapSlot,
         )}
       {shell.bottomSlot &&
         createPortal(
-          <TimeBar months={months} range={range} value={days} presets={windows} newest={toDay(everyPlume.at(-1)!.t)} onChange={(window) => change({ window })} />,
+          <TimeBar
+            months={months}
+            counts={(n) => `${n.toLocaleString()} detected`}
+            caption="Plumes detected per month"
+            note={`A month with no plume can be one with no clear view. Newest plume: ${dayText(toDay(everyPlume.at(-1)!.t))}.`}
+            range={range}
+            value={days}
+            presets={windows}
+            onChange={(window) => change({ window })}
+          />,
           shell.bottomSlot,
         )}
     </div>
@@ -388,7 +398,7 @@ function FullRecord({ all, own, onOpen }: { all: { t: number }[]; own: number; o
   );
 }
 
-function Legend({ level, credits }: { level: "world" | "group" | "source"; credits: string[] }) {
+function Legend({ level, datasets }: { level: "world" | "group" | "source"; datasets: DatasetOut[] }) {
   return (
     <div className="legend stage-legend">
       {level === "world" && (
@@ -425,16 +435,7 @@ function Legend({ level, credits }: { level: "world" | "group" | "source"; credi
           <i className="ring" /> source, with a plume's outline
         </span>
       )}
-      {credits.length > 0 && (
-        <details>
-          <summary>Data credits</summary>
-          <div className="credits">
-            {credits.map((c) => (
-              <span key={c}>{c}</span>
-            ))}
-          </div>
-        </details>
-      )}
+      <Credits datasets={datasets} />
     </div>
   );
 }

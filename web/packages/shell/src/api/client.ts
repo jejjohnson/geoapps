@@ -26,6 +26,8 @@ export type Proposal = S["Proposal"];
 export type AttributionLink = S["AttributionLink"];
 export type Num = S["Num"];
 export type SourceRow = S["SourceRow"];
+export type SourceLooks = S["SourceLooks"];
+export type Reach = S["Reach"];
 export type RegionOut = S["RegionOut"];
 export type ExplorerOptions = S["ExplorerOptions"];
 export type WeekOut = S["WeekOut"];
@@ -151,6 +153,10 @@ export const api = {
     call<LocationOut>("POST", `/api/locations/${location}/sensors`, { sensor, on }),
   regionSources: ({ sensors, ...o }: ExplorerQuery & { area: string }) =>
     call<SourceRow[]>("GET", `/api/explore/region/sources${qs({ ...o, sensors: sensors?.join(",") })}`),
+
+  explorerSource: (id: number, { sensors, ...o }: ExplorerQuery & { area?: string }) =>
+    call<SourceLooks>("GET", `/api/explore/source/${id}${qs({ ...o, sensors: sensors?.join(",") })}`),
+  reach: (area: string) => call<Reach>("GET", `/api/explore/reach${qs({ area })}`),
 
   // Satellites (satellites): what each one has over a view, from its catalog
   satellites: () => call<SatelliteOut[]>("GET", "/api/satellites"),

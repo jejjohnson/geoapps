@@ -2,18 +2,9 @@ import { useEffect, useState } from "react";
 import { api, type PassOut } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { ProvenanceBadge } from "../../Provenance";
-import type { ExplorerState } from "./state";
+import { LOOKS, type ExplorerState } from "./state";
 import { useLoad } from "./useLoad";
 
-const LOOKS: Record<PassOut["looks"][number]["look"], string> = {
-  plume: "a plume",
-  undecided: "a plume to review",
-  clear: "clear",
-  cloudy: "cloudy over the source",
-  likely_clear: "likely clear",
-  likely_cloudy: "likely cloudy",
-  unknown: "cloud not known",
-};
 const keyOf = (p: PassOut) => `${p.sensor} ${p.t}`;
 
 /** The region's overpasses: footprints on the map, one at a time or all, and what each one saw. */

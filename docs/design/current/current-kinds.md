@@ -16,6 +16,7 @@ Every phenomenon is an event kind registered on one core (workstream L). Core co
 | `link` | how detections chain into events: `same_source`, `overlap`, `overlap_drift`, `contiguous`, `tracker` | no |
 | `entities` | the node types it may be attributed to | no |
 | `limit_mark` | the mark a look's detection limit is expressed in, which persistence counts against | no |
+| `fine_below` | the value of that mark under which an event is small: a sensor whose plumes reach below it is one that sees small events (Explore) | no |
 | `validation` | `per_snapshot`, `per_event` or `trusted_source` | yes |
 | `publish` | whether exports are allowed, an embargo, a coarsening grid | yes |
 
@@ -23,7 +24,7 @@ Kinds load through the `geoapps.kinds` entry point, then every extension through
 
 ## The one kind that exists: `ch4_plume`
 
-`kinds/ch4-plume` registers the methane plume: a polygon, linked into events by `same_source`, attributable to source, facility, asset, operator and government, with `q_kg_h` as its limit mark. Its marks are the flux `q_kg_h` and its uncertainty, the calibrated probability `p` that the plume is real, the scene's viability, the wind (`wind_u_m_s`, `wind_v_m_s`, `wind_speed_m_s`) and, for a transient event, its total mass.
+`kinds/ch4-plume` registers the methane plume: a polygon, linked into events by `same_source`, attributable to source, facility, asset, operator and government, with `q_kg_h` as its limit mark and 1,000 kg/h as the line between the satellites that see small leaks and those that see only large ones. Its marks are the flux `q_kg_h` and its uncertainty, the calibrated probability `p` that the plume is real, the scene's viability, the wind (`wind_u_m_s`, `wind_v_m_s`, `wind_speed_m_s`) and, for a transient event, its total mass.
 
 Behind its `compute` extra it carries the steps `import_eye_on_methane`, `seed_demo`, `seed_permian`, `record_emit_scene` and `fit_ch4_persistence` ([current-pipeline](current-pipeline.md)), and `PlumeSceneResult`, what the EMIT chain hands to geoapps: geoapps-core's result contract (`geoapps_core.result.SceneResult`, the same envelope for every kind) with its candidates' marks bound to `PlumeMarks`, so a plume whose marks do not fit is refused when the JSON is parsed (gate L2). A second kind binds the same envelope to its own marks, `SceneResult[<its marks>]`. How to run it on public data is in [04-running-example-methane](../04-running-example-methane.md).
 

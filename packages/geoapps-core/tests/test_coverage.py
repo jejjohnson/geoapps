@@ -13,9 +13,11 @@ from geoapps_core import (
     cells_in,
     chance_of_look,
     distinct_looks,
+    in_the_dark,
     likely_clear,
     searched_run,
     sensor_key,
+    sun_elevation,
     window_stats,
 )
 
@@ -106,10 +108,13 @@ def test_a_hole_in_the_searches_is_not_bridged():
 
 
 def test_sensor_key_drops_the_agency():
-    assert [sensor_key(n) for n in ("EMIT (NASA)", "Sentinel-2 (ESA)", "Tanager")] == [
+    names = ("EMIT (NASA)", "Sentinel-2 (ESA)", "Tanager", "Sentinel-2 - ESA", "EnMAP-DLR")
+    assert [sensor_key(n) for n in names] == [
         "EMIT",
         "Sentinel-2",
         "Tanager",
+        "Sentinel-2",
+        "EnMAP-DLR",
     ]
 
 
@@ -129,3 +134,21 @@ def test_a_cell_across_the_antimeridian_stays_in_one_piece():
     ring = cell_polygon(cell_at(180.0, 10.0, 3))["coordinates"][0]
     assert ring[0] == ring[-1]
     assert max(p[0] for p in ring) - min(p[0] for p in ring) < 5
+
+
+def test_the_sun_stands_where_the_almanac_puts_it():
+    # Greenwich at the June solstice: noon and midnight are 90° ± the latitude from the pole
+    noon = datetime(2026, 6, 21, 12, 2, tzinfo=UTC)
+    assert sun_elevation(noon, 0.0, 51.4779) == pytest.approx(90 - 51.4779 + 23.436, abs=0.02)
+    midnight = noon - timedelta(hours=12)
+    assert sun_elevation(midnight, 0.0, 51.4779) == pytest.approx(51.4779 + 23.436 - 90, abs=0.02)
+    # overhead on the equator at the March equinox (20 March 2026, 14:46 UTC), 7.4 min of the
+    # equation of time past noon at 39.7° W
+    assert sun_elevation(datetime(2026, 3, 20, 14, 46, tzinfo=UTC), -39.7, 0.0) > 89.8
+
+
+def test_a_scene_taken_in_the_dark_is_never_likely_clear():
+    # EMIT over the Permian on the evening of 8 December: its catalog gives 0 % cloud at night
+    night, day = (datetime(2026, 12, 8, hour, tzinfo=UTC) for hour in (6, 18))
+    assert in_the_dark(night, -103.5, 32.0) and not in_the_dark(day, -103.5, 32.0)
+    assert likely_clear(0.0) and not likely_clear(0.0, dark=True)

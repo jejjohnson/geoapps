@@ -12,7 +12,21 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import Date, Text, and_, any_, cast, delete, exists, func, not_, or_, select, true
+from sqlalchemy import (
+    Date,
+    Float,
+    Text,
+    and_,
+    any_,
+    cast,
+    delete,
+    exists,
+    func,
+    not_,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -24,7 +38,9 @@ from geoapps_core import (
     cell_polygon,
     cells_in,
     distinct_looks,
+    get_kind,
     group_passes,
+    in_the_dark,
     likely_clear,
     overdue,
     searched_run,
@@ -52,6 +68,7 @@ from geoapps_db.repo.monitor import (
     _contains_source,
 )
 
+MIN_REACH_PLUMES = 20  # fewer say little of a 10th percentile
 UNKNOWN_SENSOR = "unknown"  # a look recorded without its sensor
 
 
@@ -165,6 +182,9 @@ def record_look_estimates(session: Session, observation_id: int | None = None) -
             Observation.invalid_reason,
             CatalogScene.id,
             CatalogScene.scene_cloud,
+            CatalogScene.t_start,
+            func.ST_X(func.ST_PointOnSurface(place)),
+            func.ST_Y(func.ST_PointOnSurface(place)),
         )
         .join(Location, Location.id == Observation.location_id)
         .join(Sensor, Sensor.id == Observation.sensor_id)
@@ -198,10 +218,10 @@ def record_look_estimates(session: Session, observation_id: int | None = None) -
             observation_id=oid,
             catalog_scene_id=scene_id,
             scene_cloud=cloud,
-            likely_clear=likely_clear(cloud),
+            likely_clear=likely_clear(cloud, dark=in_the_dark(t, lon, lat)),
             clear=_is_clear(fraction, reason),
         )
-        for oid, fraction, reason, scene_id, cloud in session.execute(stmt)
+        for oid, fraction, reason, scene_id, cloud, t, lon, lat in session.execute(stmt)
     ]
     session.add_all(pairs)
     session.flush()
@@ -512,11 +532,13 @@ class SourcePass:
     t: datetime
     sensor: str
     held: bool
-    clear: bool | None  # what our look showed; None when we have none that read the source
+    clear: bool | None  # what our look or a plume showed; None when neither read the source
     likely: bool  # what the scene's cloud cover says, when a catalog lists it
     scene_cloud: float | None
     scene_id: str | None
-    plume: str | None = None  # the review status of the look's plume
+    plume: str | None = None  # the review status of its plume
+    strength: float | None = None  # the plume's, in its kind's limit mark (kg/h for methane)
+    dark: bool = False  # a scene of a sensor that needs the sun, taken with it too low
     detection_limit: float | None = None
 
     @property
@@ -536,7 +558,9 @@ def source_passes(
     """Every overpass of each source in [start, end), oldest first, held or only listed.
 
     Scenes of one sensor within the hour are one overpass (neighbouring tiles, or a look and
-    the scene it was read from), and a look we hold speaks for it. An overpass is at the time of
+    the scene it was read from), and a look we hold speaks for it. A validated plume of the source
+    is a look too, whoever's: it proves the ground was seen, whatever the scene's cloud cover
+    says, and it is all we know of a sensor with no catalog. An overpass is at the time of
     its first record, so one across the window's edge is in one window or the next, never both.
     """
     found: dict[int, list[SourcePass]] = {sid: [] for sid in source_ids}
@@ -550,6 +574,8 @@ def source_passes(
             Observation.scene_id,
             Observation.detection_limit,
             Sensor.name.label("sensor"),
+            Detection.kind,
+            Detection.marks,
             Detection.status,
         )
         .join(Location, Location.id == Observation.location_id)
@@ -573,7 +599,39 @@ def source_passes(
                 scene_cloud=None,
                 scene_id=lk.scene_id,
                 plume=lk.status,
+                strength=None if lk.kind is None else _strength(lk.kind, lk.marks),
                 detection_limit=lk.detection_limit,
+            )
+        )
+    plumes = session.execute(
+        select(
+            Detection.source_id,
+            Detection.observed_at,
+            Detection.kind,
+            Detection.marks,
+            Detection.scene_id,
+            Sensor.name.label("sensor"),
+        )
+        .outerjoin(Sensor, Sensor.id == Detection.sensor_id)
+        .where(
+            Detection.source_id.in_(source_ids),
+            Detection.status == "validated",
+            Detection.observed_at >= start - SAME_PASS,
+            Detection.observed_at < end + SAME_PASS,
+        )
+    )
+    for pl in plumes:
+        found[pl.source_id].append(
+            SourcePass(
+                t=pl.observed_at,
+                sensor=sensor_key(pl.sensor or UNKNOWN_SENSOR),
+                held=False,
+                clear=True,
+                likely=False,
+                scene_cloud=None,
+                scene_id=pl.scene_id,
+                plume="validated",
+                strength=_strength(pl.kind, pl.marks),
             )
         )
     scenes = session.execute(
@@ -583,22 +641,28 @@ def source_passes(
             CatalogScene.sensor,
             CatalogScene.scene_cloud,
             CatalogScene.scene_id,
+            func.ST_X(Source.geom).label("lon"),
+            func.ST_Y(Source.geom).label("lat"),
         )
         .join(CatalogScene, func.ST_Covers(CatalogScene.footprint, Source.geom))
         .where(
             Source.id.in_(source_ids),
+            *([CatalogScene.sensor.in_(sensors)] if sensors else []),
             CatalogScene.t_start >= start - SAME_PASS,
             CatalogScene.t_start < end + SAME_PASS,
         )
     )
     for sc in scenes:
+        # a radar's scene has no cloud cover, and needs no sun
+        dark = sc.scene_cloud is not None and in_the_dark(sc.t_start, sc.lon, sc.lat)
         found[sc.source_id].append(
             SourcePass(
                 t=sc.t_start,
                 sensor=sc.sensor,
                 held=False,
                 clear=None,
-                likely=likely_clear(sc.scene_cloud, sc.sensor),
+                likely=likely_clear(sc.scene_cloud, sc.sensor, dark=dark),
+                dark=dark,
                 scene_cloud=sc.scene_cloud,
                 scene_id=sc.scene_id,
             )
@@ -613,6 +677,12 @@ def source_passes(
     }
 
 
+def _strength(kind: str, marks: dict[str, Any]) -> float | None:
+    mark = get_kind(kind).limit_mark
+    # 0 is how some providers say that they could not tell
+    return None if mark is None else marks.get(mark) or None
+
+
 def _one_per_pass(passes: list[SourcePass]) -> list[SourcePass]:
     by_sensor: dict[str, list[SourcePass]] = defaultdict(list)
     for p in passes:
@@ -624,17 +694,27 @@ def _one_per_pass(passes: list[SourcePass]) -> list[SourcePass]:
 
 
 def _merge(group: list[SourcePass]) -> SourcePass:
-    """One overpass from its looks and scenes: our clearest look, with the catalog's estimate."""
+    """One overpass from its looks, plumes and scenes: our clearest look and the catalog's guess."""
+    if len(group) == 1:
+        return group[0]
     best = max(group, key=lambda p: (p.held, _SAW.get(p.plume, 0), p.clear is not None, p.valid))
     listed = [p for p in group if p.scene_cloud is not None]
     cloud = min((p.scene_cloud for p in listed if p.scene_cloud is not None), default=None)
     limits = [p.detection_limit for p in group if p.clear and p.detection_limit is not None]
+    # a plume outweighs what a look says of the cloud, and of several the strongest stands
+    plume = max(group, key=lambda p: (_SAW.get(p.plume, 0), p.strength or 0.0))
+    clear = True if plume.plume == "validated" else best.clear
+    likely = any(p.likely for p in group)
     return replace(
         best,
         t=group[0].t,
-        likely=any(p.likely for p in group),
+        clear=clear,
+        likely=likely,
         scene_cloud=cloud,
-        detection_limit=min(limits) if best.clear and limits else best.detection_limit,
+        plume=plume.plume,
+        strength=plume.strength,
+        dark=not likely and any(p.dark for p in group),
+        detection_limit=min(limits) if clear and limits else best.detection_limit,
     )
 
 
@@ -685,10 +765,128 @@ def source_searched_days(
     return out
 
 
+def searched_from(session: Session) -> date | None:
+    """The first day anybody searched a catalog for, anywhere."""
+    return session.scalar(select(func.min(CoverageExtent.first_day)))
+
+
 def coverage_sensors(session: Session) -> list[str]:
     """The sensors whose catalogs were searched over any area."""
     stmt = select(CoverageExtent.sensor).distinct().order_by(CoverageExtent.sensor)
     return list(session.scalars(stmt))
+
+
+# ── what the plumes say of the sensors ──────────────────────────────────────
+@dataclass(frozen=True)
+class SensorReach:
+    """How weak an event a sensor reports in practice: nine in ten of its plumes are stronger."""
+
+    sensor: str
+    strength: float  # the 10th percentile, in the kind's limit mark
+    plumes: int  # in the area asked about
+
+
+def sensor_reach(
+    session: Session, kind: str, *, area: dict[str, Any] | None = None
+) -> list[SensorReach]:
+    """Each sensor's reach from its validated plumes of one kind in ``area``, the finest first.
+
+    It depends on the ground: Sentinel-2 sees weaker plumes over a bright desert than over
+    fields. A sensor with fewer than ``MIN_REACH_PLUMES`` in the area takes its reach from all its
+    plumes, and one with fewer than that anywhere is left out.
+    """
+    mark = get_kind(kind).limit_mark
+    if mark is None:
+        return []
+    everywhere = _reach(session, kind, mark)
+    if area is not None:
+        inside = select(Source.id).where(func.ST_Covers(geom(area), Source.geom))
+        here = _reach(session, kind, mark, Detection.source_id.in_(inside))
+    else:
+        here = everywhere
+    out = []
+    for sensor, (strength, n) in everywhere.items():
+        if n < MIN_REACH_PLUMES:
+            continue
+        local, n_here = here.get(sensor, (strength, 0))
+        out.append(SensorReach(sensor, local if n_here >= MIN_REACH_PLUMES else strength, n_here))
+    return sorted(out, key=lambda r: r.strength)
+
+
+def _reach(session: Session, kind: str, mark: str, *where: Any) -> dict[str, tuple[float, int]]:
+    strength = cast(Detection.marks[mark].astext, Float)
+    sensor = _sensor_key(Sensor.name)
+    rows = session.execute(
+        select(sensor, func.percentile_cont(0.1).within_group(strength), func.count())
+        .join(Sensor, Sensor.id == Detection.sensor_id)
+        .where(
+            Detection.kind == kind,
+            Detection.status == "validated",
+            strength > 0,  # as in _strength
+            *where,
+        )
+        .group_by(sensor)
+    )
+    return {name: (value, n) for name, value, n in rows}
+
+
+def newest_plume(session: Session) -> datetime | None:
+    """When the last validated plume was seen: a look after it may not have been reported on yet."""
+    return session.scalar(
+        select(func.max(Detection.observed_at)).where(Detection.status == "validated")
+    )
+
+
+def last_plume(session: Session, source_id: int, before: datetime) -> SourcePass | None:
+    """The overpass that showed a source's last validated plume before a time."""
+    t = session.scalar(
+        select(func.max(Detection.observed_at)).where(
+            Detection.source_id == source_id,
+            Detection.status == "validated",
+            Detection.observed_at < before,
+        )
+    )
+    if t is None:
+        return None
+    around = source_passes(session, [source_id], t - SAME_PASS, before)[source_id]
+    return next((p for p in reversed(around) if p.plume == "validated"), None)
+
+
+@dataclass(frozen=True)
+class LooksAfterPlume:
+    """A source's last plume, and the later clear looks of the sensors that could see one as weak."""
+
+    plume: SourcePass
+    able: tuple[str, ...]
+    reported: list[SourcePass]  # up to the newest plume of any source
+    too_recent: list[SourcePass]  # after it, so a plume in one may not have been reported yet
+
+
+def looks_after_plume(
+    session: Session,
+    source_id: int,
+    kind: str,
+    before: datetime,
+    *,
+    area: dict[str, Any] | None = None,
+) -> LooksAfterPlume | None:
+    """Whether a source may have gone quiet; ``area`` is where each sensor's reach is read."""
+    plume = last_plume(session, source_id, before)
+    if plume is None:
+        return None
+    able = {plume.sensor}
+    if plume.strength is not None:
+        reach = sensor_reach(session, kind, area=area)
+        able |= {r.sensor for r in reach if r.strength <= plume.strength}
+    passes = source_passes(session, [source_id], plume.t, before, sensors=sorted(able))
+    after = [p for p in passes[source_id] if p.valid and p.t > plume.t]
+    newest = newest_plume(session) or plume.t
+    return LooksAfterPlume(
+        plume=plume,
+        able=tuple(sorted(able)),
+        reported=[p for p in after if p.t <= newest],
+        too_recent=[p for p in after if p.t > newest],
+    )
 
 
 # ── a region ────────────────────────────────────────────────────────────────
@@ -785,15 +983,25 @@ def _both_sides(outline: dict[str, Any]) -> list[dict[str, Any]]:
 
 def region_sources(session: Session, area: dict[str, Any]) -> list[dict[str, Any]]:
     """The sources inside a polygon, by id."""
+    return _source_places(session, func.ST_Covers(geom(area), Source.geom))
+
+
+def source_place(session: Session, source_id: int) -> dict[str, Any] | None:
+    """One source as ``region_sources`` gives it."""
+    return next(iter(_source_places(session, Source.id == source_id)), None)
+
+
+def _source_places(session: Session, where: Any) -> list[dict[str, Any]]:
     rows = session.execute(
         select(
             Source.id,
             Source.name,
             Source.source_type,
+            Source.event_kind,
             func.ST_X(Source.geom).label("lon"),
             func.ST_Y(Source.geom).label("lat"),
         )
-        .where(func.ST_Covers(geom(area), Source.geom))
+        .where(where)
         .order_by(Source.id)
     )
     return [dict(r) for r in rows.mappings()]
@@ -910,8 +1118,10 @@ class SourceState:
     sensors: tuple[str, ...]
     monitored_by: tuple[Location, ...]
     passes: list[SourcePass]
+    has_plume: bool  # a validated one in the window, by any sensor
     stats: CoverageStats | None  # None when no catalog was searched here in the window
-    last_valid: datetime | None  # in the window
+    searched_to: datetime  # the window's end, or where the last of its searches stopped before
+    last_look: SourcePass | None  # the last valid one in the window
     overdue: float | None  # o; None without a valid look in the window
     free_revisit_days: float | None  # by the sensors monitoring it now, whichever were asked about
     target_days: float | None
@@ -971,15 +1181,15 @@ def source_states(
         window = _searched_window(searches, start, end)
         until = _searched_until(searches, end)
         stats, o, free = None, None, None
-        last_valid = _last_valid(passes)
+        last_look = next((p for p in reversed(passes) if p.valid), None)
         if window is not None:
             begin, finish = window
             stats = source_stats([p for p in passes if begin <= p.t < finish], begin, finish)
             coming = [p for p in found[sid] if p.sensor in monitoring and begin <= p.t < finish]
             free = source_stats(coming, begin, finish).revisit_days
             # a search that stopped before the window leaves its end unknown
-            if stats.revisit_days is not None and last_valid is not None and until > start:
-                o = max(0.0, overdue(last_valid, stats.revisit_days, finish))
+            if stats.revisit_days is not None and last_look is not None and until > start:
+                o = max(0.0, overdue(last_look.t, stats.revisit_days, finish))
         targets = _targets(
             locations,
             _last_valid(p for p in looks if p.sensor in chosen),
@@ -990,14 +1200,50 @@ def source_states(
             sensors=tuple(sorted(chosen)),
             monitored_by=tuple(locations),
             passes=passes,
+            has_plume=any(p.plume == "validated" for p in found[sid]),
             stats=stats,
-            last_valid=last_valid,
+            searched_to=_searched_until(searches, end, last=True),
+            last_look=last_look,
             overdue=o,
             free_revisit_days=free,
             target_days=days,
             target_since=since,
             target_broken=not kept,
         )
+    return out
+
+
+def last_valid_before(
+    session: Session,
+    source_ids: Collection[int],
+    t: datetime,
+    *,
+    sensors: Sequence[str] = (),
+) -> dict[int, SourcePass]:
+    """Each source's last valid look before ``t``, however old; one never seen is absent."""
+    oldest = min(
+        (
+            first
+            for first in session.execute(
+                select(
+                    select(func.min(CatalogScene.t_start)).scalar_subquery(),
+                    select(func.min(Observation.observed_at)).scalar_subquery(),
+                    select(func.min(Detection.observed_at)).scalar_subquery(),
+                )
+            ).one()
+            if first is not None
+        ),
+        default=t,
+    )
+    out: dict[int, SourcePass] = {}
+    # half a year at a time, since most were seen in the last one
+    end = t
+    while end > oldest and (left := [sid for sid in source_ids if sid not in out]):
+        start = end - timedelta(days=182)
+        for sid, passes in source_passes(session, left, start, end, sensors=sensors).items():
+            if valid := [p for p in passes if p.valid]:
+                out[sid] = valid[-1]
+        end = start
     return out
 
 
@@ -1017,10 +1263,17 @@ def _searched_window(
     return begin, min(end, midnight(min(b for _, b in runs) + timedelta(days=1)))
 
 
-def _searched_until(searches: list[list[tuple[date, date]]], end: datetime) -> datetime:
-    """Where the first sensor's search stopped, however long ago; ``end`` when none was searched."""
-    last_days = [max(last for _, last in days) for days in searches]
-    return min([end, *(midnight(day + timedelta(days=1)) for day in last_days)])
+def _searched_until(
+    searches: list[list[tuple[date, date]]], end: datetime, *, last: bool = False
+) -> datetime:
+    """Where the first sensor's search stopped, or the ``last``'s, however long ago.
+
+    It is ``end`` when none was searched, and never after it.
+    """
+    stops = [midnight(max(day for _, day in days) + timedelta(days=1)) for days in searches]
+    if not stops:
+        return end
+    return min(end, max(stops) if last else min(stops))
 
 
 def _targets(

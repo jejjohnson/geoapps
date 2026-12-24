@@ -1,16 +1,25 @@
 import { useCallback, useState } from "react";
-import { api } from "../../api/client";
+import { api, type Reach } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { NumberWithBadge } from "../../Provenance";
 import { CellMap } from "./CellMap";
 import { ScenesView } from "./ScenesView";
+import { SourcesView } from "./SourcesView";
 import { SourceTable } from "./SourceTable";
 import type { ExplorerState } from "./state";
 import { useLoad } from "./useLoad";
 
+const VIEWS = { sources: "Sources", statistics: "Statistics", scenes: "Scenes" };
+
 type Props = {
   shell: ShellContext;
+  /** The view, naming the sensors that count. */
   state: ExplorerState;
+  /** Whether those are known: the region's plumes say which sensors see small leaks. */
+  ready: boolean;
+  reach: Reach | null;
+  /** Which satellites count, in a line. */
+  counting: string;
   /** The sensors whose catalogs were searched: the ones that can be switched on. */
   searched: string[];
   onSource: (id: number) => void;
@@ -19,23 +28,23 @@ type Props = {
   onMonitored: (area: string) => void;
 };
 
-/** A region: how well it is seen, what monitors it, and its sources or its overpasses. */
-export function RegionTab({ shell, state, searched, onSource, onStat, onMonitored }: Props) {
+/** A region: which of its sources were seen, how well it is seen and what monitors it, or its overpasses. */
+export function RegionTab({ shell, state, ready, reach, counting, searched, onSource, onStat, onMonitored }: Props) {
   const { region, t0, t1, sensors, stat } = state;
-  const [view, setView] = useState<"statistics" | "scenes">("statistics");
+  const [view, setView] = useState<keyof typeof VIEWS>("sources");
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // the switches as last saved here, before the region is read again
   const [switched, setSwitched] = useState<string[] | null>(null);
   const window_ = { t0, t1, sensors };
   const { data: seen, error } = useLoad(
-    region ? () => api.regionCoverage({ area: region, stat, ...window_ }) : null,
-    JSON.stringify([region, t0, t1, sensors, stat]),
+    region && ready && view === "statistics" ? () => api.regionCoverage({ area: region, stat, ...window_ }) : null,
+    JSON.stringify([region, t0, t1, sensors, stat, ready, view === "statistics"]),
     region,
   );
   const { data: rows, error: rowsError } = useLoad(
-    region ? () => api.regionSources({ area: region, ...window_ }) : null,
-    JSON.stringify([region, t0, t1, sensors, switched]),
+    region && ready && view !== "scenes" ? () => api.regionSources({ area: region, ...window_ }) : null,
+    JSON.stringify([region, t0, t1, sensors, switched, ready, view === "scenes"]),
     region,
   );
   const onPick = useCallback((cell: string) => setPicked(cell), []);
@@ -62,7 +71,20 @@ export function RegionTab({ shell, state, searched, onSource, onStat, onMonitore
 
   return (
     <>
+      <div className="row seg-row" role="tablist" aria-label="View">
+        {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((v) => (
+          <button key={v} role="tab" aria-selected={view === v} className={view === v ? "seg on" : "seg"} onClick={() => setView(v)}>
+            {VIEWS[v]}
+          </button>
+        ))}
+      </div>
       {(error ?? rowsError) && <p className="error">{error ?? rowsError}</p>}
+      {view === "sources" &&
+        (rows ? (
+          <SourcesView shell={shell} rows={rows} reach={reach} window={[t0, t1]} counting={counting} onSource={onSource} />
+        ) : (
+          !rowsError && <p className="empty">Loading…</p>
+        ))}
       {seen && (
         <p className="summary">
           <strong>{seen.name}</strong>:{" "}
@@ -105,13 +127,6 @@ export function RegionTab({ shell, state, searched, onSource, onStat, onMonitore
           Monitor this region
         </button>
       )}
-      <div className="row seg-row" role="tablist" aria-label="View">
-        {(["statistics", "scenes"] as const).map((v) => (
-          <button key={v} role="tab" aria-selected={view === v} className={view === v ? "seg on" : "seg"} onClick={() => setView(v)}>
-            {v === "statistics" ? "Statistics" : "Scenes"}
-          </button>
-        ))}
-      </div>
       {view === "scenes" && <ScenesView shell={shell} state={state} />}
       {view === "statistics" && (
         <>

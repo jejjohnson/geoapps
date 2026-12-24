@@ -28,9 +28,11 @@ from geoapps_core.coverage import (
     distinct_looks,
     globe_stats,
     group_passes,
+    in_the_dark,
     likely_clear,
     searched_run,
     sensor_key,
+    sun_elevation,
     window_stats,
 )
 from geoapps_core.events import RateEstimate, bounds, chain_by_gap, inverse_variance_mean
@@ -121,6 +123,7 @@ __all__ = [
     "globe_stats",
     "group_passes",
     "haversine_m",
+    "in_the_dark",
     "inverse_variance_mean",
     "iou",
     "kinds",
@@ -141,6 +144,7 @@ __all__ = [
     "sensor_key",
     "split_view",
     "status_after",
+    "sun_elevation",
     "target_broken",
     "tasking_priority",
     "wind_to_deg",

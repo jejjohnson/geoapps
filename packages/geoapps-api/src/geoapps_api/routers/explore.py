@@ -3,11 +3,13 @@
 Every number says whether it is held, from a catalog or an estimate (``schemas.Num``).
 """
 
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
+from sqlalchemy.orm import Session
 
 from geoapps_api import schemas as S
 from geoapps_api.catalogs import stac_client
@@ -29,6 +31,7 @@ from geoapps_core import (
     CoverageStats,
     aggregate_stats,
     cell_polygon,
+    get_kind,
     globe_stats,
     no_free_look,
     tasking_priority,
@@ -104,7 +107,11 @@ def explore_options(session: DB):
         )
         for r, bbox in repo.list_regions(session)
     ]
-    return S.ExplorerOptions(regions=regions, sensors=repo.coverage_sensors(session))
+    return S.ExplorerOptions(
+        regions=regions,
+        sensors=repo.coverage_sensors(session),
+        searched_from=repo.searched_from(session),
+    )
 
 
 @router.get("/api/explore/weeks", response_model=list[S.WeekOut])
@@ -232,8 +239,33 @@ def explore_region_sources(session: DB, region: RegionArea, window: Window, sens
     """The region's sources over the window: without a clear look first, then the most overdue."""
     sources = repo.region_sources(session, region.area)
     states = repo.source_states(session, [s["id"] for s in sources], *window, sensors=sensors)
-    rows = [_source_row(s, states[s["id"]]) for s in sources]
-    return sorted(rows, key=_by_overdue)
+    return sorted(_source_rows(session, sources, states, window[0]), key=_by_overdue)
+
+
+def _source_rows(
+    session: Session,
+    sources: list[dict[str, Any]],
+    states: dict[int, SourceState],
+    start: datetime,
+) -> list[S.SourceRow]:
+    last = {sid: state.last_look for sid, state in states.items()}
+    # the others may have had one before the window, by the same sensors
+    unseen: dict[tuple[str, ...], list[int]] = defaultdict(list)
+    for sid, state in states.items():
+        if last[sid] is None:
+            unseen[state.sensors].append(sid)
+    for chosen, ids in unseen.items():
+        last |= repo.last_valid_before(session, ids, start, sensors=chosen)
+    newest = repo.newest_plume(session)
+    return [_source_row(s, states[s["id"]], last.get(s["id"]), newest) for s in sources]
+
+
+def _seen(state: SourceState) -> S.Seen:
+    if state.has_plume:
+        return "plume"
+    if any(p.valid for p in state.passes):
+        return "clear"
+    return "not_searched" if state.stats is None else "unseen"
 
 
 def _by_overdue(row: S.SourceRow) -> tuple[bool, float]:
@@ -248,11 +280,16 @@ def _held(value: float) -> S.Num:
     return S.Num(value=value, kind="held")
 
 
-def _source_row(source: dict[str, Any], state: SourceState) -> S.SourceRow:
+def _source_row(
+    source: dict[str, Any],
+    state: SourceState,
+    last_clear: SourcePass | None,
+    newest_plume: datetime | None,
+) -> S.SourceRow:
     passes, stats = state.passes, state.stats
     held = [p for p in passes if p.held]
     not_held = [p for p in passes if not p.held]
-    likely = sum(p.valid for p in not_held)
+    likely = sum(p.valid for p in not_held if p.clear is None)
     # a scene we do not hold is a guess whether we take it for clear or for cloudy, and so is a
     # held look that never read the source
     guessed = any(p.clear is None for p in passes)
@@ -262,12 +299,12 @@ def _source_row(source: dict[str, Any], state: SourceState) -> S.SourceRow:
             return S.Num(value=value, kind="estimate", rests_on=LIKELY)
         return _held(value)
 
-    last = max((p for p in passes if p.valid), key=lambda p: p.t, default=None)
+    last = state.last_look
     row = S.SourceRow(
         **source,
         scenes_held=_held(len(held)),
-        clear=_held(sum(p.clear is True for p in held)),
-        plumes=_held(sum(p.plume == "validated" for p in held)),
+        clear=_held(sum(p.clear is True for p in passes)),
+        plumes=_held(sum(p.plume == "validated" for p in passes)),
         not_held=S.Num(value=len(not_held), kind="catalog"),
         likely_clear=S.Num(value=likely, kind="estimate", rests_on=LIKELY),
         valid=rests(stats.valid if stats else sum(p.valid for p in passes)),
@@ -291,7 +328,19 @@ def _source_row(source: dict[str, Any], state: SourceState) -> S.SourceRow:
         is_overdue=state.overdue is not None and state.overdue >= OVERDUE_FROM,
         no_free_look=None,
         priority=None,
+        seen=_seen(state),
+        last_clear=_last_look(last_clear),
+        since_clear=None,
+        searched_to=state.searched_to,
+        too_recent=newest_plume is not None
+        and last is not None
+        and all(p.t > newest_plume for p in passes if p.valid),
     )
+    if last_clear is not None:
+        days = max(0.0, (state.searched_to - last_clear.t) / timedelta(days=1))
+        row.since_clear = (
+            _held(days) if last_clear.clear else S.Num(value=days, kind="estimate", rests_on=LIKELY)
+        )
     if stats is not None:
         row.no_free_look = S.Num(
             value=no_free_look(state.free_revisit_days),
@@ -315,6 +364,93 @@ def _source_row(source: dict[str, Any], state: SourceState) -> S.SourceRow:
             rests_on=f"how overdue it is, times the chance of no free look in {NEXT_DAYS:.0f} days",
         )
     return row
+
+
+@router.get("/api/explore/reach", response_model=S.Reach)
+def explore_reach(session: DB, region: RegionArea):
+    """How weak a plume each sensor reports in a region, of the kind most of its sources emit."""
+    kinds = Counter(s["event_kind"] for s in repo.region_sources(session, region.area))
+    sensors = []
+    if kinds:
+        kind = get_kind(kinds.most_common(1)[0][0])
+        sensors = [
+            S.SensorReachOut(
+                sensor=r.sensor,
+                strength=r.strength,
+                plumes=r.plumes,
+                fine=kind.fine_below is not None and r.strength < kind.fine_below,
+            )
+            for r in repo.sensor_reach(session, kind.name, area=region.area)
+        ]
+    return S.Reach(sensors=sensors, newest_plume=repo.newest_plume(session))
+
+
+@router.get("/api/explore/source/{source_id}", response_model=S.SourceLooks)
+def explore_source(
+    session: DB, source_id: int, region: RegionOrWorld, window: Window, sensors: Sensors
+):
+    """One source: when it was last seen clearly, every overpass, and the looks since its plume.
+
+    ``area`` is where to learn from how weak a plume each sensor reports; everywhere if left out.
+    """
+    source = repo.source_place(session, source_id)
+    if source is None:
+        raise HTTPException(404, f"no source {source_id}")
+    start, end = window
+    states = repo.source_states(session, [source_id], start, end, sensors=sensors)
+    (row,) = _source_rows(session, [source], states, start)
+    since = []
+    if row.last_clear is not None:
+        found = repo.source_passes(
+            session, [source_id], row.last_clear.at, end, sensors=states[source_id].sensors
+        )
+        since = [_look_name(p) for p in found[source_id] if p.t > row.last_clear.at]
+    after = repo.looks_after_plume(
+        session,
+        source_id,
+        source["event_kind"],
+        end,
+        area=None if region is None else region.area,
+    )
+    return S.SourceLooks(
+        row=row,
+        passes=[
+            S.SourcePassOut(
+                t=p.t,
+                sensor=p.sensor,
+                look=_look_name(p),
+                kind="estimate" if p.clear is None else "held",
+                scene_cloud=p.scene_cloud,
+                strength=p.strength if p.plume == "validated" else None,
+            )
+            for p in repo.source_passes(session, [source_id], start, end)[source_id]
+        ],
+        since=S.PassesSince(
+            cloudy=since.count("cloudy") + since.count("likely_cloudy"),
+            dark=since.count("dark"),
+            unknown=since.count("unknown"),
+        ),
+        last_plume=_last_plume(after),
+    )
+
+
+def _last_plume(after: repo.LooksAfterPlume | None) -> S.LastPlume | None:
+    if after is None:
+        return None
+
+    def count(passes: list[SourcePass]) -> S.Num:
+        if any(p.clear is None for p in passes):
+            return S.Num(value=len(passes), kind="estimate", rests_on=LIKELY)
+        return _held(len(passes))
+
+    return S.LastPlume(
+        t=after.plume.t,
+        sensor=after.plume.sensor,
+        strength=after.plume.strength,
+        able=list(after.able),
+        looks_after=count(after.reported),
+        looks_too_recent=count(after.too_recent),
+    )
 
 
 @router.get("/api/explore/region/passes", response_model=list[S.PassOut])
@@ -344,6 +480,8 @@ def explore_region_passes(session: DB, region: RegionArea, window: Window, senso
 
 def _look_name(p: SourcePass) -> S.LookName:
     if p.clear is None:
+        if p.dark:
+            return "dark"
         if p.scene_cloud is None:
             return "unknown"
         return "likely_clear" if p.likely else "likely_cloudy"
@@ -395,7 +533,7 @@ def _last_look(p: SourcePass | None) -> S.LastLook | None:
 
 
 def _since(passes: list[SourcePass], last: SourcePass | None) -> S.Num | None:
-    """The overpasses after the last valid one, so all cloudy: known where we hold the look."""
+    """The overpasses after the last valid one, none of them clear: known where we hold the look."""
     if last is None:
         return None
     since = [p for p in passes if p.t > last.t]

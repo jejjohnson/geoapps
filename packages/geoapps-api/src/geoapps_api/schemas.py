@@ -367,6 +367,10 @@ class MonitoredBy(BaseModel):
     sensors: list[str]
 
 
+# a plume by any sensor, a clear look by the ones asked about, or neither
+Seen = Literal["plume", "clear", "unseen", "not_searched"]
+
+
 class SourceRow(BaseModel):
     """One source of a region over a window; ``None`` where the window has no clear look."""
 
@@ -377,7 +381,7 @@ class SourceRow(BaseModel):
     lat: float
     scenes_held: Num
     clear: Num
-    plumes: Num = Field(description="held looks with a validated plume")
+    plumes: Num = Field(description="looks with a validated plume, ours or a provider's")
     not_held: Num
     likely_clear: Num
     valid: Num = Field(description="clear looks we hold and likely clear ones we do not")
@@ -395,6 +399,18 @@ class SourceRow(BaseModel):
         description="The chance that no sensor monitoring it gets a clear look in the next 14 days"
     )
     priority: Num | None = Field(description="How much it needs a tasked look: o times that chance")
+    seen: Seen
+    last_clear: LastLook | None = Field(
+        description="The last clear look, which may be from before the window"
+    )
+    since_clear: Num | None = Field(description="Days from it to ``searched_to``")
+    searched_to: datetime = Field(
+        description="The window's end, or where the last search of its sensors stopped before that"
+    )
+    too_recent: bool = Field(
+        description="Every clear look came after the newest plume anywhere, so a plume in one may "
+        "not have been reported yet"
+    )
 
 
 class RegionOut(BaseModel):
@@ -409,6 +425,7 @@ class ExplorerOptions(BaseModel):
 
     regions: list[RegionOut]
     sensors: list[str] = Field(description="The sensors whose catalogs were searched")
+    searched_from: date | None = Field(description="The first day searched for, anywhere")
 
 
 class CoverageCell(BaseModel):
@@ -456,7 +473,7 @@ class LocationOut(BaseModel):
 
 
 LookName = Literal[
-    "plume", "undecided", "clear", "cloudy", "likely_clear", "likely_cloudy", "unknown"
+    "plume", "undecided", "clear", "cloudy", "likely_clear", "likely_cloudy", "dark", "unknown"
 ]
 
 
@@ -465,6 +482,59 @@ class PassLook(BaseModel):
     source: str | None
     look: LookName
     kind: NumKind
+
+
+class SourcePassOut(BaseModel):
+    """One overpass of one source."""
+
+    t: datetime
+    sensor: str
+    look: LookName
+    kind: NumKind
+    scene_cloud: float | None = Field(description="%, a catalog fact")
+    strength: float | None = Field(description="Its plume's, in the kind's limit mark")
+
+
+class LastPlume(BaseModel):
+    """A source's last validated plume, and the clear looks since that could have shown another."""
+
+    t: datetime
+    sensor: str
+    strength: float | None = Field(description="In the kind's limit mark (kg/h for methane)")
+    able: list[str] = Field(description="The sensors that report plumes this weak, and its own")
+    looks_after: Num = Field(description="Their clear looks since, up to the newest plume anywhere")
+    looks_too_recent: Num = Field(description="Those after it, which may not be reported on yet")
+
+
+class PassesSince(BaseModel):
+    """The overpasses since the last clear look, however old, by why they showed nothing."""
+
+    cloudy: int
+    dark: int
+    unknown: int = Field(description="No catalog gives their cloud cover")
+
+
+class SourceLooks(BaseModel):
+    """One source over a window: where it stands, and every overpass."""
+
+    row: SourceRow
+    passes: list[SourcePassOut] = Field(description="Of every sensor in the window, oldest first")
+    since: PassesSince
+    last_plume: LastPlume | None = Field(description="Before the window's end")
+
+
+class SensorReachOut(BaseModel):
+    """How weak a plume a sensor reports in practice."""
+
+    sensor: str
+    strength: float = Field(description="Nine in ten of its plumes are stronger (limit mark)")
+    plumes: int = Field(description="Validated ones in the area")
+    fine: bool = Field(description="It sees what the event kind counts as small")
+
+
+class Reach(BaseModel):
+    sensors: list[SensorReachOut]
+    newest_plume: datetime | None = Field(description="The newest validated plume anywhere")
 
 
 class PassOut(BaseModel):

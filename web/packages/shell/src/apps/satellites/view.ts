@@ -1,6 +1,7 @@
 // What the Satellites app works out from the API's answers: which frame or overpass is shown at
 // a moment, and how each is written. Pure functions: tests/satellites-view.test.ts runs them.
 import type { AvailableOut, BBox, FrameSpanOut, SatelliteOut, SatellitePassOut } from "../../api/client";
+import { count } from "../../text";
 import { addDays, type Days } from "../../time";
 
 export type { Days };
@@ -65,8 +66,6 @@ export function timeText(t: number, wholeDays = false): string {
   const day = new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   return wholeDays ? day : `${day}, ${new Date(t).toISOString().slice(11, 16)} UTC`;
 }
-
-const count = (n: number, noun: string, nouns = `${noun}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? noun : nouns}`;
 
 /** What a satellite has, in a few words: "12 passes", "4,320 images", "out of sight". */
 export function summary(satellite: SatelliteOut, has: AvailableOut): string {
