@@ -24,6 +24,12 @@ class SourceConfig(BaseModel):
     # which sensor a collection is, by the name monitoring uses ({"EMITL2BCH4ENH": "EMIT"});
     # coverage is counted per sensor, and a collection left out is its own
     sensors: dict[str, str] = Field(default_factory=dict)
+    # stac only: a query the coverage step adds to every search, for a collection that holds several
+    # instruments
+    query: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    # how many days after its pass a scene may still be added: each coverage run reads that much
+    # further back
+    late_days: int = Field(default=0, ge=0)
     mirror: Literal["full", "crop", "reference"] = "reference"
     licence: str = "unspecified"
     description: str = ""

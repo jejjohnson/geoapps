@@ -276,6 +276,17 @@ def _seen(state: SourceState) -> S.Seen:
     return "not_searched" if state.stats is None else "unseen"
 
 
+def _unseen_because(state: SourceState) -> S.UnseenBecause | None:
+    if _seen(state) != "unseen":
+        return None
+    looks = {_look_name(p) for p in state.passes}
+    if not looks:
+        return "no_pass"
+    if looks & {"cloudy", "likely_cloudy"}:
+        return "cloudy"
+    return "unknown" if "unknown" in looks else "dark"
+
+
 def _by_overdue(row: S.SourceRow) -> tuple[bool, float]:
     # nobody searched for looks of the last ones, so nothing says they went unseen
     not_searched = row.longest_gap_days is None
@@ -337,6 +348,7 @@ def _source_row(
         no_free_look=None,
         priority=None,
         seen=_seen(state),
+        unseen_because=_unseen_because(state),
         last_clear=_last_look(last_clear),
         since_clear=None,
         searched_to=state.searched_to,

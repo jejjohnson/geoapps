@@ -433,6 +433,22 @@ def test_a_source_is_in_one_group_by_what_the_window_showed(client, permian):
     )
 
 
+def test_an_unseen_source_says_why(client, permian):
+    def why(days: int) -> dict[str, str | None]:
+        rows = sources(client, permian, sensors="EMIT", t0=str(END - timedelta(days=days)))
+        return {r["name"]: r["unseen_because"] for r in rows}
+
+    # one was only passed over under cloud, and one was seen
+    month = why(40)
+    assert (month["compressor station 12"], month["pad 7"]) == ("cloudy", None)
+    assert set(why(2).values()) == {"no_pass"}
+    add_scene("EMIT", END - timedelta(days=1), 0, hour=6)
+    assert set(why(2).values()) == {"dark"}
+    # one pass by daylight is enough for the cloud to be the reason
+    add_scene("EMIT", END - timedelta(days=2), 90)
+    assert set(why(2).values()) == {"cloudy"}
+
+
 def test_the_reach_of_the_sensors_says_which_see_small_plumes(client, permian):
     from geoapps_db import session_scope
 

@@ -205,6 +205,22 @@ export const SEEN: Record<Seen, { label: string; color: string; hollow?: boolean
   not_searched: { label: "Nobody searched here", color: "#b3b9c1", hollow: true },
 };
 
+export type UnseenBecause = NonNullable<SourceRow["unseen_because"]>;
+/** Why a source had no clear look, in words. */
+export const UNSEEN_BECAUSE: Record<UnseenBecause, string> = {
+  no_pass: "No pass in the catalogs",
+  dark: "Only passes in the dark",
+  cloudy: "Too cloudy",
+  unknown: "Cloud not known",
+};
+
+/** The unseen sources by why, the commonest first. */
+export function unseenCounts(rows: Pick<SourceRow, "unseen_because">[]): [UnseenBecause, number][] {
+  const n = new Map<UnseenBecause, number>();
+  for (const { unseen_because: why } of rows) if (why) n.set(why, (n.get(why) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]);
+}
+
 /** Days since a clear look, light to dark; a source never seen keeps the ring of `SEEN.unseen`. */
 export const SINCE = [
   { from: 0, label: "under 30", color: "#9dc8f7" },

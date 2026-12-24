@@ -41,6 +41,18 @@ description = "Sentinel-2 L2A COGs on AWS, via Element 84"
 # sensors = { "EMITL1BRAD" = "EMIT" }
 # licence = "NASA EOSDIS, open"
 
+# Every Tanager scene, with its outline and cloud cover, from Carbon Mapper: public 30 days after the
+# pass, or up to 65, so each run reads further back. The name is the one MARS gives the satellite.
+# [[sources]]
+# name = "carbon-mapper"
+# kind = "stac"
+# url = "https://api.carbonmapper.org/api/v1/stac/"
+# collections = ["l2b-ch4"]
+# sensors = { "l2b-ch4" = "Planet Tanager" }
+# query = { "cm:scene:instrument" = { eq = "tan" } }
+# late_days = 70
+# licence = "Carbon Mapper terms of use, non-commercial"
+
 # Two more that MARS reports plumes from; every sensor listed adds its cells to every run
 # [[sources]]
 # name = "enmap"

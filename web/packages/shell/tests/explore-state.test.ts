@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Reach, SourceLooks, SourceRow } from "../src/api/client.ts";
 import {
-  clearShots, colorOf, counted, decode, encode, initialState, legend, longestFirst, looksPerMonth, medianWait, NEVER, open, presets, reachText, shotOf, sinceColor, SINCE, valueText, waited, type ExplorerState,
+  clearShots, colorOf, counted, decode, encode, initialState, legend, longestFirst, looksPerMonth, medianWait, NEVER, open, presets, reachText, shotOf, sinceColor, SINCE, unseenCounts, valueText, waited, type ExplorerState,
 } from "../src/apps/explore/state.ts";
 import { moveWindow } from "../src/time.ts";
 
@@ -104,6 +104,12 @@ test("the sources never seen come first, then the longest wait", () => {
   assert.equal(medianWait([row(1, 5), row(2, null), row(3, null)]), null);
   assert.deepEqual([null, 0.4, 1.9, 1234.5].map(waited), ["never", "under a day", "1 day", "1,234 days"]);
   assert.deepEqual([29.9, 30, 400].map(sinceColor), [SINCE[0]!.color, SINCE[1]!.color, SINCE[3]!.color]);
+});
+
+test("the unseen sources are counted by why, the commonest first", () => {
+  const rows = (["cloudy", "dark", null, "dark"] as const).map((unseen_because) => ({ unseen_because }));
+  assert.deepEqual(unseenCounts(rows), [["dark", 2], ["cloudy", 1]]);
+  assert.deepEqual(unseenCounts([]), []);
 });
 
 test("a week's looks go to the month of its Monday, or to the bar's first", () => {

@@ -143,7 +143,9 @@ def search_catalog(
         STACSource(src.url, name=src.name) if src.kind == "stac" else CMRSource(endpoint=src.url)
     )
     end = midnight(last + ONE_DAY) - timedelta(seconds=1)
-    return client.query(bbox, _interval(midnight(first), end), collection=collection)
+    return client.query(
+        bbox, _interval(midnight(first), end), collection=collection, filters=src.query or None
+    )
 
 
 def _search_areas(
@@ -160,6 +162,7 @@ def _search_areas(
     from shapely.geometry import shape
 
     scenes: dict[str, dict[str, Any]] = {}
+    first -= max((src.late_days for src, _ in collections), default=0) * ONE_DAY
     began, ended = first, last
     for area in areas:
         polygon = shape(area.area)

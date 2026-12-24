@@ -1709,6 +1709,11 @@ export interface components {
              * @enum {string}
              */
             seen: "plume" | "clear" | "unseen" | "not_searched";
+            /**
+             * Unseen Because
+             * @description Why an unseen source went unseen: cloudy if any pass came by daylight, dark if none did, no_pass if no catalog lists one; unknown where they give no cloud cover
+             */
+            unseen_because: ("dark" | "cloudy" | "no_pass" | "unknown") | null;
             /** @description The last clear look, which may be from before the window */
             last_clear: components["schemas"]["LastLook"] | null;
             /** @description Days from it to ``searched_to`` */

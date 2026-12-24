@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Reach, SourceRow } from "../../api/client";
 import type { MapStage, ShellContext, StagePick } from "../../context";
@@ -7,12 +7,16 @@ import { ProvenanceBadge } from "../../Provenance";
 import { count, dayText } from "../../text";
 import { addDays } from "../../time";
 import { HowItWorks } from "./HowItWorks";
-import { longestFirst, medianWait, SEEN, SINCE, sinceColor, waited, type Seen } from "./state";
+import { longestFirst, medianWait, SEEN, SINCE, sinceColor, UNSEEN_BECAUSE, unseenCounts, waited, type Seen, type UnseenBecause } from "./state";
 
 /** How many sources are listed before asking for more. */
 const TOP = 20;
 export const NO_FEATURES = { type: "FeatureCollection" as const, features: [] };
 type Colouring = "seen" | "since";
+/** A group to look at alone: what the window showed, or why it showed nothing. */
+type Group = Seen | UnseenBecause;
+const inGroup = (r: SourceRow, group: Group) => r.seen === group || r.unseen_because === group;
+const labelOf = (group: Group) => (group in SEEN ? SEEN[group as Seen].label : UNSEEN_BECAUSE[group as UnseenBecause]);
 
 type Props = {
   shell: ShellContext;
@@ -27,7 +31,7 @@ type Props = {
 /** A region's sources in three groups: a plume, a clear look with none, and no clear look at all. */
 export function SourcesView({ shell, rows, reach, window: [t0, t1], counting, onSource }: Props) {
   const { setStage } = shell;
-  const [group, setGroup] = useState<Seen | null>(null);
+  const [group, setGroup] = useState<Group | null>(null);
   const [shown, setShown] = useState(TOP);
   const [colouring, setColouring] = useState<Colouring>("seen");
   const groups = useMemo(() => {
@@ -35,7 +39,7 @@ export function SourcesView({ shell, rows, reach, window: [t0, t1], counting, on
     for (const r of rows) n[r.seen] += 1;
     return n;
   }, [rows]);
-  const listed = useMemo(() => longestFirst(group ? rows.filter((r) => r.seen === group) : rows), [rows, group]);
+  const listed = useMemo(() => longestFirst(group ? rows.filter((r) => inGroup(r, group)) : rows), [rows, group]);
 
   const onPick = useCallback((pick: StagePick) => onSource(pick.id), [onSource]);
   const stage = useMemo<MapStage>(() => {
@@ -51,7 +55,7 @@ export function SourcesView({ shell, rows, reach, window: [t0, t1], counting, on
           type: "Feature" as const,
           id: r.id,
           geometry: { type: "Point", coordinates: [r.lon, r.lat] },
-          properties: { color: look.color, hollow: !!look.hollow, faint: group !== null && r.seen !== group, label: `${nameOf(r)} · last clear look: ${ago(since)}` },
+          properties: { color: look.color, hollow: !!look.hollow, faint: group !== null && !inGroup(r, group), label: `${nameOf(r)} · last clear look: ${ago(since)}` },
         };
       });
     return { cells: NO_FEATURES, marks: { type: "FeatureCollection", features }, outlines: NO_FEATURES, origin: null, dots: NO_FEATURES, onPick };
@@ -64,11 +68,15 @@ export function SourcesView({ shell, rows, reach, window: [t0, t1], counting, on
   const newest = reach?.newest_plume;
   const says: Record<Seen, string> = {
     plume: "by any satellite",
-    clear: late && newest ? `${late.toLocaleString()} only after ${dayText(newest)}, the newest plume, so perhaps not reported yet` : "quiet, as far as the looks show",
+    clear: late && newest ? `${late.toLocaleString()} only after ${dayText(newest)}, the newest plume, so perhaps not reported yet` : "none in the plumes imported here, so not proof it was quiet",
     unseen: "we can't tell quiet from unseen",
     not_searched: "no catalog was read for these satellites",
   };
   const median = medianWait(rows);
+  const pick = (g: Group) => {
+    setGroup(group === g ? null : g);
+    setShown(TOP);
+  };
   return (
     <>
       <div>
@@ -88,26 +96,31 @@ export function SourcesView({ shell, rows, reach, window: [t0, t1], counting, on
         {(Object.keys(SEEN) as Seen[])
           .filter((g) => g !== "not_searched" || groups[g] > 0)
           .map((g) => (
-            <li key={g}>
-              <button
-                aria-pressed={group === g}
-                onClick={() => {
-                  setGroup(group === g ? null : g);
-                  setShown(TOP);
-                }}
-              >
-                <i className={`dot dot-${g}`} />
-                <span>
-                  {SEEN[g].label}
-                  <small>{says[g]}</small>
-                </span>
-                <strong className="num">{groups[g].toLocaleString()}</strong>
-              </button>
-            </li>
+            <Fragment key={g}>
+              <li>
+                <button aria-pressed={group === g} onClick={() => pick(g)}>
+                  <i className={`dot dot-${g}`} />
+                  <span>
+                    {SEEN[g].label}
+                    <small>{says[g]}</small>
+                  </span>
+                  <strong className="num">{groups[g].toLocaleString()}</strong>
+                </button>
+              </li>
+              {g === "unseen" &&
+                unseenCounts(rows).map(([why, n]) => (
+                  <li key={why} className="why">
+                    <button aria-pressed={group === why} onClick={() => pick(why)}>
+                      <span>{UNSEEN_BECAUSE[why]}</span>
+                      <span className="num">{n.toLocaleString()}</span>
+                    </button>
+                  </li>
+                ))}
+            </Fragment>
           ))}
       </ul>
       <p className="hint">{counting}</p>
-      <h3 className="subtitle">Longest since a clear look{group && `: ${SEEN[group].label.toLowerCase()}`}</h3>
+      <h3 className="subtitle">Longest since a clear look{group && `: ${labelOf(group).toLowerCase()}`}</h3>
       <ol className="groups seen">
         {listed.slice(0, shown).map((r) => (
           <li key={r.id}>
@@ -115,7 +128,10 @@ export function SourcesView({ shell, rows, reach, window: [t0, t1], counting, on
               <i className={`dot dot-${r.seen}`} />
               <span>
                 <span className="ellipsis">{r.source_type ?? "Source"}</span>
-                <small className="ellipsis">{nameOf(r)}</small>
+                <small className="ellipsis">
+                  {nameOf(r)}
+                  {r.unseen_because && ` · ${UNSEEN_BECAUSE[r.unseen_because].toLowerCase()}`}
+                </small>
               </span>
               <span className="num">{waited(r.since_clear?.value)}</span>
             </button>
