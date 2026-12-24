@@ -389,6 +389,37 @@ def test_looks_from_before_the_search_stay_out_of_its_window(session, catalogs):
     assert (s.window_days, s.held, s.valid) == (30, 1, 1)
 
 
+def test_areas_searched_over_different_days_each_keep_their_own_window(session):
+    cells = {}
+    for name, west, first_ago in (("long", -103.55, 29), ("short", -100.55, 9)):
+        repo.add_location(
+            session,
+            name=name,
+            area=box(west, 31.9, west + 0.005, 31.905),
+            by="t",
+            status="monitored",
+        )
+        area = repo.coverage_areas(session)[-1]
+        first = END - timedelta(days=first_ago)
+        repo.record_search(session, area, "EMIT", first, END)
+        (cell,) = cells_in(area.area)
+        # the look before the short search is outside its window
+        days = [END - timedelta(days=20), END - timedelta(days=4)]
+        rows = [(cell, day, "EMIT", 2, 0, 0, 2, None) for day in days]
+        repo.replace_coverage(session, [cell], days[0], END, rows)
+        cells[name] = cell
+    end = repo.midnight(END + timedelta(days=1))
+    got = repo.area_coverage(session, END - timedelta(days=29), end)
+    long, short = got[cells["long"]], got[cells["short"]]
+    assert (long.window_days, long.valid, long.longest_gap_days, long.days_since) == (30, 4, 16, 5)
+    assert (short.window_days, short.valid, short.longest_gap_days, short.days_since) == (
+        10,
+        2,
+        5,
+        5,
+    )
+
+
 def test_an_area_smaller_than_a_cell_is_counted(session, catalogs):
     tiny = box(-103.55, 31.9, -103.545, 31.905)
     repo.add_location(session, name="tiny", area=tiny, by="t", status="monitored")

@@ -27,7 +27,7 @@ from sqlalchemy import (
     select,
     true,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
+from sqlalchemy.dialects.postgresql import ARRAY, BIT, distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -37,6 +37,7 @@ from geoapps_core import (
     CoverageStats,
     cell_polygon,
     cells_in,
+    day_stats,
     distinct_looks,
     get_kind,
     group_passes,
@@ -403,55 +404,60 @@ def area_coverage(
     The counts are per day, so looks of two sensors in the same hour count twice here; a
     source's own (``source_passes``) do not.
     """
-    windows = {}
     # many cells share their searches, so each distinct list of them is resolved once
-    runs: dict[tuple[tuple[date, date], ...], tuple[date, date] | None] = {}
+    searches: dict[tuple[tuple[date, date], ...], list[str]] = {}
     for cell, searched in _searched_cells(session, area, sensors).items():
-        if searched not in runs:
-            runs[searched] = searched_run(searched, start, _last_day(end))
-        if (run := runs[searched]) is not None:
-            windows[cell] = midnight(run[0]), min(end, midnight(run[1] + timedelta(days=1)))
-    # three array parameters, one row a cell: a basin has more cells than a statement takes
-    window = (
-        func.unnest(
-            cast(list(windows), ARRAY(Text)),
-            cast([begin.date() for begin, _ in windows.values()], ARRAY(Date)),
-            cast([_last_day(finish) for _, finish in windows.values()], ARRAY(Date)),
-        )
-        .table_valued("cell", "first", "last", name="searched")
-        .render_derived()
-    )
+        searches.setdefault(searched, []).append(cell)
+    windows: dict[tuple[date, date], list[str]] = {}
+    for searched, cells in searches.items():
+        if (run := searched_run(searched, start, _last_day(end))) is not None:
+            windows.setdefault(run, []).extend(cells)
+    out = {}
+    for (first, last), cells in windows.items():
+        begin, finish = midnight(first), min(end, midnight(last + timedelta(days=1)))
+        counts = _counts(session, cells, first, last, sensors)
+        for cell in cells:
+            scenes, held, likely, valid, limit, seen = counts.get(cell, (0, 0, 0, 0, None, None))
+            out[cell] = day_stats(
+                seen or "",
+                begin,
+                finish,
+                valid=valid,
+                scenes=scenes,
+                held=held,
+                likely=likely,
+                detection_limit=limit,
+            )
+    return out
+
+
+def _counts(
+    session: Session, cells: Collection[str], first: date, last: date, sensors: Sequence[str]
+) -> dict[str, Any]:
+    """Per cell: scenes, held, likely clear and valid looks, best limit, and a "1" per day seen.
+
+    The days come back as bits OR-ed together, not as a list: that needs no order, so Postgres
+    reads a basin's millions of rows in one parallel pass instead of sorting them by cell.
+    """
+    n_days = (last - first).days + 1
     n_valid = CoverageDay.clear + CoverageDay.likely_clear
+    day_bit = func.set_bit(cast("0" * n_days, BIT(n_days)), CoverageDay.day - first, 1)
     stmt = (
         select(
             CoverageDay.cell,
             func.sum(CoverageDay.scenes),
             func.sum(CoverageDay.held),
             func.sum(CoverageDay.likely_clear),
-            func.array_agg(CoverageDay.day),
-            func.array_agg(n_valid),
+            func.sum(n_valid),
             func.min(CoverageDay.detection_limit),
+            func.bit_or(day_bit).filter(n_valid > 0),
         )
-        .join(window, window.c.cell == CoverageDay.cell)
-        .where(CoverageDay.day.between(window.c.first, window.c.last))
+        .where(_in_cells(cells), CoverageDay.day.between(first, last))
         .group_by(CoverageDay.cell)
     )
     if sensors:
         stmt = stmt.where(CoverageDay.sensor.in_(sensors))
-    counts: dict[str, Any] = {cell: row for cell, *row in session.execute(stmt)}
-    out = {}
-    for cell, (begin, finish) in windows.items():
-        scenes, held, likely, days, valid, limit = counts.get(cell, (0, 0, 0, [], [], None))
-        out[cell] = window_stats(
-            [midnight(d) for d, n in zip(days, valid, strict=True) for _ in range(n)],
-            begin,
-            finish,
-            scenes=scenes,
-            held=held,
-            likely=likely,
-            detection_limit=limit,
-        )
-    return out
+    return {cell: row for cell, *row in session.execute(stmt)}
 
 
 def weekly_looks(
