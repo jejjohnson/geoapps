@@ -1,9 +1,9 @@
 // The Explorer's address and window (#99); run with `npm test` in web/.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Reach, SourceRow } from "../src/api/client.ts";
+import type { Reach, SourceLooks, SourceRow } from "../src/api/client.ts";
 import {
-  colorOf, counted, decode, encode, initialState, legend, longestFirst, looksPerMonth, medianWait, NEVER, open, presets, reachText, sinceColor, SINCE, valueText, waited, type ExplorerState,
+  clearShots, colorOf, counted, decode, encode, initialState, legend, longestFirst, looksPerMonth, medianWait, NEVER, open, presets, reachText, shotOf, sinceColor, SINCE, valueText, waited, type ExplorerState,
 } from "../src/apps/explore/state.ts";
 import { moveWindow } from "../src/time.ts";
 
@@ -113,4 +113,18 @@ test("a week's looks go to the month of its Monday, or to the bar's first", () =
     { month: "2026-10", n: 0 },
     { month: "2026-11", n: 0.5 },
   ]);
+});
+
+test("a pass with no image of its own shows the nearest clear one that has", () => {
+  const pass = (t: string, sensor: string, look: string) => ({ t: `${t}T17:00:00Z`, sensor, look }) as SourceLooks["passes"][number];
+  const passes = [
+    pass("2026-12-01", "Sentinel-2", "likely_clear"), pass("2026-12-03", "Sentinel-2", "likely_cloudy"), pass("2026-12-05", "EMIT", "likely_clear"),
+    pass("2026-12-06", "Landsat", "plume"), pass("2026-12-09", "Sentinel-2", "likely_cloudy"),
+  ];
+  const onMap = new Set(["Sentinel-2", "Landsat"]);
+  assert.deepEqual(clearShots(passes, onMap), [0, 3]);
+  assert.equal(shotOf(passes, null, onMap), 3); // none picked: the newest clear one
+  assert.equal(shotOf(passes, 2, onMap), 3); // EMIT has none, and Landsat's is a day away
+  assert.equal(shotOf(passes, 1, onMap), 1); // a cloudy one is shown when it is asked for
+  assert.equal(shotOf(passes, 2, new Set()), null);
 });

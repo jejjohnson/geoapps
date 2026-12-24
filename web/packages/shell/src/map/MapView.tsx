@@ -215,16 +215,17 @@ export function MapView(p: Props) {
     });
     const coloured: maplibregl.ExpressionSpecification = ["has", "color"];
     const hollow: maplibregl.ExpressionSpecification = ["boolean", ["get", "hollow"], false];
+    const ring: maplibregl.ExpressionSpecification = ["boolean", ["get", "ring"], false];
     const faint: maplibregl.ExpressionSpecification = ["boolean", ["get", "faint"], false];
     m.addLayer({
       id: "stage-small", type: "circle", source: "stage-marks", filter: ["!", ["has", "rank"]],
       paint: {
         // one with a colour of its own is what the view is about; the others stand behind the ranks
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, ["case", coloured, 4.5, 4], 9, ["case", coloured, 8, 4]],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, ["case", coloured, 4.5, 4], 9, ["case", coloured, 8, 4], 12, ["case", ring, 16, coloured, 8, 4]],
         "circle-color": ["case", hollow, "#ffffff", ["coalesce", ["get", "color"], STAGE_COLOR]],
-        "circle-opacity": ["case", faint, 0.2, ["case", coloured, 0.9, 0.5]],
-        "circle-stroke-color": ["case", hollow, ["get", "color"], "#ffffff"],
-        "circle-stroke-width": ["case", hollow, 2, 1],
+        "circle-opacity": ["case", ring, 0, faint, 0.2, ["case", coloured, 0.9, 0.5]],
+        "circle-stroke-color": ["case", ["any", hollow, ring], ["get", "color"], "#ffffff"],
+        "circle-stroke-width": ["case", ["any", hollow, ring], 2, 1],
         "circle-stroke-opacity": ["case", faint, 0.3, 1],
       },
     });

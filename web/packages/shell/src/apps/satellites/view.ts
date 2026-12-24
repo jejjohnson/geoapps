@@ -1,6 +1,7 @@
 // What the Satellites app works out from the API's answers: which frame or overpass is shown at
 // a moment, and how each is written. Pure functions: tests/satellites-view.test.ts runs them.
 import type { AvailableOut, BBox, FrameSpanOut, SatelliteOut, SatellitePassOut } from "../../api/client";
+import type { TileLayer } from "../../context";
 import { count } from "../../text";
 import { addDays, type Days } from "../../time";
 
@@ -54,6 +55,10 @@ export function nearestPass(passes: SatellitePassOut[], at: number): SatellitePa
   const off = (p: SatellitePassOut) => Math.abs(Date.parse(p.t) - at);
   return passes.reduce<SatellitePassOut | undefined>((best, p) => (best && off(best) <= off(p) ? best : p), undefined);
 }
+
+/** The map tiles of an overpass's scenes, of those whose catalog serves any. */
+export const sceneTiles = (pass: SatellitePassOut): TileLayer[] =>
+  pass.scenes.filter((s) => s.footprint).slice(0, MOST_DRAWN).flatMap((s) => (s.tilejson ? [{ id: s.id, tilejson: s.tilejson, maxzoom: 24 }] : []));
 
 /** A frame's address: its tile template with the time written as the layer wants it. */
 export function frameTiles(satellite: SatelliteOut, t: number): string {

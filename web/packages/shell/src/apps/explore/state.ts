@@ -1,6 +1,6 @@
 // What the Explorer shows, as the page's address keeps it, so a view is sent as a link
 // (#99). Pure functions: tests/explore-state.test.ts runs them without a browser.
-import type { PassOut, Reach, SourceRow, WeekOut } from "../../api/client";
+import type { PassOut, Reach, SourceLooks, SourceRow, WeekOut } from "../../api/client";
 import { count } from "../../text";
 import { addDays, fromDay, monthsIn, toDay, type Days } from "../../time";
 
@@ -165,6 +165,23 @@ export function reachText(sensors: string[], size: Size, reach: Reach | null, se
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   const about = told && Number(told.strength.toPrecision(2)).toLocaleString();
   return `Counting ${list}.${told ? ` Nine in ten of the plumes reported from ${told.sensor} are above ${about} kg/h.` : ""}`;
+}
+
+type SeenPass = SourceLooks["passes"][number];
+const CLEAR: SeenPass["look"][] = ["plume", "clear", "likely_clear"];
+
+/** The passes that show the ground on a map, by their place in the list: clear, and of a sensor with images. */
+export const clearShots = (passes: SeenPass[], onMap: Set<string>): number[] =>
+  passes.flatMap((p, i) => (onMap.has(p.sensor) && CLEAR.includes(p.look) ? [i] : []));
+
+/** The pass to show: the one picked if its sensor has images, or else the clear one nearest it, or the newest. */
+export function shotOf(passes: SeenPass[], picked: number | null, onMap: Set<string>): number | null {
+  if (picked !== null && onMap.has(passes[picked]!.sensor)) return picked;
+  const at = picked === null ? Infinity : Date.parse(passes[picked]!.t);
+  const off = (i: number) => Math.abs(Date.parse(passes[i]!.t) - at);
+  const shots = clearShots(passes, onMap);
+  if (picked === null) return shots.at(-1) ?? null;
+  return shots.reduce<number | null>((best, i) => (best !== null && off(best) <= off(i) ? best : i), null);
 }
 
 /** What a pass showed at a source, in words. */

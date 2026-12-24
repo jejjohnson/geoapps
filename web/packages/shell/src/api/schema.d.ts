@@ -1429,6 +1429,16 @@ export interface components {
              * @description Of frames: past this zoom their tiles stretch
              */
             max_zoom: number;
+            /**
+             * Sensor
+             * @description What Explore calls it, in a source's passes
+             */
+            sensor: string;
+            /**
+             * On Map
+             * @description Whether its catalog is known to serve its pixels as map tiles
+             */
+            on_map: boolean;
             /** Credit */
             credit: string;
         };

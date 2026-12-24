@@ -174,6 +174,10 @@ class SatelliteOut(BaseModel):
     tiles: str | None = Field(description="Of frames: an XYZ template with {time} in it")
     whole_days: bool = Field(description="Of frames: whether {time} is a day, not an instant")
     max_zoom: int = Field(description="Of frames: past this zoom their tiles stretch")
+    sensor: str = Field(description="What Explore calls it, in a source's passes")
+    on_map: bool = Field(
+        description="Whether its catalog is known to serve its pixels as map tiles"
+    )
     credit: str
 
 

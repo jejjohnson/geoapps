@@ -118,6 +118,9 @@ export function Explorer({ shell }: { shell: ShellContext }) {
   );
   const months = useMemo(() => looksPerMonth(weeks ?? [], range), [weeks, range]);
   const [searching, setSearching] = useState(false);
+  const { data: listed, error: notListed } = useLoad(() => api.satellites(), "");
+  const satellites = useMemo(() => listed ?? [], [listed]);
+  const pictured = satellites.some((s) => s.on_map && s.kind === "scenes");
 
   const { selectSource, focus, sources } = shell;
   const showSource = useCallback(
@@ -125,11 +128,12 @@ export function Explorer({ shell }: { shell: ShellContext }) {
       selectSource(id);
       const at = sources.features.find((f) => f.id === id)?.geometry;
       if (at?.type !== "Point") return;
-      // far enough out to see what lies around it
+      // near enough to see the site in a satellite image, or else what lies around it
       const [lon, lat] = at.coordinates as [number, number];
-      focus([lon - 0.4, lat - 0.4, lon + 0.4, lat + 0.4]);
+      const half = pictured ? 0.03 : 0.4;
+      focus([lon - half, lat - half, lon + half, lat + half]);
     },
-    [selectSource, focus, sources],
+    [selectSource, focus, sources, pictured],
   );
   const showRegion = (area: string) => {
     const box = boxOf(area);
@@ -141,14 +145,14 @@ export function Explorer({ shell }: { shell: ShellContext }) {
   useEffect(() => {
     if (landed.current || !options) return;
     if (zoom === "source" && source !== undefined) {
-      if (!sources.features.length) return;
+      if (!sources.features.length || !(listed || notListed)) return;
       showSource(source);
     } else if (zoom === "region" && region) {
       showRegion(region);
     }
     landed.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options, sources, showSource, zoom, region, source]);
+  }, [options, sources, showSource, listed, notListed, zoom, region, source]);
 
   function openRegion(r: Pick<RegionOut, "area" | "bbox">) {
     go({ zoom: "region", region: r.area });
@@ -289,6 +293,7 @@ export function Explorer({ shell }: { shell: ShellContext }) {
           reach={reach}
           counting={counting}
           searched={searched}
+          satellites={satellites}
           onSource={openSource}
           onStat={(stat) => change({ stat })}
           onMonitored={(area) => {
@@ -307,6 +312,7 @@ export function Explorer({ shell }: { shell: ShellContext }) {
           reach={reach}
           searchedFrom={options?.searched_from ?? null}
           counting={counting}
+          satellites={satellites}
           onMap={!searching}
           onSource={openSource}
         />

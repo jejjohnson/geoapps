@@ -124,6 +124,7 @@ tilejson = "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.js
 
 [[satellites]]
 name = "Landsat 8 and 9"
+sensor = "Landsat"  # its name in Explore, whose passes show their images through these entries
 group = "Fine detail"
 about = "30 m, every 8 days"
 source = "planetary-computer"

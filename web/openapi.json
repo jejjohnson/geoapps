@@ -4179,6 +4179,16 @@
             "title": "Max Zoom",
             "description": "Of frames: past this zoom their tiles stretch"
           },
+          "sensor": {
+            "type": "string",
+            "title": "Sensor",
+            "description": "What Explore calls it, in a source's passes"
+          },
+          "on_map": {
+            "type": "boolean",
+            "title": "On Map",
+            "description": "Whether its catalog is known to serve its pixels as map tiles"
+          },
           "credit": {
             "type": "string",
             "title": "Credit"
@@ -4193,6 +4203,8 @@
           "tiles",
           "whole_days",
           "max_zoom",
+          "sensor",
+          "on_map",
           "credit"
         ],
         "title": "SatelliteOut",

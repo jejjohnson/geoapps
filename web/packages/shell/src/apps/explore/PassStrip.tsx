@@ -13,6 +13,8 @@ type Props = {
   counted: string[];
   picked: number | null;
   onPick: (index: number) => void;
+  /** The one whose image is on the map, ringed when none is picked. */
+  shown: number | null;
 };
 
 const ROW = 30;
@@ -26,7 +28,7 @@ function passText(p: Pass): string {
 }
 
 /** Every pass over a source, a line per satellite: a dot for a plume, tall bars for clear looks, short pale ones for the rest. */
-export function PassStrip({ passes, window: days, counted, picked, onPick }: Props) {
+export function PassStrip({ passes, window: days, counted, picked, onPick, shown }: Props) {
   const [svg, W] = useWidth(200);
   const counts = (s: string) => !counted.length || counted.includes(s);
   const sensors = [...new Set(passes.map((p) => p.sensor))].sort((a, b) => Number(counts(b)) - Number(counts(a)) || a.localeCompare(b));
@@ -39,6 +41,7 @@ export function PassStrip({ passes, window: days, counted, picked, onPick }: Pro
   const w = Math.max(1, Math.min(4, (W - LEFT) / 90));
   const order = passes.map((_, i) => i).sort((a, b) => RANK[passes[a]!.look] - RANK[passes[b]!.look]);
   const one = picked === null ? undefined : passes[picked];
+  const ringed = one ?? (shown === null ? undefined : passes[shown]);
 
   const press = (e: PointerEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -85,7 +88,7 @@ export function PassStrip({ passes, window: days, counted, picked, onPick }: Pro
           if (RANK[p.look] === 0) return <rect key={i} className="pass-none" x={cx - w / 4} y={cy - 5} width={w / 2} height={10} opacity={opacity} />;
           return <rect key={i} className="pass-clear" x={cx - w / 2} y={cy - 9} width={w} height={18} rx={w / 3} opacity={opacity} />;
         })}
-        {one && <circle className="pass-picked" cx={x(one.t)} cy={y(one.sensor)} r={11} />}
+        {ringed && <circle className="pass-picked" cx={x(ringed.t)} cy={y(ringed.sensor)} r={11} />}
         <text x={LEFT} y={height - 4}>
           {dayText(days[0])}
         </text>
@@ -102,7 +105,7 @@ export function PassStrip({ passes, window: days, counted, picked, onPick }: Pro
             : {passText(one)}
           </>
         ) : (
-          "Dot: a plume. Tall bar: likely clear. Short bar: cloudy or dark. Tap one for its date."
+          "Dot: a plume. Tall bar: likely clear. Short bar: cloudy or dark. Tap one to see it."
         )}
       </p>
     </div>

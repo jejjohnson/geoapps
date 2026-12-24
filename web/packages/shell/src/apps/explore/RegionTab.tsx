@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { api, type Reach } from "../../api/client";
+import { api, type SatelliteOut, type Reach } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { NumberWithBadge } from "../../Provenance";
 import { CellMap } from "./CellMap";
@@ -22,6 +22,7 @@ type Props = {
   counting: string;
   /** The sensors whose catalogs were searched: the ones that can be switched on. */
   searched: string[];
+  satellites: SatelliteOut[];
   onSource: (id: number) => void;
   onStat: (stat: string) => void;
   /** The region is an area of ours now. */
@@ -29,7 +30,7 @@ type Props = {
 };
 
 /** A region: which of its sources were seen, how well it is seen and what monitors it, or its overpasses. */
-export function RegionTab({ shell, state, ready, reach, counting, searched, onSource, onStat, onMonitored }: Props) {
+export function RegionTab({ shell, state, ready, reach, counting, searched, satellites, onSource, onStat, onMonitored }: Props) {
   const { region, t0, t1, sensors, stat } = state;
   const [view, setView] = useState<keyof typeof VIEWS>("sources");
   const [picked, setPicked] = useState<string | null>(null);
@@ -127,7 +128,7 @@ export function RegionTab({ shell, state, ready, reach, counting, searched, onSo
           Monitor this region
         </button>
       )}
-      {view === "scenes" && <ScenesView shell={shell} state={state} />}
+      {view === "scenes" && <ScenesView shell={shell} state={state} satellites={satellites} />}
       {view === "statistics" && (
         <>
           <CellMap shell={shell} state={state} map={seen?.map ?? null} picked={picked} onPick={onPick} onStat={onStat} />
