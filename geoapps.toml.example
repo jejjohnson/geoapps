@@ -47,3 +47,175 @@ description = "Sentinel-2 L2A COGs on AWS, via Element 84"
 # collections = ["my-collection"]
 # mirror = "crop"
 # licence = "internal"
+
+# ── the Satellites tab ──────────────────────────────────────────────────────
+# What each satellite has over the map's view, from public metadata; nothing is downloaded. A
+# stac source lists scenes, a gibs or wms one has a frame of everything at regular times. Your own
+# archive joins as one more stac source (pgSTAC behind stac-fastapi, say) and an entry below.
+# These sources name no collections, so the coverage step leaves them alone.
+
+[[sources]]
+name = "planetary-computer"
+kind = "stac"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1"
+licence = "free and open, each collection's own terms"
+description = "Microsoft Planetary Computer"
+
+[[sources]]
+name = "copernicus"
+kind = "stac"
+url = "https://stac.dataspace.copernicus.eu/v1"
+licence = "Copernicus Sentinel data, free and open"
+description = "Copernicus Data Space Ecosystem"
+
+[[sources]]
+name = "nasa-lpcloud"
+kind = "stac"
+url = "https://cmr.earthdata.nasa.gov/stac/LPCLOUD"
+licence = "NASA EOSDIS, open"
+description = "NASA LP DAAC"
+
+[[sources]]
+name = "dlr"
+kind = "stac"
+url = "https://geoservice.dlr.de/eoc/ogc/stac/v1"
+licence = "EnMAP data licence"
+description = "DLR EOC Geoservice"
+
+[[sources]]
+name = "nasa-gibs"
+kind = "gibs"
+url = "https://gibs.earthdata.nasa.gov"
+licence = "NASA EOSDIS, open"
+description = "NASA Global Imagery Browse Services"
+
+[[sources]]
+name = "eumetview"
+kind = "wms"
+url = "https://view.eumetsat.int/geoserver/ows"
+licence = "EUMETSAT data policy"
+description = "EUMETView"
+
+[[satellites]]
+name = "Sentinel-2"
+group = "Fine detail"
+about = "10 m, every 5 days"
+source = "planetary-computer"
+layer = "sentinel-2-l2a"
+tilejson = "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.json?collection=sentinel-2-l2a&item={item}&assets=visual&asset_bidx=visual%7C1,2,3&nodata=0"
+
+[[satellites]]
+name = "Landsat 8 and 9"
+group = "Fine detail"
+about = "30 m, every 8 days"
+source = "planetary-computer"
+layer = "landsat-c2-l2"
+query = { platform = { in = ["landsat-8", "landsat-9"] } }
+tilejson = "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.json?collection=landsat-c2-l2&item={item}&assets=red&assets=green&assets=blue&nodata=0&color_formula=gamma%20RGB%202.7,%20saturation%201.5,%20sigmoidal%20RGB%2015%200.55"
+
+[[satellites]]
+name = "EMIT"
+group = "Imaging spectrometers"
+about = "60 m, irregular"
+source = "nasa-lpcloud"
+layer = "EMITL2ARFL_002"
+
+[[satellites]]
+name = "EnMAP"
+group = "Imaging spectrometers"
+about = "30 m, on request"
+source = "dlr"
+layer = "ENMAP_HSI_L2A"
+
+[[satellites]]
+name = "Sentinel-3 OLCI"
+group = "Wide view, every day or two"
+about = "300 m"
+source = "copernicus"
+layer = "sentinel-3-olci-1-efr-ntc"
+
+[[satellites]]
+name = "Sentinel-3 chlorophyll"
+group = "Wide view, every day or two"
+about = "ocean colour, two weeks late"
+source = "nasa-gibs"
+layer = "S3A_OLCI_Chlorophyll_a"
+max_zoom = 7
+
+[[satellites]]
+name = "TROPOMI NO₂"
+group = "Wide view, every day or two"
+about = "5.5 km, daily"
+source = "nasa-gibs"
+layer = "TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column"
+max_zoom = 6
+
+[[satellites]]
+name = "TROPOMI methane"
+group = "Wide view, every day or two"
+about = "5.5 km, daily"
+source = "copernicus"
+layer = "sentinel-5p-l2-ch4"
+
+[[satellites]]
+name = "MODIS Terra"
+group = "Wide view, every day or two"
+about = "250 m, mid-morning"
+source = "nasa-gibs"
+layer = "MODIS_Terra_CorrectedReflectance_TrueColor"
+format = "jpg"
+max_zoom = 9
+
+[[satellites]]
+name = "MODIS Aqua"
+group = "Wide view, every day or two"
+about = "250 m, early afternoon"
+source = "nasa-gibs"
+layer = "MODIS_Aqua_CorrectedReflectance_TrueColor"
+format = "jpg"
+max_zoom = 9
+
+[[satellites]]
+name = "VIIRS NOAA-21"
+group = "Wide view, every day or two"
+about = "250 m, early afternoon"
+source = "nasa-gibs"
+layer = "VIIRS_NOAA21_CorrectedReflectance_TrueColor"
+format = "jpg"
+max_zoom = 9
+
+[[satellites]]
+name = "GOES-East"
+group = "Whole disk, every 10 minutes"
+about = "1 km, the Americas"
+source = "nasa-gibs"
+layer = "GOES-East_ABI_GeoColor"
+max_zoom = 7
+longitude = -75.2
+
+[[satellites]]
+name = "GOES-West"
+group = "Whole disk, every 10 minutes"
+about = "1 km, the Pacific"
+source = "nasa-gibs"
+layer = "GOES-West_ABI_GeoColor"
+max_zoom = 7
+longitude = -137.0
+
+[[satellites]]
+name = "Himawari"
+group = "Whole disk, every 10 minutes"
+about = "2 km, Asia and Australia"
+source = "nasa-gibs"
+layer = "Himawari_AHI_Air_Mass"
+max_zoom = 6
+longitude = 140.7
+
+[[satellites]]
+name = "MTG"
+group = "Whole disk, every 10 minutes"
+about = "1 km, Europe and Africa"
+source = "eumetview"
+layer = "mtg_fd:rgb_geocolour"
+max_zoom = 8
+longitude = 0.0

@@ -113,7 +113,7 @@ The contract is [the plug-in design](docs/design/06-plug-ins.md).
 | `geoapps-flows` | Prefect: `run-step/<step>` for every step, and `scheduled-step/<step>` for steps with a schedule |
 | `geoapps-api` | FastAPI, one router per app, job submission through Prefect's REST API, and the OpenAPI schema the web types come from |
 | `kinds/ch4-plume` | The methane plume kind; behind its `compute` extra, the Eye on Methane import, the EMIT chain's recording and the weekly persistence fit |
-| `web/` | The React + TypeScript shell as the package `@geoapps/shell` (map, tabs, Jobs panel, generated API client, the app registry and the four core apps), which plug-ins install too |
+| `web/` | The React + TypeScript shell as the package `@geoapps/shell` (map, tabs, Jobs panel, generated API client, the app registry and the five core apps), which plug-ins install too |
 
 [What is built](https://jejjohnson.github.io/geoapps/whats-built/) lists every registered step and what is not built yet.
 

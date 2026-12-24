@@ -16,11 +16,11 @@ This part of the design documents says what geoapps does today, and nothing abou
 
 ## The apps, today and in the target
 
-The target has six apps, one per phase of the methane campaign, and a team table. Today the shell has four tabs and Jobs.
+The target has six apps, one per phase of the methane campaign, and a team table. Today the shell has five tabs and Jobs.
 
 | Target app | Phase | Today | Page |
 |---|---|---|---|
-| Explorer | 0 · Explore | the Explore tab: a region's sources by how overdue their next clear look is, and a STAC search of the view, with previews | [current-apps](current-apps.md) |
+| Explorer | 0 · Explore | the Explore tab: a region's sources by how overdue their next clear look is, and a STAC search of the view, with previews; the Satellites tab: what each satellite has over the view, drawn from public tile services | [current-apps](current-apps.md) |
 | Labeller | 1 · Reference | the Validate tab: the queue, confirm or reject | [current-apps](current-apps.md) |
 | Lab | 2 · Learn | none; `repo.freeze_label_set` and the model tags exist | |
 | Watchlist | 3 · Monitor | the Watches tab: watches over the view, alerts kept or dismissed | [current-apps](current-apps.md) |

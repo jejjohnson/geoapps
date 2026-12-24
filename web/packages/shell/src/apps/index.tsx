@@ -1,4 +1,4 @@
-// The four core apps, as the registry takes them. Each adapts its panel to the
+// The five core apps, as the registry takes them. Each adapts its panel to the
 // shell's context; the panels themselves know nothing about the registry.
 import { useEffect } from "react";
 import type { ShellContext } from "../context";
@@ -6,6 +6,7 @@ import type { AppSpec } from "../registry";
 import { SourcePanel } from "./attribute/SourcePanel";
 import { Explorer } from "./explore/Explorer";
 import { QueuePanel } from "./label/QueuePanel";
+import { SatellitesPanel } from "./satellites/SatellitesPanel";
 import { AlertsPanel } from "./watch/AlertsPanel";
 
 function Validate({ shell }: { shell: ShellContext }) {
@@ -55,4 +56,5 @@ export const coreApps: AppSpec[] = [
     badge: ({ alerts }) => alerts.filter((a) => a.state === "raised").length || null,
   },
   { id: "explore", label: "Explore", Panel: Explorer },
+  { id: "satellites", label: "Satellites", Panel: SatellitesPanel },
 ];

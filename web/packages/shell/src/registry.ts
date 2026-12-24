@@ -1,6 +1,6 @@
 // The app registry (docs/design/06-plug-ins.md, #49). The shell draws one tab per
 // registered app, in registration order, with the Jobs tab last. geoapps' own web
-// build registers the four core apps; a plug-in's web build registers them and its own.
+// build registers the five core apps; a plug-in's web build registers them and its own.
 import type { ComponentType } from "react";
 import type { ShellContext } from "./context";
 

@@ -2,7 +2,7 @@ import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEv
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef } from "react";
 import type { BBox, FeatureCollection } from "../api/client";
-import type { CellLayer, MapStage, StagePick } from "../context";
+import type { CellLayer, MapStage, StagePick, TileLayer } from "../context";
 import { env } from "../env";
 import { basemapStyle, type BasemapId } from "./basemaps";
 
@@ -37,6 +37,8 @@ const PICKS: Record<string, StagePick["layer"]> = {
   "stage-point": "outlines",
 };
 const RANK = "stage-rank-";
+/** The map ids of a stage's tiles start with this. */
+const TILES = "stage-tiles-";
 
 /** A number as an image: the imagery basemap has no fonts to write it with. */
 function numberImage(n: string): ImageData {
@@ -202,7 +204,7 @@ export function MapView(p: Props) {
     const selected: maplibregl.ExpressionSpecification = ["boolean", ["get", "selected"], false];
     m.addLayer({ id: "stage-cells", type: "fill", source: "stage-cells", paint: { "fill-color": ["get", "color"], "fill-opacity": 0.88, "fill-outline-color": "#ffffff" } });
     m.addLayer({ id: "stage-dots", type: "circle", source: "stage-dots", paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 1.5, 7, 4], "circle-color": "#6b7280", "circle-opacity": 0.55 } });
-    m.addLayer({ id: "stage-fill", type: "fill", source: "stage-outlines", filter: ["!=", ["geometry-type"], "Point"], paint: { "fill-color": STAGE_COLOR, "fill-opacity": ["case", selected, 0.4, 0.06] } });
+    m.addLayer({ id: "stage-fill", type: "fill", source: "stage-outlines", filter: ["!=", ["geometry-type"], "Point"], paint: { "fill-color": STAGE_COLOR, "fill-opacity": ["case", ["boolean", ["get", "open"], false], 0, selected, 0.4, 0.06] } });
     m.addLayer({
       id: "stage-line", type: "line", source: "stage-outlines", filter: ["!=", ["geometry-type"], "Point"],
       paint: { "line-color": STAGE_COLOR, "line-width": ["case", selected, 2.5, 0.8], "line-opacity": ["case", selected, 1, 0.6] },
@@ -256,6 +258,27 @@ export function MapView(p: Props) {
     m.setFilter("det-selected-point", ["all", ["==", ["geometry-type"], "Point"], ["==", ["id"], sel]]);
     m.setFilter("source-selected", ["==", ["id"], cur.selectedSourceId ?? -1]);
     syncCog();
+    syncTiles(stage?.tiles ?? []);
+  }
+
+  function syncTiles(wanted: TileLayer[]) {
+    const m = map.current!;
+    const ids = new Set(wanted.map((t) => TILES + t.id));
+    for (const id of Object.keys(m.getStyle().sources)) {
+      if (!id.startsWith(TILES) || ids.has(id)) continue;
+      m.removeLayer(id);
+      m.removeSource(id);
+    }
+    for (const { id: name, tiles, tilejson, maxzoom } of wanted) {
+      const id = TILES + name;
+      const drawn = m.getSource(id) as maplibregl.RasterTileSource | undefined;
+      if (drawn) {
+        if (tiles && drawn.tiles[0] !== tiles) drawn.setTiles([tiles]);
+        continue;
+      }
+      m.addSource(id, { type: "raster", tileSize: 256, ...(tiles ? { tiles: [tiles], maxzoom } : { url: tilejson }) });
+      m.addLayer({ id, type: "raster", source: id }, DATA_LAYERS.find((l) => m.getLayer(l)));
+    }
   }
 
   // the COG preview is a raster layer under every data layer, replaced whenever the URL changes
@@ -361,7 +384,8 @@ export function MapView(p: Props) {
     const m = map.current;
     if (!m) return;
     let failed = false;
-    const onError = (e: { error?: Error }) => {
+    const onError = (e: { error?: Error; sourceId?: string }) => {
+      if (e.sourceId?.startsWith(TILES)) return; // a satellite's tile, not the basemap's
       const msg = String(e.error?.message ?? e.error ?? "");
       if (!failed && /fetch|load|style/i.test(msg) && !m.isStyleLoaded()) {
         failed = true;

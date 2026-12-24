@@ -405,6 +405,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/satellites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Satellites
+         * @description The satellites ``geoapps.toml`` names, in its order.
+         */
+        get: operations["list_satellites_api_satellites_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/satellites/{name}/available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Available
+         * @description The overpasses of a satellite over a view, or the times it has a frame for.
+         */
+        get: operations["available_api_satellites__name__available_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/detections": {
         parameters: {
             query?: never;
@@ -709,6 +749,32 @@ export interface components {
             /** Decided By */
             decided_by: string | null;
         };
+        /**
+         * AvailableOut
+         * @description What a satellite has over a view in a window, from its catalog's metadata alone.
+         */
+        AvailableOut: {
+            /**
+             * In View
+             * @description False where a geostationary satellite cannot see the view
+             */
+            in_view: boolean;
+            /**
+             * Passes
+             * @description Newest first
+             */
+            passes: components["schemas"]["SatellitePassOut"][];
+            /**
+             * More
+             * @description Older scenes were left out
+             */
+            more: boolean;
+            /**
+             * Spans
+             * @description Oldest first
+             */
+            spans: components["schemas"]["FrameSpanOut"][];
+        };
         /** CatalogSource */
         CatalogSource: {
             /** Name */
@@ -942,6 +1008,24 @@ export interface components {
             action: string | null;
             /** Created At */
             created_at: string | null;
+        };
+        /**
+         * FrameSpanOut
+         * @description Frames from start to end, both included, one every ``every_s`` seconds.
+         */
+        FrameSpanOut: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Every S */
+            every_s: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1213,6 +1297,85 @@ export interface components {
              * @enum {string}
              */
             rung: "candidate" | "labelled" | "confirmed" | "public";
+        };
+        /**
+         * SatelliteOut
+         * @description A satellite the Satellites app lists (#104).
+         */
+        SatelliteOut: {
+            /** Name */
+            name: string;
+            /** Group */
+            group: string;
+            /** About */
+            about: string;
+            /**
+             * Kind
+             * @description scenes: a catalog lists each one; frames: an image of everything it sees, at regular times
+             * @enum {string}
+             */
+            kind: "scenes" | "frames";
+            /**
+             * Tiles
+             * @description Of frames: an XYZ template with {time} in it
+             */
+            tiles: string | null;
+            /**
+             * Whole Days
+             * @description Of frames: whether {time} is a day, not an instant
+             */
+            whole_days: boolean;
+            /**
+             * Max Zoom
+             * @description Of frames: past this zoom their tiles stretch
+             */
+            max_zoom: number;
+            /** Credit */
+            credit: string;
+        };
+        /**
+         * SatellitePassOut
+         * @description The scenes of one overpass.
+         */
+        SatellitePassOut: {
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /**
+             * Cloud
+             * @description The mean of its scenes' cloud cover, %
+             */
+            cloud: number | null;
+            /** Scenes */
+            scenes: components["schemas"]["SceneOut"][];
+        };
+        /** SceneOut */
+        SceneOut: {
+            /** Id */
+            id: string;
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** Cloud */
+            cloud: number | null;
+            /** Footprint */
+            footprint: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Tilejson
+             * @description Where the catalog serves its pixels as map tiles
+             */
+            tilejson: string | null;
+            /**
+             * Preview
+             * @description A small picture of it, not placed on the map
+             */
+            preview: string | null;
         };
         /** SensorOut */
         SensorOut: {
@@ -2127,6 +2290,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_satellites_api_satellites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SatelliteOut"][];
+                };
+            };
+        };
+    };
+    available_api_satellites__name__available_get: {
+        parameters: {
+            query: {
+                /** @description west,south,east,north */
+                bbox: string;
+                /** @description Of scenes, the newest */
+                limit?: number;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailableOut"];
                 };
             };
             /** @description Validation Error */

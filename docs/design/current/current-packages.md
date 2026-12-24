@@ -12,7 +12,7 @@ geoapps is a uv workspace of Python packages under `packages/`, one package per 
 | `packages/geoapps-flows` | the `run-step` flow, one deployment per step, `scheduled-step/<step>` for steps with a schedule | `steps`, the kinds' steps, Prefect | FastAPI |
 | `packages/geoapps-api` | FastAPI: one router per tab plus `shell`, `reference` and `jobs`; plug-in routers under `/api/plugins/<name>/`; job submission through Prefect's REST API | `db`, `core`, httpx, pystac-client | `steps`, GeoStack |
 | `kinds/ch4-plume` | the methane plume kind, and behind its `compute` extra its steps and `PlumeSceneResult` (the result contract bound to its marks) | `core`; `steps` and GeoStack behind `compute` | `api` |
-| `web/packages/shell` | `@geoapps/shell`: the map, tabs, the generated API client, the Jobs tab, the app registry and the four core apps | the API over HTTP | Postgres |
+| `web/packages/shell` | `@geoapps/shell`: the map, tabs, the generated API client, the Jobs tab, the app registry and the five core apps | the API over HTTP | Postgres |
 
 GeoStack enters only through a kind's steps, so no request runs JAX. Nothing imports a kind by name: kinds and steps are found through entry points ([current-plug-ins](current-plug-ins.md)).
 
