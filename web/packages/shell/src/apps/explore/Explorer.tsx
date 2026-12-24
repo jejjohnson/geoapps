@@ -98,7 +98,7 @@ export function Explorer({ shell }: { shell: ShellContext }) {
   const range = widest.current;
   const atSource = zoom === "source";
 
-  // which sensors see small leaks, from the plumes of the region (or, at a source of none, of its surroundings)
+  // which sensors see small leaks, and how weak a one each reaches by the plumes of the region (or, at a source of none, of its surroundings)
   const here = shell.sources.features.find((f) => f.id === source);
   const at = here?.geometry?.type === "Point" ? (here.geometry.coordinates as [number, number]) : null;
   const near = region ?? (atSource && at ? boxAround(at) : undefined);

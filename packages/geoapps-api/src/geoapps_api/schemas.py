@@ -533,7 +533,7 @@ class SensorReachOut(BaseModel):
     sensor: str
     strength: float = Field(description="Nine in ten of its plumes are stronger (limit mark)")
     plumes: int = Field(description="Validated ones in the area")
-    fine: bool = Field(description="It sees what the event kind counts as small")
+    fine: bool = Field(description="Over the world, it sees what the event kind counts as small")
 
 
 class Reach(BaseModel):

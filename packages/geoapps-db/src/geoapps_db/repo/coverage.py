@@ -824,6 +824,7 @@ class SensorReach:
     sensor: str
     strength: float  # the 10th percentile, in the kind's limit mark
     plumes: int  # in the area asked about
+    anywhere: float  # the strength over all its plumes, the same whatever the area
 
 
 def sensor_reach(
@@ -849,7 +850,9 @@ def sensor_reach(
         if n < MIN_REACH_PLUMES:
             continue
         local, n_here = here.get(sensor, (strength, 0))
-        out.append(SensorReach(sensor, local if n_here >= MIN_REACH_PLUMES else strength, n_here))
+        out.append(
+            SensorReach(sensor, local if n_here >= MIN_REACH_PLUMES else strength, n_here, strength)
+        )
     return sorted(out, key=lambda r: r.strength)
 
 

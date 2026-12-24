@@ -48,7 +48,8 @@ class EventKind:
     # the mark a look's detection limit is expressed in (e.g. q_kg_h): a look with limit L
     # could have seen any snapshot whose limit_mark ≥ L, which is what persistence counts
     limit_mark: str | None = None
-    # a sensor that reports events weaker than this, in limit_mark, is one that sees small events;
+    # a sensor whose events, taken over the world, reach below this, in limit_mark, is one that sees
+    # small events;
     # None where the kind draws no such line
     fine_below: float | None = None
     # two analysts' outlines agree, so a second verdict confirms the first, when

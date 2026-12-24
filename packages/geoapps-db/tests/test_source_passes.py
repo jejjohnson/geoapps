@@ -131,9 +131,9 @@ def test_a_sensors_reach_is_read_where_it_has_plumes_enough(session):
     reach = repo.sensor_reach(session, KIND, area=area)
     # the 10th percentile of 21 evenly spaced ones is the third; Sentinel-2's, of all its 22, lies
     # a tenth of the way past that
-    assert [(r.sensor, r.strength, r.plumes) for r in reach] == [
-        ("EMIT", 620.0, 21),
-        ("Sentinel-2A", 1210.0, 1),
+    assert [(r.sensor, r.strength, r.plumes, r.anywhere) for r in reach] == [
+        ("EMIT", 620.0, 21, 100.0),
+        ("Sentinel-2A", 1210.0, 1, 1210.0),
     ]
     assert repo.sensor_reach(session, KIND)[0].strength == 100.0
 

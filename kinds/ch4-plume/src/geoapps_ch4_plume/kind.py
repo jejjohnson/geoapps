@@ -42,7 +42,8 @@ CH4_PLUME = register_kind(
         link="same_source",
         entities=("source", "facility", "asset", "operator", "government"),
         limit_mark="q_kg_h",
-        # between the imaging spectrometers (EMIT, EnMAP, PRISMA) and Sentinel-2 and Landsat
-        fine_below=1000.0,
+        # in the gap between the imaging spectrometers and Sentinel-2 and Landsat: over the MARS
+        # plumes of December 2026, EMIT reaches 586 kg/h and Sentinel-2 982
+        fine_below=750.0,
     )
 )

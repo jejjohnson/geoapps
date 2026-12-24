@@ -371,7 +371,11 @@ def _source_row(
 
 @router.get("/api/explore/reach", response_model=S.Reach)
 def explore_reach(session: DB, region: RegionArea):
-    """How weak a plume each sensor reports in a region, of the kind most of its sources emit."""
+    """How weak a plume each sensor reports in a region, of the kind most of its sources emit.
+
+    Which sensors see small plumes is the same everywhere, so regions compare. A region without
+    sources has no kind, so it lists no sensor.
+    """
     kinds = Counter(s["event_kind"] for s in repo.region_sources(session, region.area))
     sensors = []
     if kinds:
@@ -381,7 +385,7 @@ def explore_reach(session: DB, region: RegionArea):
                 sensor=r.sensor,
                 strength=r.strength,
                 plumes=r.plumes,
-                fine=kind.fine_below is not None and r.strength < kind.fine_below,
+                fine=kind.fine_below is not None and r.anywhere < kind.fine_below,
             )
             for r in repo.sensor_reach(session, kind.name, area=region.area)
         ]
