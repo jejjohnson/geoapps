@@ -977,7 +977,7 @@
           "explore"
         ],
         "summary": "Explore Reach",
-        "description": "How weak a plume each sensor reports in a region, of the kind most of its sources emit.\n\nWhich sensors see small plumes is the same everywhere, so regions compare.",
+        "description": "How weak a plume each sensor reports in a region, of the kind most of its sources emit.\n\nWhich sensors see small plumes is the same everywhere, so regions compare. A region without\nsources has no kind, so it lists no sensor.",
         "operationId": "explore_reach_api_explore_reach_get",
         "parameters": [
           {

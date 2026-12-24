@@ -355,7 +355,8 @@ export interface paths {
          * Explore Reach
          * @description How weak a plume each sensor reports in a region, of the kind most of its sources emit.
          *
-         *     Which sensors see small plumes is the same everywhere, so regions compare.
+         *     Which sensors see small plumes is the same everywhere, so regions compare. A region without
+         *     sources has no kind, so it lists no sensor.
          */
         get: operations["explore_reach_api_explore_reach_get"];
         put?: never;

@@ -373,7 +373,8 @@ def _source_row(
 def explore_reach(session: DB, region: RegionArea):
     """How weak a plume each sensor reports in a region, of the kind most of its sources emit.
 
-    Which sensors see small plumes is the same everywhere, so regions compare.
+    Which sensors see small plumes is the same everywhere, so regions compare. A region without
+    sources has no kind, so it lists no sensor.
     """
     kinds = Counter(s["event_kind"] for s in repo.region_sources(session, region.area))
     sensors = []
