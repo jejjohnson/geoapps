@@ -971,6 +971,154 @@
         }
       }
     },
+    "/api/explore/reach": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Reach",
+        "description": "How weak a plume each sensor reports in a region, of the kind most of its sources emit.",
+        "operationId": "explore_reach_api_explore_reach_get",
+        "parameters": [
+          {
+            "name": "area",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reach"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/explore/source/{source_id}": {
+      "get": {
+        "tags": [
+          "explore"
+        ],
+        "summary": "Explore Source",
+        "description": "One source: when it was last seen clearly, every overpass, and the looks since its plume.\n\n``area`` is where to learn from how weak a plume each sensor reports; everywhere if left out.",
+        "operationId": "explore_source_api_explore_source__source_id__get",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "area",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "location:<id>, ref:<id>, or west,south,east,north",
+              "title": "Area"
+            },
+            "description": "location:<id>, ref:<id>, or west,south,east,north"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          },
+          {
+            "name": "sensors",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it",
+              "title": "Sensors"
+            },
+            "description": "Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceLooks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/explore/region/passes": {
       "get": {
         "tags": [
@@ -3003,12 +3151,26 @@
             "type": "array",
             "title": "Sensors",
             "description": "The sensors whose catalogs were searched"
+          },
+          "searched_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searched From",
+            "description": "The first day searched for, anywhere"
           }
         },
         "type": "object",
         "required": [
           "regions",
-          "sensors"
+          "sensors",
+          "searched_from"
         ],
         "title": "ExplorerOptions",
         "description": "What the Explorer can be opened on."
@@ -3379,6 +3541,58 @@
         ],
         "title": "LastLook"
       },
+      "LastPlume": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "sensor": {
+            "type": "string",
+            "title": "Sensor"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength",
+            "description": "In the kind's limit mark (kg/h for methane)"
+          },
+          "able": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Able",
+            "description": "The sensors that report plumes this weak, and its own"
+          },
+          "looks_after": {
+            "$ref": "#/components/schemas/Num",
+            "description": "Their clear looks since, up to the newest plume anywhere"
+          },
+          "looks_too_recent": {
+            "$ref": "#/components/schemas/Num",
+            "description": "Those after it, which may not be reported on yet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "sensor",
+          "strength",
+          "able",
+          "looks_after",
+          "looks_too_recent"
+        ],
+        "title": "LastPlume",
+        "description": "A source's last validated plume, and the clear looks since that could have shown another."
+      },
       "LocationOut": {
         "properties": {
           "id": {
@@ -3505,6 +3719,7 @@
               "cloudy",
               "likely_clear",
               "likely_cloudy",
+              "dark",
               "unknown"
             ],
             "title": "Look"
@@ -3588,6 +3803,31 @@
         "title": "PassOut",
         "description": "One overpass over a region."
       },
+      "PassesSince": {
+        "properties": {
+          "cloudy": {
+            "type": "integer",
+            "title": "Cloudy"
+          },
+          "dark": {
+            "type": "integer",
+            "title": "Dark"
+          },
+          "unknown": {
+            "type": "integer",
+            "title": "Unknown",
+            "description": "No catalog gives their cloud cover"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cloudy",
+          "dark",
+          "unknown"
+        ],
+        "title": "PassesSince",
+        "description": "The overpasses since the last clear look, however old, by why they showed nothing."
+      },
       "Proposal": {
         "properties": {
           "id": {
@@ -3615,6 +3855,36 @@
           "distance_m"
         ],
         "title": "Proposal"
+      },
+      "Reach": {
+        "properties": {
+          "sensors": {
+            "items": {
+              "$ref": "#/components/schemas/SensorReachOut"
+            },
+            "type": "array",
+            "title": "Sensors"
+          },
+          "newest_plume": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest Plume",
+            "description": "The newest validated plume anywhere"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sensors",
+          "newest_plume"
+        ],
+        "title": "Reach"
       },
       "RegionCoverage": {
         "properties": {
@@ -3909,6 +4179,16 @@
             "title": "Max Zoom",
             "description": "Of frames: past this zoom their tiles stretch"
           },
+          "sensor": {
+            "type": "string",
+            "title": "Sensor",
+            "description": "What Explore calls it, in a source's passes"
+          },
+          "on_map": {
+            "type": "boolean",
+            "title": "On Map",
+            "description": "Whether its catalog is known to serve its pixels as map tiles"
+          },
           "credit": {
             "type": "string",
             "title": "Credit"
@@ -3923,6 +4203,8 @@
           "tiles",
           "whole_days",
           "max_zoom",
+          "sensor",
+          "on_map",
           "credit"
         ],
         "title": "SatelliteOut",
@@ -4151,6 +4433,38 @@
         ],
         "title": "SensorOut"
       },
+      "SensorReachOut": {
+        "properties": {
+          "sensor": {
+            "type": "string",
+            "title": "Sensor"
+          },
+          "strength": {
+            "type": "number",
+            "title": "Strength",
+            "description": "Nine in ten of its plumes are stronger (limit mark)"
+          },
+          "plumes": {
+            "type": "integer",
+            "title": "Plumes",
+            "description": "Validated ones in the area"
+          },
+          "fine": {
+            "type": "boolean",
+            "title": "Fine",
+            "description": "It sees what the event kind counts as small"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sensor",
+          "strength",
+          "plumes",
+          "fine"
+        ],
+        "title": "SensorReachOut",
+        "description": "How weak a plume a sensor reports in practice."
+      },
       "SensorSwitch": {
         "properties": {
           "sensor": {
@@ -4373,6 +4687,115 @@
         ],
         "title": "SourceDetection"
       },
+      "SourceLooks": {
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/SourceRow"
+          },
+          "passes": {
+            "items": {
+              "$ref": "#/components/schemas/SourcePassOut"
+            },
+            "type": "array",
+            "title": "Passes",
+            "description": "Of every sensor in the window, oldest first"
+          },
+          "since": {
+            "$ref": "#/components/schemas/PassesSince"
+          },
+          "last_plume": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastPlume"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Before the window's end"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "passes",
+          "since",
+          "last_plume"
+        ],
+        "title": "SourceLooks",
+        "description": "One source over a window: where it stands, and every overpass."
+      },
+      "SourcePassOut": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "sensor": {
+            "type": "string",
+            "title": "Sensor"
+          },
+          "look": {
+            "type": "string",
+            "enum": [
+              "plume",
+              "undecided",
+              "clear",
+              "cloudy",
+              "likely_clear",
+              "likely_cloudy",
+              "dark",
+              "unknown"
+            ],
+            "title": "Look"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "held",
+              "catalog",
+              "estimate"
+            ],
+            "title": "Kind"
+          },
+          "scene_cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Cloud",
+            "description": "%, a catalog fact"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength",
+            "description": "Its plume's, in the kind's limit mark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "sensor",
+          "look",
+          "kind",
+          "scene_cloud",
+          "strength"
+        ],
+        "title": "SourcePassOut",
+        "description": "One overpass of one source."
+      },
       "SourceRow": {
         "properties": {
           "id": {
@@ -4417,7 +4840,7 @@
           },
           "plumes": {
             "$ref": "#/components/schemas/Num",
-            "description": "held looks with a validated plume"
+            "description": "looks with a validated plume, ours or a provider's"
           },
           "not_held": {
             "$ref": "#/components/schemas/Num"
@@ -4541,6 +4964,49 @@
               }
             ],
             "description": "How much it needs a tasked look: o times that chance"
+          },
+          "seen": {
+            "type": "string",
+            "enum": [
+              "plume",
+              "clear",
+              "unseen",
+              "not_searched"
+            ],
+            "title": "Seen"
+          },
+          "last_clear": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastLook"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last clear look, which may be from before the window"
+          },
+          "since_clear": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days from it to ``searched_to``"
+          },
+          "searched_to": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Searched To",
+            "description": "The window's end, or where the last search of its sensors stopped before that"
+          },
+          "too_recent": {
+            "type": "boolean",
+            "title": "Too Recent",
+            "description": "Every clear look came after the newest plume anywhere, so a plume in one may not have been reported yet"
           }
         },
         "type": "object",
@@ -4567,7 +5033,12 @@
           "monitored_by",
           "is_overdue",
           "no_free_look",
-          "priority"
+          "priority",
+          "seen",
+          "last_clear",
+          "since_clear",
+          "searched_to",
+          "too_recent"
         ],
         "title": "SourceRow",
         "description": "One source of a region over a window; ``None`` where the window has no clear look."

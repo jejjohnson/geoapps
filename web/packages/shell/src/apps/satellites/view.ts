@@ -1,6 +1,8 @@
 // What the Satellites app works out from the API's answers: which frame or overpass is shown at
 // a moment, and how each is written. Pure functions: tests/satellites-view.test.ts runs them.
 import type { AvailableOut, BBox, FrameSpanOut, SatelliteOut, SatellitePassOut } from "../../api/client";
+import type { TileLayer } from "../../context";
+import { count } from "../../text";
 import { addDays, type Days } from "../../time";
 
 export type { Days };
@@ -54,6 +56,10 @@ export function nearestPass(passes: SatellitePassOut[], at: number): SatellitePa
   return passes.reduce<SatellitePassOut | undefined>((best, p) => (best && off(best) <= off(p) ? best : p), undefined);
 }
 
+/** The map tiles of an overpass's scenes, of those whose catalog serves any. */
+export const sceneTiles = (pass: SatellitePassOut): TileLayer[] =>
+  pass.scenes.filter((s) => s.footprint).slice(0, MOST_DRAWN).flatMap((s) => (s.tilejson ? [{ id: s.id, tilejson: s.tilejson, maxzoom: 24 }] : []));
+
 /** A frame's address: its tile template with the time written as the layer wants it. */
 export function frameTiles(satellite: SatelliteOut, t: number): string {
   const iso = new Date(t).toISOString();
@@ -65,8 +71,6 @@ export function timeText(t: number, wholeDays = false): string {
   const day = new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   return wholeDays ? day : `${day}, ${new Date(t).toISOString().slice(11, 16)} UTC`;
 }
-
-const count = (n: number, noun: string, nouns = `${noun}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? noun : nouns}`;
 
 /** What a satellite has, in a few words: "12 passes", "4,320 images", "out of sight". */
 export function summary(satellite: SatelliteOut, has: AvailableOut): string {

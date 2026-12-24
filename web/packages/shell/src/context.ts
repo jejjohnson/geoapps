@@ -26,7 +26,11 @@ export type TileLayer = {
 export type MapStage = {
   /** Areas filled with each feature's `color`. */
   cells: FeatureCollection;
-  /** Points: with a `rank`, a numbered circle of `radius` pixels, and without one a small dot. */
+  /**
+   * Points: with a `rank`, a numbered circle of `radius` pixels, and without one a small dot, in a
+   * `color` of its own if it has one, white inside if it is `hollow`, only a `ring` to
+   * see an image through, and pale if it is `faint`.
+   */
   marks: FeatureCollection;
   /** Outlines (or points), the one that is `selected` drawn strongest, and one that is `open` with no fill. */
   outlines: FeatureCollection;

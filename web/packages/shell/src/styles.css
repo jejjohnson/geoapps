@@ -14,6 +14,7 @@
   --estimate: #b45309;
   --overdue: #b91c1c;
   --mark: #a81e57;
+  --look: #2a78d6;
   --scheme: light;
   --radius: 8px;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -36,6 +37,7 @@
     --catalog: #93c5fd;
     --estimate: #fbbf24;
     --mark: #ee7fa8;
+    --look: #3987e5;
     --scheme: dark;
   --overdue: #f87171;
   }
@@ -53,6 +55,7 @@
   --catalog: #93c5fd;
   --estimate: #fbbf24;
   --mark: #ee7fa8;
+  --look: #3987e5;
   --scheme: dark;
   --overdue: #f87171;
 }
@@ -170,11 +173,6 @@ ol.list li.sel { background: var(--sel); }
 .summary { margin: 0; }
 .overdue { color: var(--overdue); }
 .list li.sel { background: var(--sel); }
-.tw { width: 100%; touch-action: none; display: block; }
-.tw-band { fill: var(--sel); cursor: grab; }
-.tw-bar { fill: var(--muted); pointer-events: none; }
-.tw-estimate { opacity: 0.55; }
-.tw-handle { fill: var(--accent); cursor: ew-resize; }
 
 /* where a number comes from: the word says it, the colour only repeats it */
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -198,6 +196,25 @@ ol.list li.sel { background: var(--sel); }
 .ranks small { color: var(--muted); font-size: 12px; }
 .ranks button > .num { text-align: right; }
 @media (hover: hover) { .groups button:hover, .ranks button:hover { background: var(--sel); } }
+.subtitle { margin: 4px 0 0; font-size: 14px; font-weight: 650; }
+.big { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 650; }
+.folded { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.seen button { grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; text-align: left; }
+.seen button[aria-pressed="true"] { background: var(--sel); outline: 1px solid var(--accent); }
+.seen span span, .seen small { display: block; }
+.seen small { color: var(--muted); font-size: 12px; }
+.seen strong { font-size: 18px; }
+.groups i.dot, .legend i.dot { display: inline-block; grid-column: auto; width: 12px; height: 12px; min-width: 12px; border-radius: 50%; border: 0; }
+.groups i.dot-plume, .legend i.dot-plume { background: var(--mark); }
+.groups i.dot-clear, .legend i.dot-clear { background: var(--look); }
+.groups i.dot-unseen, .groups i.dot-not_searched, .legend i.dot-unseen { background: none; border: 2.5px solid var(--muted); }
+i.dot-not_searched { opacity: 0.5; }
+.passes { width: 100%; display: block; cursor: pointer; touch-action: pan-y; flex: none; }
+.passes text { fill: var(--muted); font-size: 12px; }
+.pass-plume { fill: var(--mark); stroke: var(--panel); stroke-width: 1.5; }
+.pass-clear { fill: var(--look); }
+.pass-none { fill: var(--muted); opacity: 0.6; }
+.pass-picked { fill: none; stroke: var(--ink); stroke-width: 2; }
 .reading { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
 .reading strong { width: 100%; text-align: center; font-size: 16px; }
 .step { min-width: 40px; min-height: 40px; padding: 0; }
@@ -237,6 +254,7 @@ details.card[open] > * + * { margin-top: 8px; }
 .tb [data-part="both"] { cursor: grab; }
 .tb-out { fill: var(--muted); opacity: 0.4; }
 .tb-in { fill: var(--mark); }
+.tb-looks { fill: var(--look); }
 .tb-axis { stroke: var(--line); }
 .tb-handle { cursor: ew-resize; outline: none; }
 .tb-grip { fill: var(--accent); }
@@ -267,11 +285,12 @@ details.card[open] > * + * { margin-top: 8px; }
   .user { margin-left: auto; }
   .legend { right: 12px; gap: 8px; font-size: 12px; }
   /* a small screen keeps the map, the list and the time bar in sight at once */
-  .staged .stats { display: none; }
-  .staged .side { max-height: 45%; }
-  .staged .mapwrap { min-height: 0; }
+  :is(.staged, .app:has(.timebar)) .stats { display: none; }
+  :is(.staged, .app:has(.timebar)) .side { max-height: 45%; }
+  :is(.staged, .app:has(.timebar)) .mapwrap { min-height: 0; }
   .stage-legend { right: auto; max-width: calc(100% - 120px); padding: 6px 8px; }
   .filters { max-height: 32vh; }
+  .zooms { display: none; } /* the breadcrumb below goes the same ways */
   .timebar { padding: 6px 12px 2px; }
   .tb-controls { gap: 6px; }
   .tb-controls label { flex: 1 1 calc(50% - 3px); min-width: 0; }

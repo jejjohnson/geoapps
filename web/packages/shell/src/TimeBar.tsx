@@ -1,16 +1,22 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { DayInput } from "../../DayInput";
-import { addDays, daysBetween, moveWindow, nextMonth } from "../../time";
+import { DayInput } from "./DayInput";
+import { dayText } from "./text";
+import { addDays, daysBetween, moveWindow, nextMonth, type Days } from "./time";
 import { useWidth } from "./useWidth";
-import type { Days } from "./view";
 
 type Props = {
+  /** What was counted in each month, and what a bar says of its month's count under the pointer. */
   months: { month: string; n: number }[];
+  counts: (n: number) => string;
+  /** What the bars count, as "Plumes detected per month". */
+  caption: string;
+  /** Beside the controls, where there is room. */
+  note: string;
+  /** The bars' colour: what was seen, rather than plumes. */
+  looks?: boolean;
   range: Days;
   value: Days;
   presets: { label: string; window: Days }[];
-  /** The day of the newest plume. */
-  newest: string;
   onChange: (window: Days) => void;
 };
 
@@ -23,20 +29,18 @@ const REACH = 32;
 const MARGIN = 26;
 type Part = "start" | "end" | "both";
 
-const dayText = (day: string) =>
-  new Date(`${day}T00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const monthText = (month: string) =>
   new Date(`${month}-01T00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
 
-/** The time window of the Sources app: its first and last day, over the plumes detected per month. */
-export function TimeBar({ months, range, value, presets, newest, onChange }: Props) {
+/** A time window: its first and last day, over what was counted each month. */
+export function TimeBar({ months, counts, caption, note, looks, range, value, presets, onChange }: Props) {
   const drag = useRef<{ part: Part; x: number; from: Days } | null>(null);
   const [svg, W] = useWidth(200);
 
   const span = daysBetween(...range);
   const x = (day: string) => MARGIN + (Math.min(Math.max(daysBetween(range[0], day), 0), span) / span) * (W - 2 * MARGIN);
   const daysIn = (px: number) => Math.round((px / (W - 2 * MARGIN)) * span);
-  const most = Math.max(1, ...months.map((m) => m.n));
+  const most = Math.max(0.1, ...months.map((m) => m.n));
   const [a, b] = [x(value[0]), x(value[1])];
 
   const grab = (e: PointerEvent<SVGSVGElement>) => {
@@ -106,19 +110,19 @@ export function TimeBar({ months, range, value, presets, newest, onChange }: Pro
             </button>
           );
         })}
-        <span className="hint tb-note">A month with no plume can be one with no clear view. Newest plume: {dayText(newest)}.</span>
+        <span className="hint tb-note">{note}</span>
       </div>
-      <svg ref={svg} className="tb" height={H} role="group" aria-label="Plumes detected per month" onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
+      <svg ref={svg} className="tb" height={H} role="group" aria-label={caption} onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
         <clipPath id="tb-window">
           <rect x={a} y={0} width={b - a} height={H} />
         </clipPath>
         <text x={MARGIN} y={11}>
-          Plumes detected per month, up to {most.toLocaleString()}
+          {caption}, up to {most.toLocaleString(undefined, { maximumFractionDigits: 1 })}
         </text>
         <rect className="tb-window" data-part="both" x={a} y={TOP - 4} width={b - a} height={BASE - TOP + 4} />
         <g pointerEvents="none">
           {bars("tb-out")}
-          <g clipPath="url(#tb-window)">{bars("tb-in")}</g>
+          <g clipPath="url(#tb-window)">{bars(looks ? "tb-in tb-looks" : "tb-in")}</g>
           <line className="tb-axis" x1={MARGIN} x2={W - MARGIN} y1={BASE} y2={BASE} />
           {months
             .filter((m) => m.month.endsWith("-01"))
@@ -134,7 +138,7 @@ export function TimeBar({ months, range, value, presets, newest, onChange }: Pro
           const inside = left >= a - 1 && left < b;
           return (
             <rect key={month} data-part={inside ? "both" : undefined} x={left} y={TOP} width={(W - 2 * MARGIN) / months.length} height={BASE - TOP} fill="transparent">
-              <title>{`${monthText(month)}: ${n.toLocaleString()} detected`}</title>
+              <title>{`${monthText(month)}: ${counts(n)}`}</title>
             </rect>
           );
         })}

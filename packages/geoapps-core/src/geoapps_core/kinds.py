@@ -18,6 +18,7 @@ asks ``get_kind`` rather than holding the module's constant.
 
 from dataclasses import dataclass, field, replace
 from importlib.metadata import entry_points
+from threading import RLock
 from typing import Literal
 
 from pydantic import BaseModel
@@ -47,6 +48,9 @@ class EventKind:
     # the mark a look's detection limit is expressed in (e.g. q_kg_h): a look with limit L
     # could have seen any snapshot whose limit_mark ≥ L, which is what persistence counts
     limit_mark: str | None = None
+    # a sensor that reports events weaker than this, in limit_mark, is one that sees small events;
+    # None where the kind draws no such line
+    fine_below: float | None = None
     # two analysts' outlines agree, so a second verdict confirms the first, when
     # IoU(a, b) ≥ agreement_iou (#129); 0.5 is the label carry-over threshold (E1)
     agreement_iou: float = 0.5
@@ -65,6 +69,7 @@ class EventKind:
 
 _REGISTRY: dict[str, EventKind] = {}
 _DISCOVERED = False
+_DISCOVERING = RLock()
 ENTRY_POINT_GROUP = "geoapps.kinds"
 EXTENSION_ENTRY_POINT_GROUP = "geoapps.kind_extensions"
 
@@ -79,14 +84,16 @@ def _discover() -> None:
     ``extend_kind``, so extensions load second, when the kinds they extend exist.
     """
     global _DISCOVERED
-    if _DISCOVERED:
-        return
-    # set first: a kind module that asks the registry while it loads must not recurse
-    _DISCOVERED = True
-    for ep in entry_points(group=ENTRY_POINT_GROUP):
-        ep.load()
-    for ep in entry_points(group=EXTENSION_ENTRY_POINT_GROUP):
-        ep.load()
+    # the API's first requests come in several threads: the others wait until every kind is there
+    with _DISCOVERING:
+        if _DISCOVERED:
+            return
+        # set first: a kind module that asks the registry while it loads must not recurse
+        _DISCOVERED = True
+        for ep in entry_points(group=ENTRY_POINT_GROUP):
+            ep.load()
+        for ep in entry_points(group=EXTENSION_ENTRY_POINT_GROUP):
+            ep.load()
 
 
 def register_kind(kind: EventKind) -> EventKind:

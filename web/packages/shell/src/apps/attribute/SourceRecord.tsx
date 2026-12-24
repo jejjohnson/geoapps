@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type Proposal, type SourceDetail } from "../../api/client";
-import { kgh } from "./view";
+import { kgh } from "../../text";
 
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : "—");
 

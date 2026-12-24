@@ -1,6 +1,7 @@
+import { kgh } from "../../text";
 import { fromDay, toDay } from "../../time";
-import { useWidth } from "./useWidth";
-import { kgh, type Days, type Plume } from "./view";
+import { useWidth } from "../../useWidth";
+import type { Days, Plume } from "./view";
 
 const H = 130;
 const TOP = 18;

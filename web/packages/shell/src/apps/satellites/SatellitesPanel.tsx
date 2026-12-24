@@ -6,7 +6,7 @@ import { DayInput } from "../../DayInput";
 import { addDays, toDay } from "../../time";
 import { Strip } from "./Strip";
 import {
-  byGroup, frameAt, frameCount, frameIndex, frameTiles, hasMoved, inFocus, MOST_DRAWN, nearestPass, presets, summary, timeText, tooWide,
+  byGroup, frameAt, frameCount, frameIndex, frameTiles, hasMoved, inFocus, MOST_DRAWN, nearestPass, presets, sceneTiles, summary, timeText, tooWide,
   type Days,
 } from "./view";
 
@@ -93,7 +93,7 @@ export function SatellitesPanel({ shell }: { shell: ShellContext }) {
     const tiles: TileLayer[] = [];
     if (satellite?.tiles && rested !== null) tiles.push({ id: satellite.name, tiles: frameTiles(satellite, rested), maxzoom: satellite.max_zoom });
     const scenes = (pass?.scenes ?? []).filter((s) => s.footprint);
-    for (const s of scenes.slice(0, MOST_DRAWN)) if (s.tilejson) tiles.push({ id: s.id, tilejson: s.tilejson, maxzoom: 24 });
+    if (pass) tiles.push(...sceneTiles(pass));
     const outlines: FeatureCollection = {
       type: "FeatureCollection",
       features: scenes.map((s, id) => ({ type: "Feature", id, geometry: s.footprint, properties: { open: s.tilejson !== null, label: s.id } })),

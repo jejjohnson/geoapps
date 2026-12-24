@@ -107,8 +107,8 @@ def raise_monitoring_alerts(session: Session, states: Mapping[int, SourceState])
     raised = 0
     for source_id, state in states.items():
         crossed: list[tuple[str, datetime, float]] = []
-        if state.overdue is not None and state.overdue >= ALERT_FROM and state.last_valid:
-            crossed.append(("overdue", state.last_valid, state.overdue))
+        if state.overdue is not None and state.overdue >= ALERT_FROM and state.last_look:
+            crossed.append(("overdue", state.last_look.t, state.overdue))
         if state.target_broken and state.target_since and state.target_days:
             crossed.append(("target", state.target_since, state.target_days))
         for rule, since, value in crossed:

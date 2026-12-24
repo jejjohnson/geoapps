@@ -113,7 +113,7 @@ def seed_permian(p: PermianParams, ctx: StepContext) -> dict:
 
     n_plumes = 0
     for days_ago, showed in sorted(looks.items(), reverse=True):
-        t = end - timedelta(days=days_ago)
+        t = _time_of(end, days_ago)
         plumes = []
         for name in (n for n, look in showed.items() if look == "p"):
             det = repo.add_detection(
@@ -167,12 +167,17 @@ def _swath(points: list[tuple[float, float]]) -> tuple[float, float]:
     return min(lons) - 0.04, max(lons) + 0.04
 
 
+def _time_of(end: datetime, days_ago: int) -> datetime:
+    # an hour before midnight UTC the sun is still up over the Permian, in winter too
+    return end - timedelta(days=days_ago, hours=1)
+
+
 def _scene_id(end: datetime, days_ago: int) -> str:
-    return f"synthetic-EMIT-{end - timedelta(days=days_ago):%Y%m%d}"
+    return f"synthetic-EMIT-{_time_of(end, days_ago):%Y%m%d}"
 
 
 def _scene(end: datetime, days_ago: int, points: list[tuple[float, float]], cloud: float) -> dict:
-    t = end - timedelta(days=days_ago)
+    t = _time_of(end, days_ago)
     west, east = _swath(points)
     return {
         "catalog": "seed_permian",

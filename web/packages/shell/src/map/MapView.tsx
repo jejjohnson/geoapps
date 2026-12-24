@@ -213,9 +213,21 @@ export function MapView(p: Props) {
       id: "stage-point", type: "circle", source: "stage-outlines", filter: ["==", ["geometry-type"], "Point"],
       paint: { "circle-radius": 12, "circle-color": STAGE_COLOR, "circle-opacity": ["case", selected, 0.4, 0.06], "circle-stroke-color": STAGE_COLOR, "circle-stroke-width": 1.5 },
     });
+    const coloured: maplibregl.ExpressionSpecification = ["has", "color"];
+    const hollow: maplibregl.ExpressionSpecification = ["boolean", ["get", "hollow"], false];
+    const ring: maplibregl.ExpressionSpecification = ["boolean", ["get", "ring"], false];
+    const faint: maplibregl.ExpressionSpecification = ["boolean", ["get", "faint"], false];
     m.addLayer({
       id: "stage-small", type: "circle", source: "stage-marks", filter: ["!", ["has", "rank"]],
-      paint: { "circle-radius": 4, "circle-color": STAGE_COLOR, "circle-opacity": 0.5, "circle-stroke-color": "#ffffff", "circle-stroke-width": 1 },
+      paint: {
+        // one with a colour of its own is what the view is about; the others stand behind the ranks
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, ["case", coloured, 4.5, 4], 9, ["case", coloured, 8, 4], 12, ["case", ring, 16, coloured, 8, 4]],
+        "circle-color": ["case", hollow, "#ffffff", ["coalesce", ["get", "color"], STAGE_COLOR]],
+        "circle-opacity": ["case", ring, 0, faint, 0.2, ["case", coloured, 0.9, 0.5]],
+        "circle-stroke-color": ["case", ["any", hollow, ring], ["get", "color"], "#ffffff"],
+        "circle-stroke-width": ["case", ["any", hollow, ring], 2, 1],
+        "circle-stroke-opacity": ["case", faint, 0.3, 1],
+      },
     });
     m.addLayer({
       id: "stage-top", type: "circle", source: "stage-marks", filter: ["has", "rank"], layout: { "circle-sort-key": ["-", ["get", "rank"]] },
@@ -411,7 +423,9 @@ export function MapView(p: Props) {
   useEffect(() => {
     if (p.focus && map.current) {
       const [w, s, e, n] = p.focus;
-      map.current.fitBounds([[w, s], [e, n]], { padding: 80, maxZoom: 13, duration: 600 });
+      const { clientWidth, clientHeight } = map.current.getContainer();
+      const padding = Math.min(80, 0.12 * Math.min(clientWidth, clientHeight)); // a phone's map is small
+      map.current.fitBounds([[w, s], [e, n]], { padding, maxZoom: 13, duration: 600 });
     }
   }, [p.focus]);
 

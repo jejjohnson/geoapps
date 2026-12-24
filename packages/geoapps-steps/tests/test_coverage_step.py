@@ -348,7 +348,8 @@ def test_a_backfilled_look_after_midnight_recounts_the_day_its_overpass_began(se
     catalogs.listed["EMITL2ARFL"] = [late]
     run(session, days=90)
     began = END - timedelta(days=46)
-    assert counts_at(session, WEST_HALF) == [(began, 1, 0, 0, 1)]
+    # at dusk, so not likely clear
+    assert counts_at(session, WEST_HALF) == [(began, 1, 0, 0, 0)]
     repo.add_observation(
         session,
         location_id=lid,
@@ -464,10 +465,34 @@ def test_an_overpass_across_midnight_is_one_on_its_first_day(session, catalogs):
     )
     catalogs.listed["EMITL2ARFL"] = [late, row("early", 1, 5.0, hour=0)]
     run(session)
-    assert counts_at(session, WEST_HALF) == [(END - timedelta(days=2), 1, 0, 0, 1)]
+    assert counts_at(session, WEST_HALF) == [(END - timedelta(days=2), 1, 0, 0, 0)]  # dusk
     # also when the run starts on the second day
     run(session, days=2)
-    assert counts_at(session, WEST_HALF) == [(END - timedelta(days=2), 1, 0, 0, 1)]
+    assert counts_at(session, WEST_HALF) == [(END - timedelta(days=2), 1, 0, 0, 0)]
+
+
+def test_a_scene_in_the_dark_counts_as_a_scene_and_not_as_likely_clear(session, catalogs):
+    basin(session)
+    catalogs.listed["EMITL2ARFL"] = [row("night", 3, 0.0, hour=6), row("day", 2, 0.0)]
+    run(session)
+    assert counts_at(session, WEST_HALF) == [
+        (END - timedelta(days=3), 1, 0, 0, 0),
+        (END - timedelta(days=2), 1, 0, 0, 1),
+    ]
+
+
+def test_a_cloudy_tile_whose_share_of_the_area_is_all_clear_in_its_neighbour_adds_nothing(
+    session, catalogs
+):
+    basin(session)
+    # over the basin the clear tile wins, and what is left of the cloudy one lies outside it
+    catalogs.listed["EMITL2ARFL"] = [
+        row("clear", 2, 0.0),
+        row("cloudy", 2, 90.0, bounds=(-103.5, 31, -102, 33)),
+    ]
+    run(session)
+    for half in (WEST_HALF, EAST_HALF):
+        assert counts_at(session, half) == [(END - timedelta(days=2), 1, 0, 0, 1)]
 
 
 def test_catalog_values_are_read_defensively():

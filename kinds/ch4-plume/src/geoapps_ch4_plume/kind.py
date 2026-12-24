@@ -42,5 +42,7 @@ CH4_PLUME = register_kind(
         link="same_source",
         entities=("source", "facility", "asset", "operator", "government"),
         limit_mark="q_kg_h",
+        # between the imaging spectrometers (EMIT, EnMAP, PRISMA) and Sentinel-2 and Landsat
+        fine_below=1000.0,
     )
 )

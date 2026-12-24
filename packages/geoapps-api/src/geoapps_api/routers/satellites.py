@@ -32,6 +32,8 @@ def _satellite(sat: SatelliteConfig, src: SourceConfig) -> S.SatelliteOut:
         tiles=None if src.kind == "stac" else catalogs.frame_tiles(src, sat),
         whole_days=sat.longitude is None,
         max_zoom=sat.max_zoom,
+        sensor=sat.sensor or sat.name,
+        on_map=src.kind != "stac" or sat.tilejson is not None,
         credit=f"{src.description or src.name} · {src.licence}",
     )
 

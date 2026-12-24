@@ -28,6 +28,7 @@ from geoapps_core import (
     cloud_percent,
     get_kind,
     group_passes,
+    in_the_dark,
     kinds,
     likely_clear,
     sensor_key,
@@ -257,8 +258,15 @@ def _count_days(
     # an hour more on both sides, so an overpass across midnight is whole and on its first day
     start, end = midnight(first), midnight(last + ONE_DAY)
     scenes = [
-        s | {"ground": shape(s["footprint"])}
+        s
+        | {
+            "ground": ground,
+            "dark": in_the_dark(s["t_start"], point.x, point.y),
+        }
         for s in repo.catalog_scenes_between(session, start - SAME_PASS, end + SAME_PASS)
+        for ground in [shape(s["footprint"])]
+        # inside it: a scene split at the antimeridian has its centroid on the other side of the world
+        for point in [ground.representative_point()]
     ]
     looks = [
         lk | {"ground": _ground_of(lk["area"])}
@@ -350,7 +358,9 @@ def _paint(ps: _Pass, nominal: float | None) -> list[tuple[_State, Any]]:
     coats: list[tuple[int, _State, Any]] = [
         (
             0,
-            _State(ps.sensor, False, likely_clear(s["scene_cloud"], ps.sensor), nominal),
+            _State(
+                ps.sensor, False, likely_clear(s["scene_cloud"], ps.sensor, dark=s["dark"]), nominal
+            ),
             s["ground"],
         )
         for s in ps.scenes
@@ -393,7 +403,11 @@ def _polygonal(geometry: Any) -> Any | None:
     """A geometry's polygons as one shape, or None when it has none."""
     import shapely
 
-    polygons = [g for g in shapely.get_parts(geometry).tolist() if g.geom_type == "Polygon"]
+    polygons = [
+        g
+        for g in shapely.get_parts(geometry).tolist()
+        if g.geom_type == "Polygon" and not g.is_empty
+    ]
     if not polygons:
         return None
     return polygons[0] if len(polygons) == 1 else shapely.MultiPolygon(polygons)

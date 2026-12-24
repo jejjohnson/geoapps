@@ -31,14 +31,32 @@ mirror = "reference"
 licence = "Copernicus Sentinel data, free and open"
 description = "Sentinel-2 L2A COGs on AWS, via Element 84"
 
-# NASA's CMR, read by the coverage step (the search panel reads STAC only until #104)
+# NASA's CMR, read by the coverage step (the search panel reads STAC only until #104). EMIT's
+# radiance lists every pass, those at night too, which its reflectance (EMITL2ARFL) leaves out.
 # [[sources]]
 # name = "nasa-cmr"
 # kind = "cmr"
 # url = "https://cmr.earthdata.nasa.gov/search"
-# collections = ["EMITL2ARFL"]
-# sensors = { "EMITL2ARFL" = "EMIT" }
+# collections = ["EMITL1BRAD"]
+# sensors = { "EMITL1BRAD" = "EMIT" }
 # licence = "NASA EOSDIS, open"
+
+# Two more that MARS reports plumes from; every sensor listed adds its cells to every run
+# [[sources]]
+# name = "enmap"
+# kind = "stac"
+# url = "https://geoservice.dlr.de/eoc/ogc/stac/v1"
+# collections = ["ENMAP_HSI_L2A"]
+# sensors = { "ENMAP_HSI_L2A" = "EnMAP" }
+# licence = "EnMAP data licence"
+
+# [[sources]]
+# name = "landsat"
+# kind = "stac"
+# url = "https://planetarycomputer.microsoft.com/api/stac/v1"
+# collections = ["landsat-c2-l2"]
+# sensors = { "landsat-c2-l2" = "Landsat" }
+# licence = "USGS, open"
 
 # [[sources]]
 # name = "my-private-catalog"
@@ -106,6 +124,7 @@ tilejson = "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.js
 
 [[satellites]]
 name = "Landsat 8 and 9"
+sensor = "Landsat"  # its name in Explore, whose passes show their images through these entries
 group = "Fine detail"
 about = "30 m, every 8 days"
 source = "planetary-computer"

@@ -343,6 +343,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/explore/reach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Reach
+         * @description How weak a plume each sensor reports in a region, of the kind most of its sources emit.
+         */
+        get: operations["explore_reach_api_explore_reach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/explore/source/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explore Source
+         * @description One source: when it was last seen clearly, every overpass, and the looks since its plume.
+         *
+         *     ``area`` is where to learn from how weak a plume each sensor reports; everywhere if left out.
+         */
+        get: operations["explore_source_api_explore_source__source_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/explore/region/passes": {
         parameters: {
             query?: never;
@@ -959,6 +1001,11 @@ export interface components {
              * @description The sensors whose catalogs were searched
              */
             sensors: string[];
+            /**
+             * Searched From
+             * @description The first day searched for, anywhere
+             */
+            searched_from: string | null;
         };
         /** Feature */
         Feature: {
@@ -1104,6 +1151,33 @@ export interface components {
              */
             kind: "held" | "catalog" | "estimate";
         };
+        /**
+         * LastPlume
+         * @description A source's last validated plume, and the clear looks since that could have shown another.
+         */
+        LastPlume: {
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** Sensor */
+            sensor: string;
+            /**
+             * Strength
+             * @description In the kind's limit mark (kg/h for methane)
+             */
+            strength: number | null;
+            /**
+             * Able
+             * @description The sensors that report plumes this weak, and its own
+             */
+            able: string[];
+            /** @description Their clear looks since, up to the newest plume anywhere */
+            looks_after: components["schemas"]["Num"];
+            /** @description Those after it, which may not be reported on yet */
+            looks_too_recent: components["schemas"]["Num"];
+        };
         /** LocationOut */
         LocationOut: {
             /** Id */
@@ -1155,7 +1229,7 @@ export interface components {
              * Look
              * @enum {string}
              */
-            look: "plume" | "undecided" | "clear" | "cloudy" | "likely_clear" | "likely_cloudy" | "unknown";
+            look: "plume" | "undecided" | "clear" | "cloudy" | "likely_clear" | "likely_cloudy" | "dark" | "unknown";
             /**
              * Kind
              * @enum {string}
@@ -1191,6 +1265,21 @@ export interface components {
             /** Looks */
             looks: components["schemas"]["PassLook"][];
         };
+        /**
+         * PassesSince
+         * @description The overpasses since the last clear look, however old, by why they showed nothing.
+         */
+        PassesSince: {
+            /** Cloudy */
+            cloudy: number;
+            /** Dark */
+            dark: number;
+            /**
+             * Unknown
+             * @description No catalog gives their cloud cover
+             */
+            unknown: number;
+        };
         /** Proposal */
         Proposal: {
             /** Id */
@@ -1201,6 +1290,16 @@ export interface components {
             score: number;
             /** Distance M */
             distance_m: number;
+        };
+        /** Reach */
+        Reach: {
+            /** Sensors */
+            sensors: components["schemas"]["SensorReachOut"][];
+            /**
+             * Newest Plume
+             * @description The newest validated plume anywhere
+             */
+            newest_plume: string | null;
         };
         /**
          * RegionCoverage
@@ -1330,6 +1429,16 @@ export interface components {
              * @description Of frames: past this zoom their tiles stretch
              */
             max_zoom: number;
+            /**
+             * Sensor
+             * @description What Explore calls it, in a source's passes
+             */
+            sensor: string;
+            /**
+             * On Map
+             * @description Whether its catalog is known to serve its pixels as map tiles
+             */
+            on_map: boolean;
             /** Credit */
             credit: string;
         };
@@ -1410,6 +1519,29 @@ export interface components {
             /** N Detections */
             n_detections: number;
         };
+        /**
+         * SensorReachOut
+         * @description How weak a plume a sensor reports in practice.
+         */
+        SensorReachOut: {
+            /** Sensor */
+            sensor: string;
+            /**
+             * Strength
+             * @description Nine in ten of its plumes are stronger (limit mark)
+             */
+            strength: number;
+            /**
+             * Plumes
+             * @description Validated ones in the area
+             */
+            plumes: number;
+            /**
+             * Fine
+             * @description It sees what the event kind counts as small
+             */
+            fine: boolean;
+        };
         /** SensorSwitch */
         SensorSwitch: {
             /** Sensor */
@@ -1471,6 +1603,54 @@ export interface components {
             event_id: number | null;
         };
         /**
+         * SourceLooks
+         * @description One source over a window: where it stands, and every overpass.
+         */
+        SourceLooks: {
+            row: components["schemas"]["SourceRow"];
+            /**
+             * Passes
+             * @description Of every sensor in the window, oldest first
+             */
+            passes: components["schemas"]["SourcePassOut"][];
+            since: components["schemas"]["PassesSince"];
+            /** @description Before the window's end */
+            last_plume: components["schemas"]["LastPlume"] | null;
+        };
+        /**
+         * SourcePassOut
+         * @description One overpass of one source.
+         */
+        SourcePassOut: {
+            /**
+             * T
+             * Format: date-time
+             */
+            t: string;
+            /** Sensor */
+            sensor: string;
+            /**
+             * Look
+             * @enum {string}
+             */
+            look: "plume" | "undecided" | "clear" | "cloudy" | "likely_clear" | "likely_cloudy" | "dark" | "unknown";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "held" | "catalog" | "estimate";
+            /**
+             * Scene Cloud
+             * @description %, a catalog fact
+             */
+            scene_cloud: number | null;
+            /**
+             * Strength
+             * @description Its plume's, in the kind's limit mark
+             */
+            strength: number | null;
+        };
+        /**
          * SourceRow
          * @description One source of a region over a window; ``None`` where the window has no clear look.
          */
@@ -1487,7 +1667,7 @@ export interface components {
             lat: number;
             scenes_held: components["schemas"]["Num"];
             clear: components["schemas"]["Num"];
-            /** @description held looks with a validated plume */
+            /** @description looks with a validated plume, ours or a provider's */
             plumes: components["schemas"]["Num"];
             not_held: components["schemas"]["Num"];
             likely_clear: components["schemas"]["Num"];
@@ -1520,6 +1700,26 @@ export interface components {
             no_free_look: components["schemas"]["Num"] | null;
             /** @description How much it needs a tasked look: o times that chance */
             priority: components["schemas"]["Num"] | null;
+            /**
+             * Seen
+             * @enum {string}
+             */
+            seen: "plume" | "clear" | "unseen" | "not_searched";
+            /** @description The last clear look, which may be from before the window */
+            last_clear: components["schemas"]["LastLook"] | null;
+            /** @description Days from it to ``searched_to`` */
+            since_clear: components["schemas"]["Num"] | null;
+            /**
+             * Searched To
+             * Format: date-time
+             * @description The window's end, or where the last search of its sensors stopped before that
+             */
+            searched_to: string;
+            /**
+             * Too Recent
+             * @description Every clear look came after the newest plume anywhere, so a plume in one may not have been reported yet
+             */
+            too_recent: boolean;
         };
         /** Stats */
         Stats: {
@@ -2180,6 +2380,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_reach_api_explore_reach_get: {
+        parameters: {
+            query: {
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reach"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    explore_source_api_explore_source__source_id__get: {
+        parameters: {
+            query: {
+                /** @description location:<id>, ref:<id>, or west,south,east,north */
+                area?: string | null;
+                /** @description First day of the window, UTC */
+                t0: string;
+                /** @description The day it ends, not counted, UTC */
+                t1: string;
+                /** @description Comma-separated. Left out: every sensor, or at a monitored source the ones monitoring it */
+                sensors?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceLooks"];
                 };
             };
             /** @description Validation Error */

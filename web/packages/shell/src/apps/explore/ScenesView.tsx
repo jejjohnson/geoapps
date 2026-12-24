@@ -1,23 +1,17 @@
-import { useEffect, useState } from "react";
-import { api, type PassOut } from "../../api/client";
-import type { ShellContext } from "../../context";
+import { useEffect, useMemo, useState } from "react";
+import { api, type PassOut, type SatelliteOut } from "../../api/client";
+import type { MapStage, ShellContext } from "../../context";
+import { geometryBounds } from "../../map/MapView";
 import { ProvenanceBadge } from "../../Provenance";
-import type { ExplorerState } from "./state";
+import { LOOKS, type ExplorerState } from "./state";
+import { NO_FEATURES } from "./SourcesView";
+import { RING, useImage } from "./useImage";
 import { useLoad } from "./useLoad";
 
-const LOOKS: Record<PassOut["looks"][number]["look"], string> = {
-  plume: "a plume",
-  undecided: "a plume to review",
-  clear: "clear",
-  cloudy: "cloudy over the source",
-  likely_clear: "likely clear",
-  likely_cloudy: "likely cloudy",
-  unknown: "cloud not known",
-};
 const keyOf = (p: PassOut) => `${p.sensor} ${p.t}`;
 
 /** The region's overpasses: footprints on the map, one at a time or all, and what each one saw. */
-export function ScenesView({ shell: { setScenes }, state }: { shell: ShellContext; state: ExplorerState }) {
+export function ScenesView({ shell: { setScenes, setStage, sources }, state, satellites }: { shell: ShellContext; state: ExplorerState; satellites: SatelliteOut[] }) {
   const { region, t0, t1, sensors } = state;
   const { data: passes, error } = useLoad(
     region ? () => api.regionPasses({ area: region, t0, t1, sensors }) : null,
@@ -27,6 +21,28 @@ export function ScenesView({ shell: { setScenes }, state }: { shell: ShellContex
   const [only, setOnly] = useState<string | null>(null);
   const at = passes?.findIndex((p) => keyOf(p) === only) ?? -1;
   const one = passes?.[at];
+
+  const box = useMemo(() => (one?.footprint ? geometryBounds(one.footprint) : null), [one]);
+  const image = useImage(satellites, one ?? null, box);
+  const { tiles } = image;
+  // one with an image has the map to itself: the plumes would cover it
+  const stage = useMemo<MapStage | null>(
+    () =>
+      one?.footprint && tiles.length
+        ? {
+            cells: NO_FEATURES,
+            marks: { type: "FeatureCollection", features: sources.features.map((f) => ({ ...f, properties: { ring: true, color: RING, label: f.properties?.name } })) },
+            outlines: { type: "FeatureCollection", features: [{ type: "Feature", id: 0, geometry: one.footprint, properties: { open: true } }] },
+            origin: null,
+            dots: NO_FEATURES,
+            tiles,
+            onPick: () => undefined,
+          }
+        : null,
+    [one, tiles, sources],
+  );
+  useEffect(() => setStage(stage), [stage, setStage]);
+  useEffect(() => () => setStage(null), [setStage]);
 
   useEffect(() => {
     if (!passes) return;
@@ -54,7 +70,7 @@ export function ScenesView({ shell: { setScenes }, state }: { shell: ShellContex
           Older
         </button>
       </div>
-      <p className="hint">Outlines are solid for the scenes we hold and dashed for the ones only a catalog lists.</p>
+      <p className="hint">Outlines are solid for the scenes we hold and dashed for the ones only a catalog lists. Tap a scene to see its image.</p>
       <ul className="list scenes">
         {passes.map((p) => (
           <li key={keyOf(p)} className={p === one ? "sel" : undefined}>
@@ -68,6 +84,15 @@ export function ScenesView({ shell: { setScenes }, state }: { shell: ShellContex
               {p.scene_cloud === null ? "Scene cloud not known" : `${p.scene_cloud.toFixed(0)} % cloud over the scene`}
               {!p.looks.length && "; no source under it"}
             </div>
+            {p === one && satellites.length > 0 && (
+              <div className="muted">
+                {!image.satellite
+                  ? `${p.sensor}'s catalog has no image to draw, so the map shows its outline.`
+                  : image.loading
+                    ? "Loading its image…"
+                    : (image.error ?? (tiles.length ? `On the map. ${image.satellite.credit}` : "The catalog has no image of it."))}
+              </div>
+            )}
             {p.looks.map((k) => (
               <div key={k.source_id}>
                 {k.source ?? `Source ${k.source_id}`}: {LOOKS[k.look]} <ProvenanceBadge kind={k.kind} restsOn={k.kind === "estimate" ? "the scene's cloud cover" : null} />

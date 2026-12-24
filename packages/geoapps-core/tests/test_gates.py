@@ -2,6 +2,8 @@
 
 import importlib
 import math
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import numpy as np
 import pydantic
@@ -166,6 +168,35 @@ def test_l_kinds_are_found_through_their_entry_point(monkeypatch):
         kinds_module.get_kind("oil_spill")
     with pytest.raises(ValueError, match="already registered"):
         kinds_module.register_kind(EventKind(**{**_BLOB.__dict__}))
+
+
+def test_l_a_thread_that_asks_while_the_kinds_load_waits_for_them(monkeypatch):
+    kinds_module = importlib.import_module("geoapps_core.kinds")
+    loading, asked = Event(), Event()
+
+    class _SlowKind:
+        def load(self):
+            loading.set()
+            asked.wait(0.2)
+            kinds_module.register_kind(_BLOB)
+
+    monkeypatch.setattr(kinds_module, "_REGISTRY", {})
+    monkeypatch.setattr(kinds_module, "_DISCOVERED", False)
+    monkeypatch.setattr(
+        kinds_module,
+        "entry_points",
+        lambda group: [_SlowKind()] if group == kinds_module.ENTRY_POINT_GROUP else [],
+    )
+
+    def second():
+        loading.wait(5)
+        found = kinds_module.kinds()
+        asked.set()
+        return found
+
+    with ThreadPoolExecutor(2) as pool:
+        first, late = pool.submit(kinds_module.kinds), pool.submit(second)
+        assert first.result() == late.result() == [_BLOB]
 
 
 def test_l_kind_extensions_change_policies_only(monkeypatch):

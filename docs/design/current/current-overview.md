@@ -20,7 +20,7 @@ The target has six apps, one per phase of the methane campaign, and a team table
 
 | Target app | Phase | Today | Page |
 |---|---|---|---|
-| Explorer | 0 · Explore | the Explore tab: a region's sources by how overdue their next clear look is, and a STAC search of the view, with previews; the Satellites tab: what each satellite has over the view, drawn from public tile services | [current-apps](current-apps.md) |
+| Explorer | 0 · Explore | the Explore tab: which of a region's sources showed a plume, were seen without one or were not seen at all, how overdue their next clear look is, each source's passes, and a STAC search of the view, with previews; the Satellites tab: what each satellite has over the view, drawn from public tile services | [current-apps](current-apps.md) |
 | Labeller | 1 · Reference | the Validate tab: the queue, confirm or reject | [current-apps](current-apps.md) |
 | Lab | 2 · Learn | none; `repo.freeze_label_set` and the model tags exist | |
 | Watchlist | 3 · Monitor | the Watches tab: watches over the view, alerts kept or dismissed | [current-apps](current-apps.md) |

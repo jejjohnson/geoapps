@@ -78,13 +78,14 @@ def test_pad_7_has_held_catalog_and_estimate_numbers(client, permian):
         "overdue": (0.9, "estimate"),
         "no_free_look": (0.2, "estimate"),
         "priority": (0.2, "estimate"),
+        "since_clear": (7, "estimate"),
     }
     assert all(
         v["rests_on"]
         for v in pad.values()
         if isinstance(v, dict) and v["kind"] == "estimate" and "value" in v
     )
-    assert (pad["last_look"]["at"][:10], pad["last_look"]["kind"]) == ("2026-12-09", "estimate")
+    assert (pad["last_look"]["at"][:10], pad["last_look"]["kind"]) == ("2026-12-08", "estimate")
 
 
 def test_the_most_overdue_source_comes_first(client, permian):
@@ -140,13 +141,13 @@ def test_looks_per_week_at_a_source_and_over_a_region(client, permian):
     assert weeks(sensors="Tanager") == []
 
 
-def add_scene(sensor: str, day: date, cloud: float) -> None:
+def add_scene(sensor: str, day: date, cloud: float, hour: int = 17) -> None:
     from geoapps_db import repo, session_scope
     from geoapps_db.models import CatalogScene
     from geoapps_db.repo._util import geom
 
     ring = [[-105, 31], [-102, 31], [-102, 33], [-105, 33], [-105, 31]]
-    t = repo.midnight(day) + timedelta(hours=17)
+    t = repo.midnight(day) + timedelta(hours=hour)
     with session_scope() as s:
         s.add(
             CatalogScene(
@@ -283,7 +284,7 @@ def test_switching_emit_off_keeps_the_past_and_raises_the_priority(client, permi
         add_scene("Sentinel-2", END - timedelta(days=days_ago), 0)
     before = {r["name"]: r for r in sources(client, permian)}
     station, pad = before["compressor station 12"], before["pad 7"]
-    assert [round(r["priority"]["value"], 2) for r in (station, pad)] == [1.33, 0.15]
+    assert [round(r["priority"]["value"], 2) for r in (station, pad)] == [1.33, 0.16]
     assert (station["is_overdue"], pad["is_overdue"]) == (True, False)
     (monitor,) = pad["monitored_by"]
     assert (monitor["name"], monitor["point"]) == ("Permian Basin (toy)", False)
@@ -338,11 +339,11 @@ def test_an_overpass_shows_what_each_source_under_it_looked_like(client, permian
         return p["held"], {k["source"]: (k["look"], k["kind"]) for k in p["looks"]}
 
     # 45 days back a plume at two sources, 56 days back a clear look and two cloudy ones
-    assert looks("2026-11-01")[1]["pad 7"] == ("plume", "held")
-    held, at = looks("2026-10-21")
+    assert looks("2026-10-31")[1]["pad 7"] == ("plume", "held")
+    held, at = looks("2026-10-20")
     assert held and at["tank battery 9"] == ("clear", "held") and at["pad 7"] == ("cloudy", "held")
     # 7 days back is the scene we do not hold
-    assert looks("2026-12-09") == (False, {"pad 7": ("likely_clear", "estimate")})
+    assert looks("2026-12-08") == (False, {"pad 7": ("likely_clear", "estimate")})
     add_scene("EMIT", END - timedelta(days=3), 80)
     newest = passes(client, permian)[0]
     assert not newest["held"] and newest["scene_cloud"] == 80 and len(newest["looks"]) == 5
@@ -363,7 +364,7 @@ def test_a_plume_nobody_reviewed_is_not_called_clear(client, permian):
 
     with session_scope() as s:
         s.execute(update(Detection).values(status="predicted"))
-    (p,) = (p for p in passes(client, permian) if p["t"].startswith("2026-11-01"))
+    (p,) = (p for p in passes(client, permian) if p["t"].startswith("2026-10-31"))
     assert {k["look"] for k in p["looks"] if k["source"] in ("pad 7", "tank battery 9")} == {
         "undecided"
     }
@@ -379,3 +380,129 @@ def test_a_globe_cell_across_the_antimeridian_finds_the_regions_on_both_sides(cl
         key = f"location:{repo.add_location(s, name='Aleutians', area=area, by='t').id}"
         found = repo.regions_over(s, {cell_parent(c) for c in cells_in(area)})
     assert set(map(tuple, found.values())) == {(key,)}
+
+
+def report_plume(session, source: int, sensor: str, days_ago: float, q: float) -> None:
+    """A plume a provider reported and we took as validated, with no look of ours."""
+    from geoapps_db import repo
+
+    repo.add_detection(
+        session,
+        kind="ch4_plume",
+        geometry={"type": "Point", "coordinates": [-103.6, 32.0]},
+        marks={"q_kg_h": q, "p": 0.9},
+        observed_at=repo.midnight(END) - timedelta(days=days_ago),
+        sensor_id=repo.upsert_sensor(session, sensor, detection_limits={}),
+        source_id=source,
+    ).status = "validated"
+
+
+def test_a_source_is_in_one_group_by_what_the_window_showed(client, permian):
+    from geoapps_db import session_scope
+
+    def groups(**params) -> dict[str, str]:
+        return {r["name"]: r["seen"] for r in sources(client, permian, **params)}
+
+    assert groups()["pad 7"] == "plume"
+    before = {r["name"]: r for r in sources(client, permian, t0=str(END - timedelta(days=8)))}
+    pad, station = before["pad 7"], before["compressor station 12"]
+    assert (pad["seen"], pad["since_clear"]["kind"], pad["too_recent"]) == (
+        "clear",
+        "estimate",
+        True,
+    )
+    # not seen in the window, and its last clear look is from before it
+    assert (station["seen"], station["last_look"], station["too_recent"]) == ("unseen", None, False)
+    assert (round(station["since_clear"]["value"]), station["since_clear"]["kind"]) == (52, "held")
+    # a plume counts whichever sensor saw it, and a sensor nobody searched for has no looks
+    assert set(groups(sensors="Tanager").values()) == {"plume", "not_searched"}
+    with session_scope() as s:
+        report_plume(s, station["id"], "PRISMA", 2, 700.0)
+    after = {r["name"]: r for r in sources(client, permian, sensors="PRISMA,EMIT")}
+    row = after["compressor station 12"]
+    assert (row["seen"], row["last_clear"]["sensor"], row["since_clear"]["value"]) == (
+        "plume",
+        "PRISMA",
+        2,
+    )
+
+
+def test_the_reach_of_the_sensors_says_which_see_small_plumes(client, permian):
+    from geoapps_db import session_scope
+
+    pad = next(r["id"] for r in sources(client, permian) if r["name"] == "pad 7")
+    with session_scope() as s:
+        for k in range(20):
+            report_plume(s, pad, "EMIT (NASA)", k + 1, 600.0)
+            report_plume(s, pad, "Sentinel-2 (ESA)", k + 1, 2500.0)
+    r = client.get("/api/explore/reach", params={"area": permian}).json()
+    assert [(x["sensor"], x["strength"], x["fine"]) for x in r["sensors"]] == [
+        ("EMIT", 600, True),
+        ("Sentinel-2", 2500, False),
+    ]
+    assert r["newest_plume"].startswith(str(END - timedelta(days=1)))
+    assert client.get("/api/explore/reach", params={"area": "0,0,1,1"}).json()["sensors"] == []
+
+
+def test_a_source_shows_every_pass_and_the_looks_since_its_plume(client, permian):
+    from geoapps_db import session_scope
+
+    def one(source: int, **params) -> dict:
+        r = client.get(f"/api/explore/source/{source}", params=WINDOW | params)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    ids = {r["name"]: r["id"] for r in sources(client, permian)}
+    station = one(ids["compressor station 12"])
+    assert station["since"] == {"cloudy": 5, "dark": 0, "unknown": 0}
+    assert [p["look"] for p in station["passes"][-5:]] == ["cloudy"] * 5
+
+    # pad 7's last plume is EMIT's of 18 days back, 600 kg/h; the newest of all is 5 days back
+    with session_scope() as s:
+        report_plume(s, ids["tank battery 9"], "PRISMA", 5, 700.0)
+        for days_ago in range(101, 121):
+            report_plume(s, ids["tank battery 9"], "Sentinel-2 (ESA)", days_ago, 2500.0)
+    add_scene("Sentinel-2", END - timedelta(days=6), 0)  # which could not see one that weak
+    add_scene("EMIT", END - timedelta(days=4), 0)
+    add_scene("EMIT", END - timedelta(days=2), 0, hour=6)
+    got = one(ids["pad 7"], sensors="EMIT")
+    assert (got["row"]["name"], got["since"]) == ("pad 7", {"cloudy": 0, "dark": 1, "unknown": 0})
+    assert [(p["sensor"], p["look"]) for p in got["passes"][-4:]] == [
+        ("EMIT", "likely_clear"),
+        ("Sentinel-2", "likely_clear"),
+        ("EMIT", "likely_clear"),
+        ("EMIT", "dark"),
+    ]
+    plume = got["last_plume"]
+    assert (plume["sensor"], plume["strength"], plume["able"]) == ("EMIT", 600, ["EMIT"])
+    # the scene we do not hold of a week back, and the one after the newest plume
+    assert (plume["looks_after"]["value"], plume["looks_too_recent"]["value"]) == (1, 1)
+    assert plume["looks_after"]["kind"] == "estimate"
+    assert client.get("/api/explore/source/99", params=WINDOW).status_code == 404
+
+
+def test_a_search_that_stopped_does_not_make_a_source_look_fresh(client, permian):
+    from geoapps_db import repo, session_scope
+
+    # EnMAP's catalog was read only until long before the window's last clear look
+    with session_scope() as s:
+        area = repo.coverage_areas(s)[0]
+        repo.record_search(s, area, "EnMAP", END - timedelta(days=200), END - timedelta(days=80))
+    rows = {r["name"]: r for r in sources(client, permian, sensors="EMIT,EnMAP")}
+    station = rows["compressor station 12"]
+    assert round(station["since_clear"]["value"]) == 52
+    assert station["searched_to"].startswith(str(END))
+
+
+def test_a_source_nobody_passed_in_the_window_was_still_seen_before_it(client, permian):
+    from geoapps_db import repo, session_scope
+
+    with session_scope() as s:
+        far = repo.add_source(s, "far", -103.0, 40.0, event_kind="ch4_plume").id
+        report_plume(s, far, "PRISMA", 200, 0.0)
+    (row,) = sources(client, "-103.5,39.5,-102.5,40.5")
+    assert (row["seen"], row["last_clear"]["sensor"]) == ("not_searched", "PRISMA")
+    assert round(row["since_clear"]["value"]) == 200
+    # a flux of 0 is one nobody could tell, so it says nothing of who could have seen it
+    r = client.get(f"/api/explore/source/{far}", params=WINDOW).json()
+    assert (r["last_plume"]["strength"], r["last_plume"]["able"]) == (None, ["PRISMA"])

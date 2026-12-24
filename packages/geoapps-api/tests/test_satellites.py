@@ -21,7 +21,13 @@ SOURCES = [
 ]
 SATELLITES = [
     {"name": "Sentinel-2", "source": "pc", "layer": "s2"},
-    {"name": "Landsat", "source": "pc", "layer": "l9", "tilejson": "https://t.example/{item}?a=b"},
+    {
+        "name": "Landsat 8 and 9",
+        "sensor": "Landsat",
+        "source": "pc",
+        "layer": "l9",
+        "tilejson": "https://t.example/{item}?a=b",
+    },
     {"name": "MODIS", "source": "nasa", "layer": "Terra", "format": "jpg"},
     {"name": "GOES-East", "source": "nasa", "layer": "Geo", "max_zoom": 7, "longitude": -75.2},
     {"name": "MTG", "source": "eumetsat", "layer": "mtg_fd:rgb", "longitude": 0},
@@ -97,7 +103,7 @@ def test_a_scene_s_tiles_can_be_where_the_config_says(client, monkeypatch):
     monkeypatch.setattr(
         catalogs, "stac_client", lambda url: _Catalog(item("L/9", "2026-12-15T17:41:00Z"))
     )
-    got = available(client, "Landsat").json()
+    got = available(client, "Landsat 8 and 9").json()
     assert got["passes"][0]["scenes"][0]["tilejson"] == "https://t.example/L%2F9?a=b"
 
 
@@ -162,7 +168,12 @@ def test_a_place_out_of_a_disk_is_said_to_be_and_nothing_is_asked(client, fetche
 
 
 def test_the_list_says_how_to_draw_each(client):
-    s2, _, modis, goes, mtg = client.get("/api/satellites").json()
+    s2, landsat, modis, goes, mtg = client.get("/api/satellites").json()
+    assert [(s["sensor"], s["on_map"]) for s in (s2, landsat, modis)] == [
+        ("Sentinel-2", False),
+        ("Landsat", True),
+        ("MODIS", True),
+    ]
     assert (s2["kind"], s2["tiles"], s2["credit"]) == ("scenes", None, "A catalog · open")
     assert modis["tiles"] == (
         "https://gibs.example/wmts/epsg3857/best/Terra/default/{time}"

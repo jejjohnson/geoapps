@@ -57,7 +57,7 @@ def test_g_cover_compressor_station_12(session, permian):
     cs12 = permian["sources"]["compressor station 12"]
     passes = repo.source_passes(session, [cs12], T0, T1)[cs12]
     s = repo.source_stats(passes, T0, T1)
-    assert (s.revisit_days, s.days_since) == (18, 52)
+    assert (round(s.revisit_days), round(s.days_since)) == (18, 52)
     # EMIT covered it five times since, all cloudy
     since = [p for p in passes if p.t > T1 - timedelta(days=52)]
     assert len(since) == 5 and not any(p.valid for p in since)
@@ -110,7 +110,7 @@ def test_a_broken_target_alerts_whatever_overdue_says(session, permian):
     repo.create_watch(session, owner="eman", name="basin", geometry=box)
     pad = permian["sources"]["pad 7"]
     point = repo.add_point(session, source_id=pad, by="t", sensors=["EMIT"], status="monitored")
-    point.revisit_days = 7.0  # its last valid look was seven days ago
+    point.revisit_days = 7.1  # its last valid look was seven days and an hour ago
     session.flush()
     assert alerts_at(session, END) == []
     point.revisit_days = 5.0
@@ -251,8 +251,9 @@ def test_a_target_nothing_ever_met_counts_from_when_it_was_set(session):
 def test_the_map_agrees_with_the_source(session, permian):
     cells = repo.area_coverage(session, START, T1)
     pad = cells[cell_at(-103.60, 32.00)]
-    assert (pad.valid, pad.likely, pad.longest_gap_days, pad.days_since) == (11, 1, 23, 7)
-    assert cells[cell_at(-103.30, 31.95)].days_since == 52
+    # the map counts whole days, from the start of the day of a look at 23:00
+    assert (pad.valid, pad.likely, pad.longest_gap_days, pad.days_since) == (11, 1, 23, 8)
+    assert cells[cell_at(-103.30, 31.95)].days_since == 53
     assert cells_in(repo.coverage_areas(session)[0].area) == cells.keys()
 
 

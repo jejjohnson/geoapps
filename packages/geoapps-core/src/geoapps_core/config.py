@@ -38,6 +38,8 @@ class SatelliteConfig(BaseModel):
     # the [[sources]] entry to ask, and its STAC collection, or its GIBS or WMS layer
     source: str
     layer: str
+    # the sensor its passes are counted under in Explore, where that is not its name
+    sensor: str | None = None
     # a STAC query that keeps this satellite's items in a shared collection
     query: dict[str, dict[str, Any]] = Field(default_factory=dict)
     # stac only: where one scene's TileJSON is, with {item} for its id, if the catalog serves tiles
