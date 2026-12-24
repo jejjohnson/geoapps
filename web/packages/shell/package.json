@@ -1,6 +1,6 @@
 {
   "name": "@geoapps/shell",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "The geoapps shell: the map, the app registry and the four core apps, for geoapps' web build and every plug-in's.",
   "license": "MIT",
   "type": "module",

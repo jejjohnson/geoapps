@@ -1,6 +1,6 @@
 [project]
 name = "geoapps-core"
-version = "0.0.1"
+version = "0.0.2"
 description = "Kind-agnostic domain rules for geoapps: event kinds, statuses, priority, persistence, attribution scores."
 requires-python = ">=3.12"
 license = "MIT"
