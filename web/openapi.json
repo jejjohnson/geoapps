@@ -691,7 +691,7 @@
           "explore"
         ],
         "summary": "Explore Coverage",
-        "description": "A statistic over the world, on H3 cells of about 12,400 km\u00b2, from the finer cells searched.",
+        "description": "A statistic over the world, on H3 cells of about 12,400 km\u00b2, from one in seven of the finer\ncells searched.",
         "operationId": "explore_coverage_api_explore_coverage_get",
         "parameters": [
           {

@@ -137,7 +137,13 @@ def test_looks_per_week_at_a_source_and_over_a_region(client, permian):
     assert [w["week"] for w in at_pad if w["looks"]["kind"] == "estimate"] == ["2026-12-07"]
     assert all(date.fromisoformat(w["week"]).weekday() == 0 for w in at_pad)
     region = weeks(area=permian)
-    assert region == weeks() and 0 < max(w["looks"]["value"] for w in region) <= 7
+    assert 0 < max(w["looks"]["value"] for w in region) <= 7
+    # everywhere is this region, from one cell in seven: only cells on a look's edge move the mean
+    world = weeks()
+    assert [w["week"] for w in world] == [w["week"] for w in region]
+    assert [w["looks"]["value"] for w in world] == pytest.approx(
+        [w["looks"]["value"] for w in region], abs=0.05
+    )
     assert weeks(sensors="Tanager") == []
 
 

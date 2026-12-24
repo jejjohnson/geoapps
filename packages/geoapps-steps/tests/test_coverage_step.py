@@ -5,11 +5,13 @@ from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import Text, cast, func, select, text
+from sqlalchemy.dialects.postgresql import ARRAY
 
-from geoapps_core import cell_at, cells_in, cloud_percent
+from geoapps_core import cell_at, cells_in, cloud_percent, globe_sample, is_middle
 from geoapps_db import repo
 from geoapps_db.models import CatalogScene, CoverageDay, CoverageExtent, LookEstimate
+from geoapps_db.models.monitor import MIDDLE_CELL
 from geoapps_db.testing import reset_database
 from geoapps_steps.registry import REGISTRY, StepContext
 from geoapps_steps.steps import coverage as cov
@@ -418,6 +420,28 @@ def test_areas_searched_over_different_days_each_keep_their_own_window(session):
         5,
         5,
     )
+
+
+def test_the_globes_sample_has_the_same_statistics_as_the_whole(session, catalogs):
+    basin(session)
+    catalogs.listed["EMITL2ARFL"] = [row("a", 3, 5.0), row("b", 9, 5.0)]
+    tiny = box(-100.55, 31.9, -100.545, 31.905)  # one cell, and not a middle one
+    assert not any(is_middle(c) for c in cells_in(tiny))
+    repo.add_location(session, name="tiny", area=tiny, by="t", status="monitored")
+    run(session)
+    window = END - timedelta(days=29), repo.midnight(END + timedelta(days=1))
+    whole = repo.area_coverage(session, *window)
+    sample = repo.area_coverage(session, *window, sampled=True)
+    assert set(sample) == globe_sample(whole) < set(whole)
+    assert sample == {c: whole[c] for c in sample}
+    assert any(s.valid for c, s in sample.items() if is_middle(c))
+
+
+def test_postgres_and_h3_agree_on_the_middle_cells(session):
+    cells = sorted(cells_in(BASIN))
+    asked = select(func.unnest(cast(cells, ARRAY(Text))).label("cell")).subquery()
+    found = session.scalars(select(asked.c.cell).where(text(MIDDLE_CELL)))
+    assert set(found) == {c for c in cells if is_middle(c)} != set()
 
 
 def test_an_area_smaller_than_a_cell_is_counted(session, catalogs):

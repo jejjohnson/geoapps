@@ -20,6 +20,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -28,6 +29,8 @@ from geoapps_db.models.base import Base, CreatedMixin, IdMixin, Timestamp, _in
 
 LOCATION_STATUSES = ("candidate", "monitored", "paused", "retired")
 EVENT_STATUSES = ("open", "closed")
+# geoapps_core.is_middle for a cell of resolution 7, in SQL: the last of its three-bit digits is 0
+MIDDLE_CELL = "cell ~ '[08]f{6}$'"
 
 
 class Location(IdMixin, CreatedMixin, Base):
@@ -256,6 +259,21 @@ class CoverageDay(Base):
     __tablename__ = "coverage_day"
     __table_args__ = (
         CheckConstraint("clear <= held AND held + likely_clear <= scenes", name="counts"),
+        # the globe reads one cell in seven, and only from here
+        Index(
+            "ix_coverage_day_middle",
+            "day",
+            postgresql_include=[
+                "cell",
+                "sensor",
+                "scenes",
+                "held",
+                "clear",
+                "likely_clear",
+                "detection_limit",
+            ],
+            postgresql_where=text(MIDDLE_CELL),
+        ),
         {"schema": "monitor"},
     )
 

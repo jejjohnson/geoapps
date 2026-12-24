@@ -273,6 +273,28 @@ def globe_stats(cells: Mapping[str, CoverageStats]) -> dict[str, CoverageStats]:
     return {cell: aggregate_stats(inside) for cell, inside in children.items()}
 
 
+def is_middle(cell: str) -> bool:
+    """Whether a region cell is the middle one of the seven in its parent: a regular one in seven."""
+    return h3.cell_to_center_child(cell_parent(cell, REGION_RES - 1), REGION_RES) == cell
+
+
+def globe_sample(cells: Iterable[str]) -> set[str]:
+    """The region cells a globe cell is read from: the middle ones, or all where it has none.
+
+    Middle cells are about 3 km apart, and passes and cloud covers change over a scene's width
+    (tens of km), so one cell in seven says what all of them do. An area too small for a middle
+    cell, such as a pad, keeps every cell.
+    """
+    inside: dict[str, list[str]] = defaultdict(list)
+    for cell in cells:
+        inside[cell_parent(cell)].append(cell)
+    return {
+        cell
+        for children in inside.values()
+        for cell in ([c for c in children if is_middle(c)] or children)
+    }
+
+
 def _median_or_never(values: list[float | None]) -> float | None:
     mid = median(math.inf if v is None else v for v in values)
     return mid if math.isfinite(mid) else None

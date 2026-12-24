@@ -14,7 +14,9 @@ from geoapps_core import (
     chance_of_look,
     day_stats,
     distinct_looks,
+    globe_sample,
     in_the_dark,
+    is_middle,
     likely_clear,
     searched_run,
     sensor_key,
@@ -91,6 +93,19 @@ def test_a_globe_cell_takes_the_median_revisit_and_the_worst_gap():
     assert s.revisit_days == 45
     assert s.longest_gap_days == 80
     assert s.share_unseen == 0
+
+
+def test_the_globe_reads_one_cell_in_seven_but_all_of_a_small_area():
+    import h3
+
+    globe_cell = cell_at(-103.5, 32.0, 3)
+    children = set(h3.cell_to_children(globe_cell, 7))
+    sample = globe_sample(children)
+    assert len(sample) == len(children) // 7 == 343
+    assert all(is_middle(c) for c in sample)
+    assert {h3.cell_to_parent(c, 6) for c in sample} == set(h3.cell_to_children(globe_cell, 6))
+    edges = set(h3.cell_to_children(h3.cell_to_parent(min(children), 6), 7)) - sample
+    assert globe_sample(edges) == edges
 
 
 def test_a_mostly_unseen_globe_cell_is_never_seen():
