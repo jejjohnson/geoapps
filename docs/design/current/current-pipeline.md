@@ -12,7 +12,7 @@ A step is a function registered with `@etl(name=..., params=SomePydanticModel, w
 |---|---|---|---|
 | `import_detections` | geoapps-steps | any GeoJSON FeatureCollection of detections, for any registered kind | |
 | `attach_sources` | geoapps-steps | validated detections join the nearest source of their kind within 500 m, or found a new source with a candidate watch area | |
-| `coverage` | geoapps-steps | searches the configured catalogs over every area we watch, keeps each scene's metadata, and counts overpasses and clear looks per day, H3 cell and sensor, a look we hold replacing the catalog's guess over its own ground; a scene in the dark is never likely clear | daily, 05:00 UTC |
+| `coverage` | geoapps-steps | searches the configured catalogs over every area we watch, keeps each scene's metadata, and counts overpasses and clear looks per day, H3 cell and sensor, a look we hold replacing the catalog's guess over its own ground; a scene in the dark is never likely clear; a source's `query` picks an instrument out of a shared collection, and its `late_days` reads further back where a catalog lists scenes late (Tanager's are public after 30 days) | daily, 05:00 UTC |
 | `check_overdue` | geoapps-steps | alerts the watches over every monitored source that is overdue (o ≥ 3 against its clear revisit over the last year) or whose location's target is broken | daily, 06:00 UTC |
 | `import_reference_areas` | geoapps-steps | basins, countries or concessions from a GeoJSON file of named polygons, for any kind | |
 | `import_eye_on_methane` | ch4-plume | UNEP IMEO's public plumes, with outlines, sources and sensors | |

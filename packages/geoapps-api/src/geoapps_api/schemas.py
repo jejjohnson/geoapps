@@ -373,6 +373,7 @@ class MonitoredBy(BaseModel):
 
 # a plume by any sensor, a clear look by the ones asked about, or neither
 Seen = Literal["plume", "clear", "unseen", "not_searched"]
+UnseenBecause = Literal["dark", "cloudy", "no_pass", "unknown"]
 
 
 class SourceRow(BaseModel):
@@ -404,6 +405,10 @@ class SourceRow(BaseModel):
     )
     priority: Num | None = Field(description="How much it needs a tasked look: o times that chance")
     seen: Seen
+    unseen_because: UnseenBecause | None = Field(
+        description="Why an unseen source went unseen: cloudy if any pass came by daylight, dark if "
+        "none did, no_pass if no catalog lists one; unknown where they give no cloud cover"
+    )
     last_clear: LastLook | None = Field(
         description="The last clear look, which may be from before the window"
     )

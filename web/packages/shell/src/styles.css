@@ -201,6 +201,7 @@ ol.list li.sel { background: var(--sel); }
 .folded { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .seen button { grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; text-align: left; }
 .seen button[aria-pressed="true"] { background: var(--sel); outline: 1px solid var(--accent); }
+.seen .why button { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 8px 4px 30px; color: var(--muted); }
 .seen span span, .seen small { display: block; }
 .seen small { color: var(--muted); font-size: 12px; }
 .seen strong { font-size: 18px; }

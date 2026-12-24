@@ -559,6 +559,24 @@ def test_catalog_values_are_read_defensively():
     ]
 
 
+def test_a_catalog_that_lists_scenes_late_is_read_further_back(session, catalogs, tmp_path):
+    late = 'collections = ["sentinel-2-l2a"]\nlate_days = 40\n'
+    config = CONFIG.replace('collections = ["sentinel-2-l2a"]\n', late)
+    (tmp_path / "geoapps.toml").write_text(config)
+    basin(session)
+    run(session, days=5)
+    catalogs.asked.clear()
+    # published since the first run, and older than the days asked for
+    catalogs.listed["sentinel-2-l2a"] = [row("late", 35, 10.0)]
+    out = run(session, days=5)
+    first = END - timedelta(days=4)
+    assert ("EMITL2ARFL", first, END) in catalogs.asked
+    assert ("sentinel-2-l2a", first - timedelta(days=40), END) in catalogs.asked
+    assert out["first"] == str(first - timedelta(days=40))
+    day = END - timedelta(days=35)
+    assert counts_at(session, WEST_HALF, "sentinel-2-l2a") == [(day, 1, 0, 0, 1)]
+
+
 def test_search_goes_through_geocatalog(monkeypatch):
     from geocatalog import sources
 
@@ -570,23 +588,25 @@ def test_search_goes_through_geocatalog(monkeypatch):
         def __init__(self, *args, **kwargs):
             asked["init"] = (args, kwargs)
 
-        def query(self, bbox, interval, *, collection):
+        def query(self, bbox, interval, *, collection, filters):
             asked["query"] = (
                 bbox,
                 interval.left.isoformat(),
                 interval.right.isoformat(),
                 collection,
+                filters,
             )
             return iter(())
 
     monkeypatch.setattr(sources, "STACSource", Fake, raising=False)
     monkeypatch.setattr(sources, "CMRSource", Fake, raising=False)
     bbox = (-104.0, 31.0, -103.0, 32.0)
-    for kind, init in (
-        ("cmr", ((), {"endpoint": "https://c.test"})),
-        ("stac", (("https://c.test",), {"name": "c"})),
+    tanager = {"cm:scene:instrument": {"eq": "tan"}}
+    for kind, init, query in (
+        ("cmr", ((), {"endpoint": "https://c.test"}), {}),
+        ("stac", (("https://c.test",), {"name": "c"}), tanager),
     ):
-        src = SourceConfig(name="c", kind=kind, url="https://c.test")
+        src = SourceConfig(name="c", kind=kind, url="https://c.test", query=query)
         assert list(cov.search_catalog(src, "X", bbox, date(2026, 1, 1), date(2026, 1, 2))) == []
         assert asked["init"] == init
         assert asked["query"] == (
@@ -594,4 +614,5 @@ def test_search_goes_through_geocatalog(monkeypatch):
             "2026-01-01T00:00:00+00:00",
             "2026-01-02T23:59:59+00:00",
             "X",
+            query or None,
         )

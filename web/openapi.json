@@ -4975,6 +4975,24 @@
             ],
             "title": "Seen"
           },
+          "unseen_because": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dark",
+                  "cloudy",
+                  "no_pass",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unseen Because",
+            "description": "Why an unseen source went unseen: cloudy if any pass came by daylight, dark if none did, no_pass if no catalog lists one; unknown where they give no cloud cover"
+          },
           "last_clear": {
             "anyOf": [
               {
@@ -5035,6 +5053,7 @@
           "no_free_look",
           "priority",
           "seen",
+          "unseen_because",
           "last_clear",
           "since_clear",
           "searched_to",
