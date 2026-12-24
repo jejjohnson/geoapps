@@ -26,6 +26,7 @@ from geoapps_api.deps import (
 )
 from geoapps_core import (
     CLEAR_BELOW_PCT,
+    CLEAR_BELOW_PCT_BY_SENSOR,
     NEXT_DAYS,
     OVERDUE_FROM,
     CoverageStats,
@@ -234,7 +235,11 @@ def _cell_kind(stats: CoverageStats) -> S.NumKind:
 
 
 # ── a region's sources ──────────────────────────────────────────────────────
-LIKELY = f"scenes we do not hold count as likely clear under {CLEAR_BELOW_PCT:.0f} % scene cloud"
+_LIMITS = ", ".join(f"{pct:.0f} % for {name}" for name, pct in CLEAR_BELOW_PCT_BY_SENSOR.items())
+LIKELY = (
+    f"scenes we do not hold count as likely clear under {CLEAR_BELOW_PCT:.0f} % scene cloud"
+    f" ({_LIMITS})"
+)
 
 
 @router.get("/api/explore/region/sources", response_model=list[S.SourceRow])

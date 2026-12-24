@@ -188,6 +188,7 @@ def record_look_estimates(session: Session, observation_id: int | None = None) -
             Observation.invalid_reason,
             CatalogScene.id,
             CatalogScene.scene_cloud,
+            CatalogScene.sensor,
             CatalogScene.t_start,
             func.ST_X(func.ST_PointOnSurface(place)),
             func.ST_Y(func.ST_PointOnSurface(place)),
@@ -224,10 +225,10 @@ def record_look_estimates(session: Session, observation_id: int | None = None) -
             observation_id=oid,
             catalog_scene_id=scene_id,
             scene_cloud=cloud,
-            likely_clear=likely_clear(cloud, dark=in_the_dark(t, lon, lat)),
+            likely_clear=likely_clear(cloud, sensor, dark=in_the_dark(t, lon, lat)),
             clear=_is_clear(fraction, reason),
         )
-        for oid, fraction, reason, scene_id, cloud, t, lon, lat in session.execute(stmt)
+        for oid, fraction, reason, scene_id, cloud, sensor, t, lon, lat in session.execute(stmt)
     ]
     session.add_all(pairs)
     session.flush()
