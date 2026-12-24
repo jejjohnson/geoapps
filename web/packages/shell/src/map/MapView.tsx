@@ -273,7 +273,7 @@ export function MapView(p: Props) {
       const id = TILES + name;
       const drawn = m.getSource(id) as maplibregl.RasterTileSource | undefined;
       if (drawn) {
-        if (tiles && drawn.tiles[0] !== tiles) drawn.setTiles([tiles]);
+        if (tiles && drawn.tiles?.[0] !== tiles) drawn.setTiles([tiles]);
         continue;
       }
       m.addSource(id, { type: "raster", tileSize: 256, ...(tiles ? { tiles: [tiles], maxzoom } : { url: tilejson }) });

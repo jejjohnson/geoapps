@@ -14,6 +14,8 @@ from datetime import UTC, datetime, timedelta
 # how far from the point under it a geostationary satellite still sees usefully: its limb is at 81°
 DISK_DEG = 75.0
 
+Box = tuple[float, float, float, float]  # west, south, east, north, in degrees
+
 _PERIOD = re.compile(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)(?:\.0+)?S)?)?")
 
 
@@ -56,8 +58,35 @@ def clip_spans(spans: Iterable[FrameSpan], start: datetime, end: datetime) -> li
     return clipped
 
 
-def disk_sees(satellite_lon: float, lon: float, lat: float) -> bool:
-    """Whether a geostationary satellite over ``satellite_lon`` sees a place on the ground."""
+def split_view(box: Box) -> list[Box]:
+    """A map view as boxes with longitudes in [-180, 180]: two where it crosses the date line.
+
+    A map shows the world more than once, so a view's longitudes can run past ±180.
+    """
+    west, south, east, north = box
+    south, north = max(south, -90.0), min(north, 90.0)
+    if east - west >= 360:
+        return [(-180.0, south, 180.0, north)]
+    turns = 360 * math.floor((west + 180) / 360)
+    west, east = west - turns, east - turns
+    if east <= 180:
+        return [(west, south, east, north)]
+    return [(west, south, 180.0, north), (-180.0, south, east - 360, north)]
+
+
+def disk_sees(satellite_lon: float, box: Box) -> bool:
+    """Whether a geostationary satellite over ``satellite_lon`` sees any of a box.
+
+    The box is one of ``split_view``'s, so the nearest of it to the point under the satellite is at
+    its latitude nearest the equator, and at the satellite's longitude or at an edge.
+    """
+    west, south, east, north = box
+    lat = min(max(0.0, south), north)
+    lons = [satellite_lon] if west <= satellite_lon <= east else [west, east]
+    return any(_reaches(satellite_lon, lon, lat) for lon in lons)
+
+
+def _reaches(satellite_lon: float, lon: float, lat: float) -> bool:
     cos_angle = math.cos(math.radians(lat)) * math.cos(math.radians(lon - satellite_lon))
     return cos_angle >= math.cos(math.radians(DISK_DEG))
 

@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from geoapps_api import catalogs
-from geoapps_api.deps import get_config, on_the_globe
+from geoapps_api.deps import get_config
 from geoapps_api.main import app
 from geoapps_core.config import InstanceConfig
 
@@ -72,7 +72,7 @@ def test_scenes_of_one_overpass_come_together_newest_first(client, monkeypatch):
         item("b2", "2026-12-15T17:41:20Z", 30, tilejson=tiles),
         item("a", "2026-12-10T17:41:00Z"),
     )
-    monkeypatch.setattr(catalogs, "_client", lambda url: catalog)
+    monkeypatch.setattr(catalogs, "stac_client", lambda url: catalog)
     got = available(client, "Sentinel-2").json()
     assert [[s["id"] for s in p["scenes"]] for p in got["passes"]] == [["b1", "b2"], ["a"]]
     assert [p["cloud"] for p in got["passes"]] == [20, None]
@@ -87,7 +87,7 @@ def test_scenes_of_one_overpass_come_together_newest_first(client, monkeypatch):
 
 def test_a_full_answer_keeps_the_newest_and_says_there_are_more(client, monkeypatch):
     days = [item(f"d{d}", f"2026-12-{d}T12:00:00Z") for d in (13, 12, 11, 10)]
-    monkeypatch.setattr(catalogs, "_client", lambda url: _Catalog(*days))
+    monkeypatch.setattr(catalogs, "stac_client", lambda url: _Catalog(*days))
     got = available(client, "Sentinel-2", limit=3).json()
     assert [p["scenes"][0]["id"] for p in got["passes"]] == ["d13", "d12", "d11"]
     assert got["more"]
@@ -95,7 +95,7 @@ def test_a_full_answer_keeps_the_newest_and_says_there_are_more(client, monkeypa
 
 def test_a_scene_s_tiles_can_be_where_the_config_says(client, monkeypatch):
     monkeypatch.setattr(
-        catalogs, "_client", lambda url: _Catalog(item("L/9", "2026-12-15T17:41:00Z"))
+        catalogs, "stac_client", lambda url: _Catalog(item("L/9", "2026-12-15T17:41:00Z"))
     )
     got = available(client, "Landsat").json()
     assert got["passes"][0]["scenes"][0]["tilejson"] == "https://t.example/L%2F9?a=b"
@@ -107,7 +107,7 @@ def test_a_preview_is_a_picture_a_browser_can_fetch(client, monkeypatch):
         item("tif", "2026-12-14T01:00:00Z", thumbnail={"href": "https://x/a.tif", "type": "image/tiff"}),
         item("ok", "2026-12-13T01:00:00Z", ql={"href": "https://x/a.png", "type": "image/png", "roles": ["overview"]}),
     ]  # fmt: skip
-    monkeypatch.setattr(catalogs, "_client", lambda url: _Catalog(*scenes))
+    monkeypatch.setattr(catalogs, "stac_client", lambda url: _Catalog(*scenes))
     got = available(client, "Sentinel-2").json()
     assert [p["scenes"][0]["preview"] for p in got["passes"]] == [None, None, "https://x/a.png"]
 
@@ -177,11 +177,10 @@ def test_what_goes_wrong_is_said(client, monkeypatch):
     def down(url):
         raise OSError("no route")
 
-    monkeypatch.setattr(catalogs, "_client", down)
+    monkeypatch.setattr(catalogs, "stac_client", down)
     r = available(client, "Sentinel-2")
     assert (r.status_code, r.json()["detail"]) == (502, "catalog 'pc' failed: no route")
     assert available(client, "Sputnik").status_code == 404
-    assert available(client, "Sentinel-2", bbox="1,2,1,3").status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -197,7 +196,28 @@ def test_a_satellite_the_viewer_cannot_show_is_refused(satellites, says):
         InstanceConfig.model_validate({"sources": SOURCES, "satellites": satellites})
 
 
-def test_a_view_in_another_copy_of_the_world_is_brought_back():
-    assert on_the_globe((256, 31, 258, 33)) == (-104, 31, -102, 33)
-    assert on_the_globe((-464, 31, -462, 33)) == (-104, 31, -102, 33)
-    assert on_the_globe((-250, -95, 250, 95)) == (-180, -90, 180, 90)
+def test_a_view_across_the_date_line_is_searched_on_both_sides(client, monkeypatch):
+    asked = []
+
+    class Fiji(_Catalog):
+        def search(self, **kwargs):
+            asked.append(kwargs["bbox"])
+            return super().search(**kwargs)
+
+    monkeypatch.setattr(
+        catalogs, "stac_client", lambda url: Fiji(item("a", "2026-12-15T22:00:00Z"))
+    )
+    got = available(client, "Sentinel-2", bbox="176,-20,184,-14").json()
+    assert asked == [(176, -20, 180, -14), (-180, -20, -176, -14)]
+    assert [len(p["scenes"]) for p in got["passes"]] == [1]
+
+
+def test_a_fill_value_is_no_cloud_cover(client, monkeypatch):
+    scenes = [item("a", "2026-12-15T17:41:00Z", -1), item("b", "2026-12-15T17:41:20Z", 30)]
+    monkeypatch.setattr(catalogs, "stac_client", lambda url: _Catalog(*scenes))
+    assert available(client, "Sentinel-2").json()["passes"][0]["cloud"] == 30
+
+
+@pytest.mark.parametrize("bbox", ["1,2,1,3", "1,2,inf,3", "nan,2,3,4", "10,95,20,97", "here"])
+def test_a_box_that_is_none_is_refused(client, bbox):
+    assert available(client, "Sentinel-2", bbox=bbox).status_code == 422

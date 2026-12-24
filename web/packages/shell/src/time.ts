@@ -2,6 +2,9 @@
 // the Explorer's and the Sources app's time windows share.
 const DAY = 86_400_000;
 
+/** A window: its first day, and the day it ends, not counted. */
+export type Days = [string, string];
+
 export const toDay = (t: number): string => new Date(t).toISOString().slice(0, 10);
 export const fromDay = (day: string): number => Date.parse(`${day}T00:00:00Z`);
 export const addDays = (day: string, n: number): string => toDay(fromDay(day) + n * DAY);

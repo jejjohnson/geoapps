@@ -13,7 +13,7 @@ type Props = {
 
 /** A source's search: see what a public catalog holds here, preview a scene through titiler, decide whether to ingest. */
 export function ExplorerPanel({ config, bounds, window: [start, end], onScenes, onPreview, onFocus }: Props) {
-  const sources = (config?.sources ?? []).filter((s) => s.kind === "stac"); // all the search reads
+  const sources = (config?.sources ?? []).filter((s) => s.kind === "stac" && s.collections.length); // the search reads STAC, by collection
   const [source, setSource] = useState("");
   const [collection, setCollection] = useState("");
   const [items, setItems] = useState<Feature[]>([]);

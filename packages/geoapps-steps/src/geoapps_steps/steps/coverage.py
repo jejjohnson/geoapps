@@ -25,6 +25,7 @@ from geoapps_core import (
     cell_at,
     cell_polygon,
     cells_in,
+    cloud_percent,
     get_kind,
     group_passes,
     kinds,
@@ -180,7 +181,7 @@ def _search_areas(
                     "t_start": to_utc_ts(row.interval.left).to_pydatetime(),
                     "t_end": to_utc_ts(row.interval.right).to_pydatetime(),
                     "footprint": shapely.geometry.mapping(footprint),
-                    "scene_cloud": _percent(row.properties.get("eo:cloud_cover")),
+                    "scene_cloud": cloud_percent(row.properties.get("eo:cloud_cover")),
                 }
         repo.record_search(session, area, sensor, lo, hi)
     return repo.upsert_catalog_scenes(session, scenes.values()), began, ended
@@ -190,15 +191,6 @@ def _interval(start: datetime, end: datetime) -> Any:
     import pandas as pd
 
     return pd.Interval(pd.Timestamp(start), pd.Timestamp(end), closed="both")  # ty: ignore[invalid-argument-type]
-
-
-def _percent(value: Any) -> float | None:
-    try:
-        cloud = float(value)
-    except (TypeError, ValueError):
-        return None
-    # a catalog's fill value (Landsat's -1) or a NaN is no cloud cover
-    return cloud if 0.0 <= cloud <= 100.0 else None
 
 
 # ── counting ────────────────────────────────────────────────────────────────

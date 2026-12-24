@@ -1,9 +1,9 @@
 // What the Satellites app works out from the API's answers: which frame or overpass is shown at
 // a moment, and how each is written. Pure functions: tests/satellites-view.test.ts runs them.
 import type { AvailableOut, BBox, FrameSpanOut, SatelliteOut, SatellitePassOut } from "../../api/client";
-import { addDays } from "../../time";
+import { addDays, type Days } from "../../time";
 
-export type Days = [string, string];
+export type { Days };
 
 /** Wider than this many degrees, a view holds too many scenes to list. */
 const WIDEST_DEG = 12;

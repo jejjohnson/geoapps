@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 import httpx
 
 from geoapps_api.schemas import SceneOut
-from geoapps_core import FrameSpan, parse_spans
+from geoapps_core import FrameSpan, cloud_percent, parse_spans
 from geoapps_core.config import SatelliteConfig, SourceConfig
 
 TIMEOUT_S = 30.0
@@ -25,7 +25,8 @@ class CatalogError(RuntimeError):
 
 # ── scenes, from a STAC API ─────────────────────────────────────────────────
 @lru_cache(maxsize=32)
-def _client(url: str) -> Any:
+def stac_client(url: str) -> Any:
+    """An open STAC API, kept open for the next search."""
     from pystac_client import Client  # imported lazily: only the explorer needs it
 
     return Client.open(url, timeout=TIMEOUT_S)
@@ -42,7 +43,7 @@ def search_scenes(
 ) -> list[SceneOut]:
     """The satellite's scenes over a box in [start, end): the newest, where the API can sort."""
     try:
-        client = _client(src.url)
+        client = stac_client(src.url)
         search = client.search(
             bbox=bbox,
             collections=[sat.layer],
@@ -66,7 +67,7 @@ def _scene(item: dict[str, Any], sat: SatelliteConfig) -> SceneOut:
     return SceneOut(
         id=item["id"],
         t=t if t.tzinfo else t.replace(tzinfo=UTC),
-        cloud=properties.get("eo:cloud_cover"),
+        cloud=cloud_percent(properties.get("eo:cloud_cover")),
         footprint=item.get("geometry"),
         tilejson=tilejson,
         preview=_preview(assets),

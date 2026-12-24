@@ -10,8 +10,8 @@ from fastapi import APIRouter, HTTPException, Query
 
 from geoapps_api import catalogs
 from geoapps_api import schemas as S
-from geoapps_api.deps import Cfg, Window, on_the_globe, parse_bbox
-from geoapps_core import clip_spans, disk_sees, group_passes
+from geoapps_api.deps import Cfg, Window, parse_bbox
+from geoapps_core import clip_spans, disk_sees, group_passes, split_view
 from geoapps_core.config import SatelliteConfig, SourceConfig
 
 router = APIRouter(tags=["satellites"])
@@ -50,17 +50,18 @@ def available(
     except KeyError as exc:
         raise HTTPException(404, str(exc)) from None
     box = parse_bbox(bbox)
-    if box is None or not (box[0] < box[2] and box[1] < box[3]):
-        raise HTTPException(422, "bbox must be west,south,east,north")
-    west, south, east, north = box = on_the_globe(box)
-    lon, lat = (west + east) / 2, (south + north) / 2
-    if sat.longitude is not None and not disk_sees(sat.longitude, lon, lat):
+    if box is None or not (box[0] < box[2] and -90 <= box[1] < box[3] <= 90):
+        raise HTTPException(
+            422, "bbox must be west,south,east,north, the latitudes within 90 degrees"
+        )
+    boxes = split_view(box)
+    if sat.longitude is not None and not any(disk_sees(sat.longitude, b) for b in boxes):
         return S.AvailableOut(in_view=False, passes=[], more=False, spans=[])
 
     src = cfg.source(sat.source)
     try:
         if src.kind == "stac":
-            return _scenes(src, sat, box, window, limit)
+            return _scenes(src, sat, boxes, window, limit)
         spans = catalogs.frame_spans(src, sat, *window)
     except catalogs.CatalogError as exc:
         raise HTTPException(502, str(exc)) from None
@@ -78,12 +79,17 @@ def available(
 def _scenes(
     src: SourceConfig,
     sat: SatelliteConfig,
-    box: tuple[float, float, float, float],
+    boxes: list[tuple[float, float, float, float]],
     window: tuple[datetime, datetime],
     limit: int,
 ) -> S.AvailableOut:
-    found = catalogs.search_scenes(src, sat, box, *window, limit=limit + 1)
-    scenes = sorted(found, key=lambda s: s.t, reverse=True)[:limit]
+    # a scene on the date line answers for both sides of it
+    found = {
+        scene.id: scene
+        for box in boxes
+        for scene in catalogs.search_scenes(src, sat, box, *window, limit=limit + 1)
+    }
+    scenes = sorted(found.values(), key=lambda s: s.t, reverse=True)[:limit]
     passes = []
     for group in reversed(group_passes(scenes, lambda s: s.t)):
         clouds = [s.cloud for s in group if s.cloud is not None]

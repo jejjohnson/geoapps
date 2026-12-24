@@ -37,14 +37,9 @@ def parse_bbox(bbox: str | None) -> tuple[float, float, float, float] | None:
         west, south, east, north = (float(v) for v in bbox.split(","))
     except ValueError:
         raise HTTPException(422, "bbox must be west,south,east,north") from None
+    if not all(math.isfinite(v) for v in (west, south, east, north)):
+        raise HTTPException(422, "bbox must be west,south,east,north")
     return west, south, east, north
-
-
-def on_the_globe(bbox: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
-    """A map view as longitudes in [-180, 180]: a map shows the world more than once."""
-    west, south, east, north = bbox
-    turns = 360 * math.floor(((west + east) / 2 + 180) / 360)
-    return max(west - turns, -180), max(south, -90), min(east - turns, 180), min(north, 90)
 
 
 # ── the Explorer's window, sensors and region ───────────────────────────────
@@ -85,7 +80,13 @@ def explorer_region(session: DB, area: Annotated[str, _AREA]) -> repo.CoverageAr
     bbox = parse_bbox(area)
     if bbox is None or not (bbox[0] < bbox[2] and bbox[1] < bbox[3]):
         raise HTTPException(422, "area must be location:<id>, ref:<id> or west,south,east,north")
-    west, south, east, north = on_the_globe(bbox)
+    # a map zoomed out shows the world more than once
+    west, south, east, north = (
+        max(bbox[0], -180),
+        max(bbox[1], -90),
+        min(bbox[2], 180),
+        min(bbox[3], 90),
+    )
     ring = [[west, south], [east, south], [east, north], [west, north], [west, south]]
     return repo.CoverageArea(name="Drawn box", area={"type": "Polygon", "coordinates": [ring]})
 

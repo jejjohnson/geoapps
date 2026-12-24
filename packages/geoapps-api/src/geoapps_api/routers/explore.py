@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, HTTPException, Query, Response
 
 from geoapps_api import schemas as S
+from geoapps_api.catalogs import stac_client
 from geoapps_api.deps import (
     DB,
     Cfg,
@@ -48,8 +49,6 @@ def explore_search(
     end: datetime | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
-    from pystac_client import Client  # imported lazily: only the explorer needs it
-
     try:
         src = cfg.source(source)
     except KeyError as exc:
@@ -61,7 +60,7 @@ def explore_search(
     if start or end:
         dt = f"{start.isoformat() if start else '..'}/{end.isoformat() if end else '..'}"
     try:
-        search = Client.open(src.url).search(
+        search = stac_client(src.url).search(
             bbox=parse_bbox(bbox), collections=collections, datetime=dt, max_items=limit
         )
         items = list(search.items())

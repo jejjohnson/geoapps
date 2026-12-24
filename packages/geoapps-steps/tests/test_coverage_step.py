@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import func, select
 
-from geoapps_core import cell_at, cells_in
+from geoapps_core import cell_at, cells_in, cloud_percent
 from geoapps_db import repo
 from geoapps_db.models import CatalogScene, CoverageDay, CoverageExtent, LookEstimate
 from geoapps_db.testing import reset_database
@@ -471,7 +471,7 @@ def test_an_overpass_across_midnight_is_one_on_its_first_day(session, catalogs):
 
 
 def test_catalog_values_are_read_defensively():
-    assert [cov._percent(v) for v in (12, "7.5", None, -1, 101, float("nan"), "n/a")] == [
+    assert [cloud_percent(v) for v in (12, "7.5", None, -1, 101, float("nan"), "n/a")] == [
         12.0,
         7.5,
         *[None] * 5,
