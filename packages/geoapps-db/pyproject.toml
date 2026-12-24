@@ -9,7 +9,7 @@ dependencies = [
     "geoapps-core",
     "sqlalchemy>=2.0.30",
     "geoalchemy2>=0.15",
-    "alembic>=1.13",
+    "alembic>=1.20.1",
     "psycopg[binary]>=3.1",
     "shapely>=2.0",
 ]
