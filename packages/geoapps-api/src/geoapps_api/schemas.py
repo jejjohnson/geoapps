@@ -161,6 +161,56 @@ class ClientConfig(BaseModel):
     sources: list[CatalogSource]
 
 
+class SatelliteOut(BaseModel):
+    """A satellite the Satellites app lists (#104)."""
+
+    name: str
+    group: str
+    about: str
+    kind: Literal["scenes", "frames"] = Field(
+        description="scenes: a catalog lists each one; frames: an image of everything it sees, "
+        "at regular times"
+    )
+    tiles: str | None = Field(description="Of frames: an XYZ template with {time} in it")
+    whole_days: bool = Field(description="Of frames: whether {time} is a day, not an instant")
+    max_zoom: int = Field(description="Of frames: past this zoom their tiles stretch")
+    credit: str
+
+
+class SceneOut(BaseModel):
+    id: str
+    t: datetime
+    cloud: float | None
+    footprint: dict[str, Any] | None
+    tilejson: str | None = Field(description="Where the catalog serves its pixels as map tiles")
+    preview: str | None = Field(description="A small picture of it, not placed on the map")
+
+
+class SatellitePassOut(BaseModel):
+    """The scenes of one overpass."""
+
+    t: datetime
+    cloud: float | None = Field(description="The mean of its scenes' cloud cover, %")
+    scenes: list[SceneOut]
+
+
+class FrameSpanOut(BaseModel):
+    """Frames from start to end, both included, one every ``every_s`` seconds."""
+
+    start: datetime
+    end: datetime
+    every_s: int
+
+
+class AvailableOut(BaseModel):
+    """What a satellite has over a view in a window, from its catalog's metadata alone."""
+
+    in_view: bool = Field(description="False where a geostationary satellite cannot see the view")
+    passes: list[SatellitePassOut] = Field(description="Newest first")
+    more: bool = Field(description="Older scenes were left out")
+    spans: list[FrameSpanOut] = Field(description="Oldest first")
+
+
 class Stats(BaseModel):
     predicted: int
     validated: int

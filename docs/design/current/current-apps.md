@@ -2,7 +2,7 @@
 
 Dec 19, 2026 · \@J. Emmanuel Johnson · current state: true of `main` at `f684161`; change this page in the PR that changes what it describes
 
-The shell (`@geoapps/shell`) draws one map, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets) and one tab per registered app, with Jobs last. An app may draw a stage of its own in place of the shared layers, as Sources does. geoapps' own web build registers four core apps. Apps share objects through the API and the shell's context, never by importing each other; one app sends the user to another with `setTab` and `selectSource`, and no view has an address of its own.
+The shell (`@geoapps/shell`) draws one map, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets) and one tab per registered app, with Jobs last. An app may draw a stage of its own in place of the shared layers, as Sources does. geoapps' own web build registers five core apps. Apps share objects through the API and the shell's context, never by importing each other; one app sends the user to another with `setTab` and `selectSource`, and no view has an address of its own.
 
 The map has three basemaps: streets (OpenFreeMap), imagery (EOX Sentinel-2 cloudless) and an offline Natural Earth map served by the app itself, which it falls back to when a remote basemap cannot be reached.
 
@@ -41,6 +41,25 @@ Three zooms, Globe, Region and Source, under one time window, one set of sensors
 Every number the Explorer's own routes return says where it comes from (`schemas.Num`): held (our database), catalog (its metadata) or estimate, which must name what it rests on. `ProvenanceBadge` in `@geoapps/shell` shows it.
 
 Routes: `GET /api/explore/options`, `GET /api/explore/weeks`, `GET /api/explore/coverage`, `GET /api/explore/region`, `GET /api/explore/region/sources`, `GET /api/explore/region/passes`, `POST /api/locations`, `POST /api/locations/{id}/sensors`, `GET /api/explore/search`.
+
+## Satellites (target: the Explorer's search, #104)
+
+What each satellite has over the map's view between two dates, from public metadata. Nothing is downloaded or stored, and it works with an empty database.
+
+- **The list** has a row per satellite, with a strip of when it saw the view: a tick per overpass (paler the cloudier its scenes) or a bar for a regular series of images. A satellite whose catalog does not answer says so and holds up no other.
+- **One satellite** draws one overpass or one image at a time, stepped from the panel or from the bar along the bottom of the page. The moment is kept from one satellite to the next, so a Sentinel-2 pass opens beside the GOES image of the same ten minutes.
+
+Which satellites there are is configuration: a `[[satellites]]` entry names a `[[sources]]` entry and a layer of it, and the source's kind says how to ask.
+
+| Kind of source | Example | What is available comes from | Pixels |
+|---|---|---|---|
+| `stac` | Sentinel-2 on Planetary Computer, EMIT on NASA's CMR | a STAC search: scenes, grouped by overpass | the TileJSON the item or the entry names; without one, the outline and the catalog's preview |
+| `gibs` | VIIRS, MODIS, GOES, Himawari on NASA GIBS | its DescribeDomains request: the days or ten-minute steps it holds | its WMTS tiles |
+| `wms` | MTG on EUMETView | the time dimension of the layer's capabilities | its WMS |
+
+A team's own archive in Postgres joins as one more `stac` source, once pgSTAC serves it as a STAC API; there is no other way in yet.
+
+Routes: `GET /api/satellites`, `GET /api/satellites/{name}/available`.
 
 ## Jobs (the shell's)
 

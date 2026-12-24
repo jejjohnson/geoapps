@@ -8,6 +8,17 @@ export type CellLayer = { data: FeatureCollection; onPick?: (id: string) => void
 /** What was clicked on a stage: a feature's id in one of its layers, and where. */
 export type StagePick = { layer: "cells" | "marks" | "outlines"; id: number; at: [number, number] };
 
+/** Map tiles somebody else serves, drawn over the basemap and under everything else. */
+export type TileLayer = {
+  /** The same id with another address changes the picture in place. */
+  id: string;
+  /** An XYZ template (`{z}/{x}/{y}` or `{bbox-epsg-3857}`), or the address of a TileJSON that has one. */
+  tiles?: string;
+  tilejson?: string;
+  /** Of a template: past this zoom its tiles stretch. A TileJSON says its own. */
+  maxzoom: number;
+};
+
 /**
  * What an app draws on the map in place of the shared layers, so its view holds one thing at a
  * time. Every feature's `label` shows under the pointer.
@@ -17,12 +28,13 @@ export type MapStage = {
   cells: FeatureCollection;
   /** Points: with a `rank`, a numbered circle of `radius` pixels, and without one a small dot. */
   marks: FeatureCollection;
-  /** Plume outlines (or points), the one that is `selected` drawn strongest. */
+  /** Outlines (or points), the one that is `selected` drawn strongest, and one that is `open` with no fill. */
   outlines: FeatureCollection;
   /** The one source the outlines belong to. */
   origin: [number, number] | null;
   /** Grey dots, which a click does not pick. */
   dots: FeatureCollection;
+  tiles?: TileLayer[];
   onPick: (pick: StagePick) => void;
 };
 

@@ -222,6 +222,7 @@ Actions split by what they cost. Anyone signed in does what is free or bounded: 
 | Catalogs in this order: NASA CMR (EMIT), a STAC API (Sentinel-2), Copernicus CDS (ERA5), Carbon Mapper's and MARS's public plumes, OGIM | |
 | Three tiers by cost, groups defaulting to everyone | anyone doing everything; a group per action |
 | Our plumes as a layer at every zoom, counted from labelled by default, linked to the Labeller's Plumes tab (added 17 Dec 2026) | a map of plumes in the Labeller; plumes only as a statistic |
+| What the public catalogs hold over any view, satellite by satellite with its imagery, as a tab of its own called Satellites (built 24 Dec 2026, a first part of #104); proposed, to be folded in here or kept once it has been used | one catalog and one collection at a time in the Source tab |
 
 ## Still open
 

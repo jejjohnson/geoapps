@@ -1,5 +1,6 @@
 """What every router depends on: a session per request, the instance config, the user."""
 
+import math
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from typing import Annotated
@@ -36,6 +37,8 @@ def parse_bbox(bbox: str | None) -> tuple[float, float, float, float] | None:
         west, south, east, north = (float(v) for v in bbox.split(","))
     except ValueError:
         raise HTTPException(422, "bbox must be west,south,east,north") from None
+    if not all(math.isfinite(v) for v in (west, south, east, north)):
+        raise HTTPException(422, "bbox must be west,south,east,north")
     return west, south, east, north
 
 

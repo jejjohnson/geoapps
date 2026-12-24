@@ -243,6 +243,21 @@ details.card[open] > * + * { margin-top: 8px; }
 .tb-handle:focus-visible .tb-grip { stroke: var(--ink); stroke-width: 2; }
 .tb-ridge { stroke: #fff; stroke-width: 1.5; pointer-events: none; }
 
+/* the Satellites app: a strip of when each one saw the view */
+.sat-group { margin: 4px 0; font-size: 12px; font-weight: 650; color: var(--muted); }
+.sat-strip { position: relative; grid-column: 1 / -1; height: 10px; background: var(--sel); border-radius: 3px; overflow: hidden; }
+.sat-strip i { position: absolute; top: 3px; height: 4px; min-width: 2px; background: var(--accent); }
+.sat-strip b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.sat-strip-big { height: 40px; margin: 8px 12px; overflow: visible; }
+.sat-strip-big button { position: absolute; top: 0; bottom: 0; width: 14px; margin-left: -7px; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; }
+.sat-strip-big button b { left: 5px; width: 4px; }
+.sat-strip-big button.on { outline: 2px solid var(--ink); z-index: 1; }
+.sat-slider { width: 100%; height: 40px; margin: 4px 0 0; accent-color: var(--accent); touch-action: none; }
+.sat-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.sat-pictures img { display: block; width: 100%; max-height: 200px; object-fit: contain; background: var(--bg); border-radius: 6px; }
+.sat-passes li.sel { background: var(--sel); border-radius: 6px; }
+.groups button:disabled { cursor: default; opacity: 0.6; }
+
 @media (max-width: 760px) {
   .body { flex-direction: column; }
   .side { width: 100%; max-height: 50%; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -259,8 +274,8 @@ details.card[open] > * + * { margin-top: 8px; }
   .filters { max-height: 32vh; }
   .timebar { padding: 6px 12px 2px; }
   .tb-controls { gap: 6px; }
-  .tb-controls label { flex: 1 1 calc(50% - 3px); }
+  .tb-controls label { flex: 1 1 calc(50% - 3px); min-width: 0; }
   .tb-controls .input { font-size: 16px; min-width: 0; padding: 4px 6px; }
   .tb-controls .btn { flex: 1 1 28%; }
-  .tb-note { display: none; }
+  .tb-note, .sat-legend span:not(.muted) { display: none; }
 }

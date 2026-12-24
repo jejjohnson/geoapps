@@ -80,6 +80,16 @@ def distinct_looks(times: Iterable[datetime]) -> list[datetime]:
     return [group[0] for group in group_passes(times, time=lambda t: t)]
 
 
+def cloud_percent(value: Any) -> float | None:
+    """A catalog's scene cloud cover in %, or None where it gives none that makes sense."""
+    try:
+        cloud = float(value)
+    except (TypeError, ValueError):
+        return None
+    # a catalog's fill value (Landsat's -1) or a NaN is no cloud cover
+    return cloud if 0.0 <= cloud <= 100.0 else None
+
+
 def group_passes[T](items: Iterable[T], time: Callable[[T], datetime]) -> list[list[T]]:
     """Items within ``SAME_PASS`` of the first of their group, together; oldest first."""
     groups: list[list[T]] = []

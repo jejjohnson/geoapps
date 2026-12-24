@@ -34,6 +34,10 @@ export type CoverageCell = S["CoverageCell"];
 export type RegionCoverage = S["RegionCoverage"];
 export type LocationOut = S["LocationOut"];
 export type PassOut = S["PassOut"];
+export type SatelliteOut = S["SatelliteOut"];
+export type SatellitePassOut = S["SatellitePassOut"];
+export type FrameSpanOut = S["FrameSpanOut"];
+export type AvailableOut = S["AvailableOut"];
 
 export type BBox = [number, number, number, number];
 
@@ -147,6 +151,12 @@ export const api = {
     call<LocationOut>("POST", `/api/locations/${location}/sensors`, { sensor, on }),
   regionSources: ({ sensors, ...o }: ExplorerQuery & { area: string }) =>
     call<SourceRow[]>("GET", `/api/explore/region/sources${qs({ ...o, sensors: sensors?.join(",") })}`),
+
+  // Satellites (satellites): what each one has over a view, from its catalog
+  satellites: () => call<SatelliteOut[]>("GET", "/api/satellites"),
+  available: (name: string, o: { bbox: BBox; t0: string; t1: string }) =>
+    call<AvailableOut>("GET", `/api/satellites/${encodeURIComponent(name)}/available${qs({ ...o, bbox: bboxParam(o.bbox) })}`),
+
   search: (o: { source: string; bbox: BBox; collection?: string; start?: string; end?: string; limit?: number }) =>
     call<FeatureCollection>("GET", `/api/explore/search${qs({ ...o, bbox: bboxParam(o.bbox) })}`),
 };

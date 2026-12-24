@@ -1,4 +1,5 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { DayInput } from "../../DayInput";
 import { addDays, daysBetween, moveWindow, nextMonth } from "../../time";
 import { useWidth } from "./useWidth";
 import type { Days } from "./view";
@@ -141,28 +142,5 @@ export function TimeBar({ months, range, value, presets, newest, onChange }: Pro
         {handle("end", b, addDays(value[1], -1))}
       </svg>
     </section>
-  );
-}
-
-/** A date field that waits for a whole date inside the bar: while typing, a year passes through 0002. */
-function DayInput({ label, day, min, max, onPick }: { label: string; day: string; min: string; max: string; onPick: (day: string) => void }) {
-  const [typed, setTyped] = useState<string | null>(null);
-  return (
-    <label>
-      {label}
-      <input
-        className="input"
-        type="date"
-        min={min}
-        max={max}
-        value={typed ?? day}
-        onChange={(e) => {
-          const next = e.target.value;
-          setTyped(next);
-          if (next >= min && next <= max) onPick(next);
-        }}
-        onBlur={() => setTyped(null)}
-      />
-    </label>
   );
 }

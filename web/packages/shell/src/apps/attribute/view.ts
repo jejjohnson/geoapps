@@ -1,12 +1,12 @@
 // What the Sources app shows at each level (the world, a country or a basin, a source), under
 // one time window. Pure functions: tests/sources-view.test.ts runs them without a browser.
 import type { Feature } from "../../api/client";
-import { addDays, fromDay, nextMonth, toDay } from "../../time";
+import { addDays, fromDay, nextMonth, toDay, type Days } from "../../time";
 
 /** How the world is divided: every source is in one country, and in one basin or in none. */
 export type Grouping = "country" | "basin";
 export type Order = "flux" | "plumes";
-export type Days = [string, string];
+export type { Days };
 
 export type Plume = {
   id: number;

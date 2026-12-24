@@ -1191,6 +1191,124 @@
         }
       }
     },
+    "/api/satellites": {
+      "get": {
+        "tags": [
+          "satellites"
+        ],
+        "summary": "List Satellites",
+        "description": "The satellites ``geoapps.toml`` names, in its order.",
+        "operationId": "list_satellites_api_satellites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SatelliteOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Satellites Api Satellites Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/satellites/{name}/available": {
+      "get": {
+        "tags": [
+          "satellites"
+        ],
+        "summary": "Available",
+        "description": "The overpasses of a satellite over a view, or the times it has a frame for.",
+        "operationId": "available_api_satellites__name__available_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "west,south,east,north",
+              "title": "Bbox"
+            },
+            "description": "west,south,east,north"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Of scenes, the newest",
+              "default": 200,
+              "title": "Limit"
+            },
+            "description": "Of scenes, the newest"
+          },
+          {
+            "name": "t0",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "First day of the window, UTC",
+              "title": "T0"
+            },
+            "description": "First day of the window, UTC"
+          },
+          {
+            "name": "t1",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "The day it ends, not counted, UTC",
+              "title": "T1"
+            },
+            "description": "The day it ends, not counted, UTC"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailableOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/detections": {
       "get": {
         "tags": [
@@ -2375,6 +2493,45 @@
         ],
         "title": "AttributionLink"
       },
+      "AvailableOut": {
+        "properties": {
+          "in_view": {
+            "type": "boolean",
+            "title": "In View",
+            "description": "False where a geostationary satellite cannot see the view"
+          },
+          "passes": {
+            "items": {
+              "$ref": "#/components/schemas/SatellitePassOut"
+            },
+            "type": "array",
+            "title": "Passes",
+            "description": "Newest first"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More",
+            "description": "Older scenes were left out"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/FrameSpanOut"
+            },
+            "type": "array",
+            "title": "Spans",
+            "description": "Oldest first"
+          }
+        },
+        "type": "object",
+        "required": [
+          "in_view",
+          "passes",
+          "more",
+          "spans"
+        ],
+        "title": "AvailableOut",
+        "description": "What a satellite has over a view in a window, from its catalog's metadata alone."
+      },
       "CatalogSource": {
         "properties": {
           "name": {
@@ -2992,6 +3149,32 @@
           "created_at"
         ],
         "title": "FeedbackOut"
+      },
+      "FrameSpanOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          },
+          "every_s": {
+            "type": "integer",
+            "title": "Every S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "every_s"
+        ],
+        "title": "FrameSpanOut",
+        "description": "Frames from start to end, both included, one every ``every_s`` seconds."
       },
       "HTTPValidationError": {
         "properties": {
@@ -3680,6 +3863,176 @@
           "rung"
         ],
         "title": "RetractOut"
+      },
+      "SatelliteOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scenes",
+              "frames"
+            ],
+            "title": "Kind",
+            "description": "scenes: a catalog lists each one; frames: an image of everything it sees, at regular times"
+          },
+          "tiles": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiles",
+            "description": "Of frames: an XYZ template with {time} in it"
+          },
+          "whole_days": {
+            "type": "boolean",
+            "title": "Whole Days",
+            "description": "Of frames: whether {time} is a day, not an instant"
+          },
+          "max_zoom": {
+            "type": "integer",
+            "title": "Max Zoom",
+            "description": "Of frames: past this zoom their tiles stretch"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "group",
+          "about",
+          "kind",
+          "tiles",
+          "whole_days",
+          "max_zoom",
+          "credit"
+        ],
+        "title": "SatelliteOut",
+        "description": "A satellite the Satellites app lists (#104)."
+      },
+      "SatellitePassOut": {
+        "properties": {
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud",
+            "description": "The mean of its scenes' cloud cover, %"
+          },
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/SceneOut"
+            },
+            "type": "array",
+            "title": "Scenes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "cloud",
+          "scenes"
+        ],
+        "title": "SatellitePassOut",
+        "description": "The scenes of one overpass."
+      },
+      "SceneOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "t": {
+            "type": "string",
+            "format": "date-time",
+            "title": "T"
+          },
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud"
+          },
+          "footprint": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Footprint"
+          },
+          "tilejson": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tilejson",
+            "description": "Where the catalog serves its pixels as map tiles"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview",
+            "description": "A small picture of it, not placed on the map"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "t",
+          "cloud",
+          "footprint",
+          "tilejson",
+          "preview"
+        ],
+        "title": "SceneOut"
       },
       "SensorOut": {
         "properties": {
