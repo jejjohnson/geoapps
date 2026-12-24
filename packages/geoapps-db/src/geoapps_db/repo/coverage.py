@@ -462,6 +462,9 @@ def _counts(session: Session, first: date, last: date, where: Any) -> dict[str, 
     The days come back as bits OR-ed together, not as a list: that needs no order, so Postgres
     reads a basin's millions of rows in one parallel pass instead of sorting them by cell.
     """
+    # room to hash some 100,000 cells; with Postgres' default of 4 MB it sorts every row on disk.
+    # Until the transaction ends, and a query takes only what it needs of it
+    session.execute(select(func.set_config("work_mem", "128MB", True)))
     n_days = (last - first).days + 1
     n_valid = CoverageDay.clear + CoverageDay.likely_clear
     day_bit = func.set_bit(cast("0" * n_days, BIT(n_days)), CoverageDay.day - first, 1)

@@ -102,8 +102,8 @@ def test_the_globe_reads_one_cell_in_seven_but_all_of_a_small_area():
     children = set(h3.cell_to_children(globe_cell, 7))
     sample = globe_sample(children)
     assert len(sample) == len(children) // 7 == 343
-    assert all(is_middle(c) for c in sample)
-    assert {h3.cell_to_parent(c, 6) for c in sample} == set(h3.cell_to_children(globe_cell, 6))
+    middles = {h3.cell_to_center_child(c, 7) for c in h3.cell_to_children(globe_cell, 6)}
+    assert sample == middles == {c for c in children if is_middle(c)}
     edges = set(h3.cell_to_children(h3.cell_to_parent(min(children), 6), 7)) - sample
     assert globe_sample(edges) == edges
 

@@ -275,7 +275,8 @@ def globe_stats(cells: Mapping[str, CoverageStats]) -> dict[str, CoverageStats]:
 
 def is_middle(cell: str) -> bool:
     """Whether a region cell is the middle one of the seven in its parent: a regular one in seven."""
-    return h3.cell_to_center_child(cell_parent(cell, REGION_RES - 1), REGION_RES) == cell
+    # its last digit is 0; at resolution 7 that is the low three bits of the ninth hex character
+    return cell[8] in "08"
 
 
 def globe_sample(cells: Iterable[str]) -> set[str]:
