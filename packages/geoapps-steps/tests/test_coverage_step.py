@@ -5,11 +5,13 @@ from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import Text, cast, func, select, text
+from sqlalchemy.dialects.postgresql import ARRAY
 
-from geoapps_core import cell_at, cells_in, cloud_percent
+from geoapps_core import cell_at, cells_in, cloud_percent, globe_sample, is_middle
 from geoapps_db import repo
 from geoapps_db.models import CatalogScene, CoverageDay, CoverageExtent, LookEstimate
+from geoapps_db.models.monitor import MIDDLE_CELL
 from geoapps_db.testing import reset_database
 from geoapps_steps.registry import REGISTRY, StepContext
 from geoapps_steps.steps import coverage as cov
@@ -387,6 +389,59 @@ def test_looks_from_before_the_search_stay_out_of_its_window(session, catalogs):
     start, end = END - timedelta(days=89), repo.midnight(END + timedelta(days=1))
     s = repo.area_coverage(session, start, end, sensors=["EMIT"])[cell_at(*WEST_HALF)]
     assert (s.window_days, s.held, s.valid) == (30, 1, 1)
+
+
+def test_areas_searched_over_different_days_each_keep_their_own_window(session):
+    cells = {}
+    for name, west, first_ago in (("long", -103.55, 29), ("short", -100.55, 9)):
+        repo.add_location(
+            session,
+            name=name,
+            area=box(west, 31.9, west + 0.005, 31.905),
+            by="t",
+            status="monitored",
+        )
+        area = repo.coverage_areas(session)[-1]
+        first = END - timedelta(days=first_ago)
+        repo.record_search(session, area, "EMIT", first, END)
+        (cell,) = cells_in(area.area)
+        # the look before the short search is outside its window
+        days = [END - timedelta(days=20), END - timedelta(days=4)]
+        rows = [(cell, day, "EMIT", 2, 0, 0, 2, None) for day in days]
+        repo.replace_coverage(session, [cell], days[0], END, rows)
+        cells[name] = cell
+    end = repo.midnight(END + timedelta(days=1))
+    got = repo.area_coverage(session, END - timedelta(days=29), end)
+    long, short = got[cells["long"]], got[cells["short"]]
+    assert (long.window_days, long.valid, long.longest_gap_days, long.days_since) == (30, 4, 16, 5)
+    assert (short.window_days, short.valid, short.longest_gap_days, short.days_since) == (
+        10,
+        2,
+        5,
+        5,
+    )
+
+
+def test_the_globes_sample_has_the_same_statistics_as_the_whole(session, catalogs):
+    basin(session)
+    catalogs.listed["EMITL2ARFL"] = [row("a", 3, 5.0), row("b", 9, 5.0)]
+    tiny = box(-100.55, 31.9, -100.545, 31.905)  # one cell, and not a middle one
+    assert not any(is_middle(c) for c in cells_in(tiny))
+    repo.add_location(session, name="tiny", area=tiny, by="t", status="monitored")
+    run(session)
+    window = END - timedelta(days=29), repo.midnight(END + timedelta(days=1))
+    whole = repo.area_coverage(session, *window)
+    sample = repo.area_coverage(session, *window, sampled=True)
+    assert set(sample) == globe_sample(whole) < set(whole)
+    assert sample == {c: whole[c] for c in sample}
+    assert any(s.valid for c, s in sample.items() if is_middle(c))
+
+
+def test_postgres_and_h3_agree_on_the_middle_cells(session):
+    cells = sorted(cells_in(BASIN))
+    asked = select(func.unnest(cast(cells, ARRAY(Text))).label("cell")).subquery()
+    found = session.scalars(select(asked.c.cell).where(text(MIDDLE_CELL)))
+    assert set(found) == {c for c in cells if is_middle(c)} != set()
 
 
 def test_an_area_smaller_than_a_cell_is_counted(session, catalogs):

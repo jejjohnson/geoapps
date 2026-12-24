@@ -12,8 +12,11 @@ from geoapps_core import (
     cell_polygon,
     cells_in,
     chance_of_look,
+    day_stats,
     distinct_looks,
+    globe_sample,
     in_the_dark,
+    is_middle,
     likely_clear,
     searched_run,
     sensor_key,
@@ -64,12 +67,45 @@ def test_an_empty_window_is_refused():
         stats(90)
 
 
+@pytest.mark.parametrize("offsets", [[], [0], [89], [3, 3, 4], PAD_7])
+@pytest.mark.parametrize("end", [T1, T1 - timedelta(hours=11)])  # a window may end mid-day
+def test_a_days_string_says_what_the_times_say(offsets, end):
+    seen = "".join("1" if d in offsets else "0" for d in range(90))
+    counts = {"scenes": 20, "held": 12, "likely": 2, "detection_limit": 100.0}
+    assert day_stats(seen, T0, end, valid=len(offsets), **counts) == window_stats(
+        days(*offsets), T0, end, **counts
+    )
+
+
+def test_a_days_string_that_does_not_fit_is_refused():
+    counts = {"scenes": 1, "held": 1}
+    with pytest.raises(ValueError, match="end after it starts"):
+        day_stats("", T1, T0, valid=0, **counts)
+    with pytest.raises(ValueError, match="leaves the window"):
+        day_stats("0" * 90 + "1", T0, T1, valid=1, **counts)
+    with pytest.raises(ValueError, match="do not fit"):
+        day_stats("010", T0, T1, valid=0, **counts)
+
+
 def test_a_globe_cell_takes_the_median_revisit_and_the_worst_gap():
     children = [stats(10), stats(10, 40), stats(10, 40, 70)]  # τ̄ = 90, 45, 30
     s = aggregate_stats(children)
     assert s.revisit_days == 45
     assert s.longest_gap_days == 80
     assert s.share_unseen == 0
+
+
+def test_the_globe_reads_one_cell_in_seven_but_all_of_a_small_area():
+    import h3
+
+    globe_cell = cell_at(-103.5, 32.0, 3)
+    children = set(h3.cell_to_children(globe_cell, 7))
+    sample = globe_sample(children)
+    assert len(sample) == len(children) // 7 == 343
+    middles = {h3.cell_to_center_child(c, 7) for c in h3.cell_to_children(globe_cell, 6)}
+    assert sample == middles == {c for c in children if is_middle(c)}
+    edges = set(h3.cell_to_children(h3.cell_to_parent(min(children), 6), 7)) - sample
+    assert globe_sample(edges) == edges
 
 
 def test_a_mostly_unseen_globe_cell_is_never_seen():

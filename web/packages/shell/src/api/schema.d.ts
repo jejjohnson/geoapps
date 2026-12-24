@@ -292,7 +292,8 @@ export interface paths {
         };
         /**
          * Explore Coverage
-         * @description A statistic over the world, on H3 cells of about 12,400 km², from the finer cells searched.
+         * @description A statistic over the world, on H3 cells of about 12,400 km², from one in seven of the finer
+         *     cells searched.
          */
         get: operations["explore_coverage_api_explore_coverage_get"];
         put?: never;

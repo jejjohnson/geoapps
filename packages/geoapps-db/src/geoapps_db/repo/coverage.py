@@ -10,6 +10,7 @@ from collections import defaultdict
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
+from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import (
@@ -25,9 +26,10 @@ from sqlalchemy import (
     not_,
     or_,
     select,
+    text,
     true,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
+from sqlalchemy.dialects.postgresql import ARRAY, BIT, distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -37,10 +39,13 @@ from geoapps_core import (
     CoverageStats,
     cell_polygon,
     cells_in,
+    day_stats,
     distinct_looks,
     get_kind,
+    globe_sample,
     group_passes,
     in_the_dark,
+    is_middle,
     likely_clear,
     overdue,
     searched_run,
@@ -60,6 +65,7 @@ from geoapps_db.models import (
     Sensor,
     Source,
 )
+from geoapps_db.models.monitor import MIDDLE_CELL
 from geoapps_db.repo._util import as_geojson, geom
 from geoapps_db.repo.monitor import (
     _SAW,
@@ -393,8 +399,11 @@ def area_coverage(
     *,
     area: dict[str, Any] | None = None,
     sensors: Sequence[str] = (),
+    sampled: bool = False,
 ) -> dict[str, CoverageStats]:
     """Statistics of every searched cell in [start, end), in ``area`` or everywhere.
+
+    ``sampled`` keeps one cell in seven (``globe_sample``), enough for the globe's coarse cells.
 
     ``sensors`` pools their valid looks (none named: every sensor). A cell the search covered
     is there even when nothing saw it; a cell nobody searched is absent. The window of a cell
@@ -403,55 +412,76 @@ def area_coverage(
     The counts are per day, so looks of two sensors in the same hour count twice here; a
     source's own (``source_passes``) do not.
     """
-    windows = {}
     # many cells share their searches, so each distinct list of them is resolved once
-    runs: dict[tuple[tuple[date, date], ...], tuple[date, date] | None] = {}
-    for cell, searched in _searched_cells(session, area, sensors).items():
-        if searched not in runs:
-            runs[searched] = searched_run(searched, start, _last_day(end))
-        if (run := runs[searched]) is not None:
-            windows[cell] = midnight(run[0]), min(end, midnight(run[1] + timedelta(days=1)))
-    # three array parameters, one row a cell: a basin has more cells than a statement takes
-    window = (
-        func.unnest(
-            cast(list(windows), ARRAY(Text)),
-            cast([begin.date() for begin, _ in windows.values()], ARRAY(Date)),
-            cast([_last_day(finish) for _, finish in windows.values()], ARRAY(Date)),
-        )
-        .table_valued("cell", "first", "last", name="searched")
-        .render_derived()
-    )
+    searches: dict[tuple[tuple[date, date], ...], list[str]] = {}
+    searched_cells = _searched_cells(session, area, sensors)
+    for cell in globe_sample(searched_cells) if sampled else searched_cells:
+        searches.setdefault(searched_cells[cell], []).append(cell)
+    windows: dict[tuple[date, date], list[str]] = {}
+    for searched, cells in searches.items():
+        if (run := searched_run(searched, start, _last_day(end))) is not None:
+            windows.setdefault(run, []).extend(cells)
+    out = {}
+    for (first, last), cells in windows.items():
+        begin, finish = midnight(first), min(end, midnight(last + timedelta(days=1)))
+        counts: dict[str, Any] = {}
+        for where in _day_rows(cells, first, last, sensors, sampled=sampled):
+            counts |= _counts(session, first, last, where)
+        for cell in cells:
+            scenes, held, likely, valid, limit, seen = counts.get(cell, (0, 0, 0, 0, None, None))
+            out[cell] = day_stats(
+                seen or "",
+                begin,
+                finish,
+                valid=valid,
+                scenes=scenes,
+                held=held,
+                likely=likely,
+                detection_limit=limit,
+            )
+    return out
+
+
+def _day_rows(
+    cells: Collection[str], first: date, last: date, sensors: Sequence[str], *, sampled: bool
+) -> list[Any]:
+    """Conditions that pick these cells' rows, disjoint; of a sample, the middle cells by their index."""
+    where = CoverageDay.day.between(first, last)
+    if sensors:
+        where &= CoverageDay.sensor.in_(sensors)
+    if not sampled:
+        return [where & _in_cells(cells)]
+    middle = [c for c in cells if is_middle(c)]
+    parts = [(middle, where & text(MIDDLE_CELL)), (set(cells) - set(middle), where)]
+    return [_in_cells(part) & rows for part, rows in parts if part]
+
+
+def _counts(session: Session, first: date, last: date, where: Any) -> dict[str, Any]:
+    """Per cell: scenes, held, likely clear and valid looks, best limit, and a "1" per day seen.
+
+    The days come back as bits OR-ed together, not as a list: that needs no order, so Postgres
+    reads a basin's millions of rows in one parallel pass instead of sorting them by cell.
+    """
+    # room to hash some 100,000 cells; with Postgres' default of 4 MB it sorts every row on disk.
+    # Until the transaction ends, and a query takes only what it needs of it
+    session.execute(select(func.set_config("work_mem", "128MB", True)))
+    n_days = (last - first).days + 1
     n_valid = CoverageDay.clear + CoverageDay.likely_clear
+    day_bit = func.set_bit(cast("0" * n_days, BIT(n_days)), CoverageDay.day - first, 1)
     stmt = (
         select(
             CoverageDay.cell,
             func.sum(CoverageDay.scenes),
             func.sum(CoverageDay.held),
             func.sum(CoverageDay.likely_clear),
-            func.array_agg(CoverageDay.day),
-            func.array_agg(n_valid),
+            func.sum(n_valid),
             func.min(CoverageDay.detection_limit),
+            func.bit_or(day_bit).filter(n_valid > 0),
         )
-        .join(window, window.c.cell == CoverageDay.cell)
-        .where(CoverageDay.day.between(window.c.first, window.c.last))
+        .where(where)
         .group_by(CoverageDay.cell)
     )
-    if sensors:
-        stmt = stmt.where(CoverageDay.sensor.in_(sensors))
-    counts: dict[str, Any] = {cell: row for cell, *row in session.execute(stmt)}
-    out = {}
-    for cell, (begin, finish) in windows.items():
-        scenes, held, likely, days, valid, limit = counts.get(cell, (0, 0, 0, [], [], None))
-        out[cell] = window_stats(
-            [midnight(d) for d, n in zip(days, valid, strict=True) for _ in range(n)],
-            begin,
-            finish,
-            scenes=scenes,
-            held=held,
-            likely=likely,
-            detection_limit=limit,
-        )
-    return out
+    return {cell: row for cell, *row in session.execute(stmt)}
 
 
 def weekly_looks(
@@ -465,26 +495,30 @@ def weekly_looks(
     """Per week (its Monday), the valid looks a cell got on average, and whether any is a guess.
 
     A scene we do not hold is one, clear or not. Averaged over the cells searched in ``area``, or
-    everywhere. A week without a look is absent.
+    over the globe's sample of them everywhere. A week without a look is absent.
     """
-    cells = _searched_cells(session, area, sensors)
+    cells: Collection[str] = _searched_cells(session, area, sensors)
+    if area is None:
+        cells = globe_sample(cells)
     if not cells:
         return {}
     week = cast(func.date_trunc("week", CoverageDay.day), Date)
-    stmt = (
-        select(
-            week,
-            func.sum(CoverageDay.clear + CoverageDay.likely_clear),
-            func.sum(CoverageDay.likely_clear + CoverageDay.scenes - CoverageDay.held) > 0,
-        )
-        .where(_in_cells(cells), CoverageDay.day.between(start.date(), _last_day(end)))
-        .group_by(week)
-        .order_by(week)
-    )
-    if sensors:
-        stmt = stmt.where(CoverageDay.sensor.in_(sensors))
+    looks: dict[date, int] = defaultdict(int)
+    guesses: dict[date, int] = defaultdict(int)
+    for where in _day_rows(cells, start.date(), _last_day(end), sensors, sampled=area is None):
+        for w, valid, guessed in session.execute(
+            select(
+                week,
+                func.sum(CoverageDay.clear + CoverageDay.likely_clear),
+                func.sum(CoverageDay.likely_clear + CoverageDay.scenes - CoverageDay.held),
+            )
+            .where(where)
+            .group_by(week)
+        ):
+            looks[w] += valid
+            guesses[w] += guessed
     n = len(cells)
-    return {w: (valid / n, guessed) for w, valid, guessed in session.execute(stmt) if valid}
+    return {w: (looks[w] / n, guesses[w] > 0) for w in sorted(looks) if looks[w]}
 
 
 def _last_day(end: datetime) -> date:
@@ -516,12 +550,18 @@ def _searched_cells(
     days: dict[str, tuple[tuple[date, date], ...]] = {}
     for shape, firsts, lasts, *part in session.execute(stmt):
         searches = tuple(zip(firsts, lasts, strict=True))
-        cells = cells_in(shape)
+        cells = _cells_of(json.dumps(shape))
         for shape_in_area in part:
-            cells &= cells_in(shape_in_area)
+            cells &= _cells_of(json.dumps(shape_in_area))
         for cell in cells:
             days[cell] = days.get(cell, ()) + searches
     return days
+
+
+@lru_cache(maxsize=32)  # a large basin is a few MB
+def _cells_of(shape: str) -> frozenset[str]:
+    # every map asks again for the same areas, and a large basin takes a tenth of a second or more
+    return frozenset(cells_in(json.loads(shape)))
 
 
 # ── a window at a source ────────────────────────────────────────────────────

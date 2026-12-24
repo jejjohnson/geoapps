@@ -165,8 +165,11 @@ def explore_coverage(
     sensors: Sensors,
     stat: Literal["revisit", "gap", "unseen", "limit"] = "revisit",
 ):
-    """A statistic over the world, on H3 cells of about 12,400 km², from the finer cells searched."""
-    cells = globe_stats(repo.area_coverage(session, window[0].date(), window[1], sensors=sensors))
+    """A statistic over the world, on H3 cells of about 12,400 km², from one in seven of the finer
+    cells searched."""
+    cells = globe_stats(
+        repo.area_coverage(session, window[0].date(), window[1], sensors=sensors, sampled=True)
+    )
     return _coverage_map(cells, STATS[stat], stat, repo.regions_over(session, cells))
 
 

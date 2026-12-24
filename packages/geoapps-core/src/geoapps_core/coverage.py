@@ -166,17 +166,77 @@ def window_stats(
         raise ValueError(f"looks from {times[0]} to {times[-1]} leave the window {start} to {end}")
     edges = [start, *times, end]
     gaps = [(b - a) / timedelta(days=1) for a, b in pairwise(edges)]
+    return _one_place(
+        window_days,
+        gaps,
+        len(times),
+        scenes=scenes,
+        held=held,
+        likely=likely,
+        limit=detection_limit,
+    )
+
+
+def day_stats(
+    seen: str,
+    start: datetime,
+    end: datetime,
+    *,
+    valid: int,
+    scenes: int,
+    held: int,
+    likely: int = 0,
+    detection_limit: float | None = None,
+) -> CoverageStats:
+    """``window_stats`` from one character a day, for a map of many thousand cells.
+
+    ``seen`` starts on ``start``'s day and has a "1" on each day with a valid look, which counts
+    as at midnight; ``valid`` is the number of looks, more than the "1"s where a day had several.
+    """
+    if end <= start:
+        raise ValueError(f"the window must end after it starts, got {start} to {end}")
+    window = end - start
+    if (last := seen.rfind("1")) * timedelta(days=1) >= window:
+        raise ValueError(f"a look on day {last} leaves the window {start} to {end}")
+    if (valid > 0) != (last >= 0):
+        raise ValueError(f"{valid} valid looks do not fit the days {seen!r}")
+    window_days = window / timedelta(days=1)
+    if last < 0:
+        gaps = [window_days]
+    else:
+        before, *between = map(len, seen[: last + 1].split("1")[:-1])
+        gaps = [
+            float(before),
+            1.0 + max(between, default=-1),  # n empty days lie between looks n + 1 days apart
+            (window - last * timedelta(days=1)) / timedelta(days=1),
+        ]
+    return _one_place(
+        window_days, gaps, valid, scenes=scenes, held=held, likely=likely, limit=detection_limit
+    )
+
+
+def _one_place(
+    window_days: float,
+    gaps: Sequence[float],
+    valid: int,
+    *,
+    scenes: int,
+    held: int,
+    likely: int,
+    limit: float | None,
+) -> CoverageStats:
+    # the last gap runs to the window's end
     return CoverageStats(
         window_days=window_days,
         scenes=scenes,
         held=held,
-        valid=len(times),
+        valid=valid,
         likely=likely,
-        revisit_days=window_days / len(times) if times else None,  # τ̄ = T / N
+        revisit_days=window_days / valid if valid else None,  # τ̄ = T / N
         longest_gap_days=max(gaps),
-        days_since=gaps[-1] if times else None,
-        detection_limit=detection_limit,
-        share_unseen=0.0 if times else 1.0,
+        days_since=gaps[-1] if valid else None,
+        detection_limit=limit,
+        share_unseen=0.0 if valid else 1.0,
     )
 
 
@@ -211,6 +271,29 @@ def globe_stats(cells: Mapping[str, CoverageStats]) -> dict[str, CoverageStats]:
     for cell, stats in cells.items():
         children[cell_parent(cell)].append(stats)
     return {cell: aggregate_stats(inside) for cell, inside in children.items()}
+
+
+def is_middle(cell: str) -> bool:
+    """Whether a region cell is the middle one of the seven in its parent: a regular one in seven."""
+    # its last digit is 0; at resolution 7 that is the low three bits of the ninth hex character
+    return cell[8] in "08"
+
+
+def globe_sample(cells: Iterable[str]) -> set[str]:
+    """The region cells a globe cell is read from: the middle ones, or all where it has none.
+
+    Middle cells are about 3 km apart, and passes and cloud covers change over a scene's width
+    (tens of km), so one cell in seven says what all of them do. An area too small for a middle
+    cell, such as a pad, keeps every cell.
+    """
+    inside: dict[str, list[str]] = defaultdict(list)
+    for cell in cells:
+        inside[cell_parent(cell)].append(cell)
+    return {
+        cell
+        for children in inside.values()
+        for cell in ([c for c in children if is_middle(c)] or children)
+    }
 
 
 def _median_or_never(values: list[float | None]) -> float | None:
