@@ -274,8 +274,8 @@ details.card[open] > * + * { margin-top: 8px; }
   .filters { max-height: 32vh; }
   .timebar { padding: 6px 12px 2px; }
   .tb-controls { gap: 6px; }
-  .tb-controls label { flex: 1 1 calc(50% - 3px); }
+  .tb-controls label { flex: 1 1 calc(50% - 3px); min-width: 0; }
   .tb-controls .input { font-size: 16px; min-width: 0; padding: 4px 6px; }
   .tb-controls .btn { flex: 1 1 28%; }
-  .tb-note { display: none; }
+  .tb-note, .sat-legend span:not(.muted) { display: none; }
 }

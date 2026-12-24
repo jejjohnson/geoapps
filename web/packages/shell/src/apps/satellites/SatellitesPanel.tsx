@@ -205,7 +205,7 @@ export function SatellitesPanel({ shell }: { shell: ShellContext }) {
 
       {satellite && shell.mapSlot &&
         createPortal(
-          <div className="legend stage-legend">
+          <div className="legend stage-legend sat-legend">
             {pass && <span>Outlines: {satellite.name} scenes</span>}
             {shell.sources.features.length > 0 && <span>Dots: known sources</span>}
             <span className="muted">{satellite.credit}</span>
