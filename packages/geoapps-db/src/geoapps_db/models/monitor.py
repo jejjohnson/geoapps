@@ -82,7 +82,7 @@ class LocationStatus(IdMixin, CreatedMixin, Base):
 class Observation(IdMixin, CreatedMixin, Base):
     """One look at one location: how much was valid, how fine it was, and the smallest snapshot it could see.
 
-    ``detection_limit`` is in the kind's limit mark (kg/h for plumes), so persistence can count
+    ``detection_limit`` is in the unit of the kind's size (kg/h for plumes), so persistence can count
     only the looks able to see a given size, whatever mix of sensors made them. ``source_id``
     names the source looked at, so a scene over an area holding several sources records a look
     at each; it is None for a look at an area with no known source inside.
@@ -135,8 +135,9 @@ class Event(IdMixin, CreatedMixin, Base):
     t_d: Mapped[datetime | None] = mapped_column(Timestamp)  # first clear look after
     status: Mapped[str] = mapped_column(String(8), default="open", server_default="open")
     n_detections: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    q_mean_kg_h: Mapped[float | None] = mapped_column(Float)  # rate when emitting, Q̄
-    q_sigma_kg_h: Mapped[float | None] = mapped_column(Float)
+    # mean size of its detections, S̄, in the kind's unit: for a plume, its rate when emitting
+    size_mean: Mapped[float | None] = mapped_column(Float)
+    size_sigma: Mapped[float | None] = mapped_column(Float)
     run_id: Mapped[int | None] = mapped_column(ForeignKey("core.run.id"))
 
 

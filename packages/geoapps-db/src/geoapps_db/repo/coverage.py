@@ -578,7 +578,7 @@ class SourcePass:
     scene_cloud: float | None
     scene_id: str | None
     plume: str | None = None  # the review status of its plume
-    strength: float | None = None  # the plume's, in its kind's limit mark (kg/h for methane)
+    strength: float | None = None  # the plume's, in the unit of its kind's size
     dark: bool = False  # a scene of a sensor that needs the sun, taken with it too low
     detection_limit: float | None = None
 
@@ -719,9 +719,8 @@ def source_passes(
 
 
 def _strength(kind: str, marks: dict[str, Any]) -> float | None:
-    mark = get_kind(kind).limit_mark
     # 0 is how some providers say that they could not tell
-    return None if mark is None else marks.get(mark) or None
+    return get_kind(kind).size_of(marks) or None
 
 
 def _one_per_pass(passes: list[SourcePass]) -> list[SourcePass]:
@@ -823,7 +822,7 @@ class SensorReach:
     """How weak an event a sensor reports in practice: nine in ten of its plumes are stronger."""
 
     sensor: str
-    strength: float  # the 10th percentile, in the kind's limit mark
+    strength: float  # the 10th percentile, in the unit of the kind's size
     plumes: int  # in the area asked about
     anywhere: float  # the strength over all its plumes, the same whatever the area
 
@@ -837,13 +836,13 @@ def sensor_reach(
     fields. A sensor with fewer than ``MIN_REACH_PLUMES`` in the area takes its reach from all its
     plumes, and one with fewer than that anywhere is left out.
     """
-    mark = get_kind(kind).limit_mark
-    if mark is None:
+    size = get_kind(kind).size
+    if size is None:
         return []
-    everywhere = _reach(session, kind, mark)
+    everywhere = _reach(session, kind, size.mark)
     if area is not None:
         inside = select(Source.id).where(func.ST_Covers(geom(area), Source.geom))
-        here = _reach(session, kind, mark, Detection.source_id.in_(inside))
+        here = _reach(session, kind, size.mark, Detection.source_id.in_(inside))
     else:
         here = everywhere
     out = []

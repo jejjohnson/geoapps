@@ -44,7 +44,7 @@ class Sensor(IdMixin, CreatedMixin, Base):
         String(5)
     )  # "13:30"; None when not sun-synchronous
     n_bands: Mapped[int | None] = mapped_column(Integer)
-    # nominal detection limit per event kind, in that kind's limit mark: {"ch4_plume": 1000.0}
+    # nominal detection limit per event kind, in the unit of its size: {"ch4_plume": 1000.0}
     detection_limits: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default="{}"
     )

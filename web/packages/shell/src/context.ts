@@ -1,6 +1,6 @@
 // What every app's panel gets from the shell: the shared layers the map draws,
 // the selection, and the actions that move the map, switch tabs or refresh.
-import type { AlertOut, BBox, ClientConfig, DatasetOut, Feature, FeatureCollection } from "./api/client";
+import type { AlertOut, BBox, ClientConfig, DatasetOut, Feature, FeatureCollection, KindOut } from "./api/client";
 
 /** Areas filled with each feature's `color`; a click on one gives back its id. */
 export type CellLayer = { data: FeatureCollection; onPick?: (id: string) => void };
@@ -60,6 +60,8 @@ export type ShellContext = {
   watches: FeatureCollection;
   alerts: AlertOut[];
   datasets: DatasetOut[];
+  /** The installed event kinds: how to read a size (`sizeOfKind`), and what may be watched. */
+  kinds: KindOut[];
 
   selectedId: number | null;
   selectedSourceId: number | null;

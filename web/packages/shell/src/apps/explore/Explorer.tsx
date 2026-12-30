@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { api, type BBox, type RegionOut } from "../../api/client";
 import type { ShellContext } from "../../context";
 import { geometryBounds } from "../../map/MapView";
-import { count } from "../../text";
+import { count, sizeOfKind } from "../../text";
 import { TimeBar } from "../../TimeBar";
 import { addDays, toDay, type Days } from "../../time";
 import { ExplorerPanel } from "./ExplorerPanel";
@@ -108,7 +108,9 @@ export function Explorer({ shell }: { shell: ShellContext }) {
   const searched = useMemo(() => options?.sensors ?? [], [options]);
   const sensors = useMemo(() => counted(state, reach, searched), [state, reach, searched]);
   const sized = zoom !== "globe" && !!reach?.sensors.some((r) => r.fine);
-  const counting = reachText(sensors, size, reach, searched);
+  // the kind most sources here are of, or the only one there is
+  const measured = sizeOfKind(shell.kinds, reach?.event_kind ?? (shell.kinds.length === 1 ? shell.kinds[0]!.name : null));
+  const counting = reachText(sensors, size, reach, searched, measured);
   const viewed = useMemo(() => ({ ...state, sensors }), [state, sensors]);
 
   const { data: weeks, error: weeksError } = useLoad(
@@ -282,7 +284,7 @@ export function Explorer({ shell }: { shell: ShellContext }) {
       {zoom === "globe" && chooseSensors}
       {zoom === "globe" && chooseRegion}
       {zoom === "globe" && (
-        <GlobeTab shell={shell} state={state} regions={regions} onRegion={openRegion} onStat={(stat) => change({ stat })} />
+        <GlobeTab shell={shell} state={state} size={measured} regions={regions} onRegion={openRegion} onStat={(stat) => change({ stat })} />
       )}
       {zoom === "region" && (
         <RegionTab
@@ -291,6 +293,7 @@ export function Explorer({ shell }: { shell: ShellContext }) {
           state={viewed}
           ready={ready}
           reach={reach}
+          size={measured}
           counting={counting}
           searched={searched}
           satellites={satellites}

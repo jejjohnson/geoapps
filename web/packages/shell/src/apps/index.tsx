@@ -18,6 +18,7 @@ function Validate({ shell }: { shell: ShellContext }) {
   return (
     <QueuePanel
       queue={queue}
+      kinds={shell.kinds}
       selectedId={selectedId}
       onSelect={shell.select}
       onOpenSource={(id) => {
@@ -33,6 +34,7 @@ function Watches({ shell }: { shell: ShellContext }) {
   return (
     <AlertsPanel
       alerts={shell.alerts}
+      kinds={shell.kinds}
       bounds={shell.bounds}
       onChanged={shell.changed}
       onFocusDetection={shell.select}

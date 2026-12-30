@@ -9,6 +9,7 @@ import {
   type DatasetOut,
   type Feature,
   type FeatureCollection,
+  type KindOut,
   type Stats,
 } from "./api/client";
 import type { CellLayer, MapStage, ShellContext } from "./context";
@@ -53,6 +54,7 @@ export function App() {
   const [watches, setWatches] = useState<FeatureCollection>(EMPTY);
   const [alerts, setAlerts] = useState<AlertOut[]>([]);
   const [datasets, setDatasets] = useState<DatasetOut[]>([]);
+  const [kinds, setKinds] = useState<KindOut[]>([]);
   const [scenes, setScenes] = useState<FeatureCollection>(EMPTY);
   const [cells, setCells] = useState<CellLayer | null>(null);
   const [stage, setStage] = useState<MapStage | null>(null);
@@ -74,7 +76,7 @@ export function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [st, det, q, src, fac, w, al, ds] = await Promise.all([
+      const [st, det, q, src, fac, w, al, ds, ks] = await Promise.all([
         api.stats(),
         api.detections({ limit: 50000 }),
         api.queue({ limit: 200 }),
@@ -83,6 +85,7 @@ export function App() {
         api.watches(),
         api.alerts(),
         api.datasets(),
+        api.kinds(),
       ]);
       setStats(st);
       setDetections(det);
@@ -92,6 +95,7 @@ export function App() {
       setWatches(w);
       setAlerts(al);
       setDatasets(ds);
+      setKinds(ks);
       setOffline(null);
       // the first time there is data, show all of it, unless a link names a view
       if (!fitted.current && det.features.length) {
@@ -180,6 +184,7 @@ export function App() {
     watches,
     alerts,
     datasets,
+    kinds,
     selectedId,
     selectedSourceId,
     sourcePick,
@@ -264,6 +269,7 @@ export function App() {
           <MapView
             basemap={basemap}
             detections={visible}
+            kinds={kinds}
             sources={sources}
             facilities={facilities}
             watches={watches}

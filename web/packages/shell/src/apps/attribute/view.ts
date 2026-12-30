@@ -1,11 +1,12 @@
 // What the Sources app shows at each level (the world, a country or a basin, a source), under
 // one time window. Pure functions: tests/sources-view.test.ts runs them without a browser.
-import type { Feature } from "../../api/client";
+import type { Feature, KindOut } from "../../api/client";
+import { sizeOfKind, type Size } from "../../text";
 import { addDays, fromDay, monthsIn, toDay, type Days } from "../../time";
 
 /** How the world is divided: every source is in one country, and in one basin or in none. */
 export type Grouping = "country" | "basin";
-export type Order = "flux" | "plumes";
+export type Order = "size" | "plumes";
 export type { Days };
 
 export type Plume = {
@@ -13,7 +14,8 @@ export type Plume = {
   source: number | null;
   /** When it was observed, ms since 1970. */
   t: number;
-  q: number | null;
+  /** Its size and the uncertainty, in the unit of its source's size. */
+  size: number | null;
   sigma: number | null;
   sensor: string;
   status: string;
@@ -28,6 +30,8 @@ export type Source = {
   country: string;
   basin: string;
   at: [number, number];
+  /** How its events' sizes are read. */
+  size: Size;
 };
 
 /** The group of the sources that have none: a landfill outside every basin, a site at sea. */
@@ -45,8 +49,8 @@ export function plumesOf(features: Feature[]): Plume[] {
       id: f.id as number,
       source: number(f.properties?.source_id),
       t: Date.parse(String(f.properties?.observed_at)),
-      q: number(f.properties?.q_kg_h),
-      sigma: number(f.properties?.q_sigma_kg_h),
+      size: number(f.properties?.size),
+      sigma: number(f.properties?.size_sigma),
       sensor: words(f.properties?.sensor, "unknown"),
       status: String(f.properties?.status),
       geometry: f.geometry,
@@ -54,7 +58,7 @@ export function plumesOf(features: Feature[]): Plume[] {
     .sort((a, b) => a.t - b.t);
 }
 
-export function sourcesOf(features: Feature[]): Map<number, Source> {
+export function sourcesOf(features: Feature[], kinds: KindOut[]): Map<number, Source> {
   const out = new Map<number, Source>();
   for (const f of features) {
     if (f.geometry?.type !== "Point") continue;
@@ -68,6 +72,7 @@ export function sourcesOf(features: Feature[]): Map<number, Source> {
       country: words(f.properties?.country, NO_GROUP),
       basin: words(f.properties?.basin, NO_GROUP),
       at: f.geometry.coordinates as [number, number],
+      size: sizeOfKind(kinds, f.properties?.event_kind),
     });
   }
   return out;
@@ -106,8 +111,8 @@ export function around(window: Days, t: number): Days {
   return day < window[1] ? window : [window[0], addDays(day, 1)];
 }
 
-/** A source over the window: its plumes, and their mean flux if any was quantified. */
-export type Active = { source: Source; plumes: Plume[]; q: number | null };
+/** A source over the window: its plumes, and their mean size if any was measured. */
+export type Active = { source: Source; plumes: Plume[]; mean: number | null };
 
 export function activeSources(plumes: Plume[], sources: Map<number, Source>): Active[] {
   const found = new Map<number, Plume[]>();
@@ -118,17 +123,20 @@ export function activeSources(plumes: Plume[], sources: Map<number, Source>): Ac
     else found.set(p.source, [p]);
   }
   return [...found].map(([id, list]) => {
-    const fluxes = list.flatMap((p) => (p.q === null ? [] : [p.q]));
-    const q = fluxes.length ? fluxes.reduce((a, b) => a + b, 0) / fluxes.length : null;
-    return { source: sources.get(id)!, plumes: list, q };
+    const sizes = list.flatMap((p) => (p.size === null ? [] : [p.size]));
+    const mean = sizes.length ? sizes.reduce((a, b) => a + b, 0) / sizes.length : null;
+    return { source: sources.get(id)!, plumes: list, mean };
   });
 }
 
-/** Largest first; a source whose flux was never quantified comes after those with one. */
+/** How many times its kind's typical size a source's mean is, which compares kinds of any unit. */
+export const relativeSize = (a: Active): number | null => (a.mean === null ? null : a.mean / (a.source.size?.typical ?? 1));
+
+/** Largest first; a source whose size was never measured comes after those with one. */
 export function ranked(active: Active[], order: Order): Active[] {
-  const byFlux = (a: Active, b: Active) => (b.q ?? -1) - (a.q ?? -1);
+  const bySize = (a: Active, b: Active) => (relativeSize(b) ?? -1) - (relativeSize(a) ?? -1);
   const byCount = (a: Active, b: Active) => b.plumes.length - a.plumes.length;
-  const [first, then] = order === "flux" ? [byFlux, byCount] : [byCount, byFlux];
+  const [first, then] = order === "size" ? [bySize, byCount] : [byCount, bySize];
   return [...active].sort((a, b) => first(a, b) || then(a, b) || a.source.id - b.source.id);
 }
 

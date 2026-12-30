@@ -1,6 +1,6 @@
 import type { PointerEvent } from "react";
 import type { SourceLooks } from "../../api/client";
-import { dayText, kgh } from "../../text";
+import { dayText, sizeName, sizeText, type Size } from "../../text";
 import { addDays, fromDay, type Days } from "../../time";
 import { useWidth } from "../../useWidth";
 import { LOOKS } from "./state";
@@ -8,6 +8,8 @@ import { LOOKS } from "./state";
 type Pass = SourceLooks["passes"][number];
 type Props = {
   passes: Pass[];
+  /** How the size of its plumes is read. */
+  size: Size;
   window: Days;
   /** The satellites that count; the others are paler. None: all of them. */
   counted: string[];
@@ -21,14 +23,14 @@ const ROW = 30;
 const LEFT = 88;
 const RANK: Record<Pass["look"], number> = { dark: 0, unknown: 0, cloudy: 0, likely_cloudy: 0, undecided: 1, clear: 2, likely_clear: 2, plume: 3 };
 
-function passText(p: Pass): string {
-  if (p.look === "plume") return `a plume, ${kgh(p.strength, "no flux given")}`;
+function passText(p: Pass, size: Size): string {
+  if (p.look === "plume") return `a plume, ${sizeText(p.strength, size, `no ${sizeName(size)} given`)}`;
   const cloud = p.scene_cloud !== null && p.look !== "dark" ? `${p.scene_cloud.toFixed(0)} % cloud over the scene, ` : "";
   return cloud + LOOKS[p.look];
 }
 
 /** Every pass over a source, a line per satellite: a dot for a plume, tall bars for clear looks, short pale ones for the rest. */
-export function PassStrip({ passes, window: days, counted, picked, onPick, shown }: Props) {
+export function PassStrip({ passes, size, window: days, counted, picked, onPick, shown }: Props) {
   const [svg, W] = useWidth(200);
   const counts = (s: string) => !counted.length || counted.includes(s);
   const sensors = [...new Set(passes.map((p) => p.sensor))].sort((a, b) => Number(counts(b)) - Number(counts(a)) || a.localeCompare(b));
@@ -64,7 +66,7 @@ export function PassStrip({ passes, window: days, counted, picked, onPick, shown
         aria-valuemin={1}
         aria-valuemax={passes.length}
         aria-valuenow={(picked ?? passes.length - 1) + 1}
-        aria-valuetext={one ? `${dayText(one.t)}, ${one.sensor}: ${passText(one)}` : `${passes.length} passes, none picked`}
+        aria-valuetext={one ? `${dayText(one.t)}, ${one.sensor}: ${passText(one, size)}` : `${passes.length} passes, none picked`}
         onPointerDown={press}
         onKeyDown={(e) => {
           const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
@@ -102,7 +104,7 @@ export function PassStrip({ passes, window: days, counted, picked, onPick, shown
             <strong>
               {dayText(one.t)}, {one.sensor}
             </strong>
-            : {passText(one)}
+            : {passText(one, size)}
           </>
         ) : (
           "Dot: a plume. Tall bar: likely clear. Short bar: cloudy or dark. Tap one to see it."

@@ -1,7 +1,7 @@
 // What the Explorer shows, as the page's address keeps it, so a view is sent as a link
 // (#99). Pure functions: tests/explore-state.test.ts runs them without a browser.
 import type { PassOut, Reach, SourceLooks, SourceRow, WeekOut } from "../../api/client";
-import { count } from "../../text";
+import { count, type Size as EventSize } from "../../text";
 import { addDays, fromDay, monthsIn, toDay, type Days } from "../../time";
 
 export type Zoom = "globe" | "region" | "source";
@@ -49,7 +49,11 @@ const SCALES: Record<string, Scale> = {
   gap: { from: 10, to: 90, unit: "d", digits: 0 },
   staleness: { from: 0, to: 60, unit: "d", digits: 0 },
   unseen: { from: 0, to: 100, unit: "%", digits: 0 },
-  limit: { from: 80, to: 3000, unit: "kg/h", digits: 0 },
+};
+/** A detection limit's range follows the kind: for methane, typically 100 kg/h, 80 to 3,000 kg/h. */
+const scaleOf = (stat: string, size: EventSize): Scale => {
+  const typical = size?.typical ?? 100;
+  return stat === "limit" ? { from: 0.8 * typical, to: 30 * typical, unit: size?.unit ?? "", digits: size?.digits ?? 0 } : SCALES[stat]!;
 };
 // well seen is dark; the fifth step is the worst, and never is grey
 const RAMP = ["#1f6e68", "#3f9a92", "#7fbfb8", "#b9dad6", "#e9f2f1"];
@@ -58,24 +62,25 @@ export const NEVER = "#c4bdb4";
 const shownValue = (stat: string, value: number) => (stat === "unseen" ? value * 100 : value);
 
 /** The colour of a cell for a statistic; low is good in every one. */
-export function colorOf(stat: string, value: number | null): string {
+export function colorOf(stat: string, value: number | null, size: EventSize): string {
   if (value === null) return NEVER;
-  const { from, to } = SCALES[stat]!;
+  const { from, to } = scaleOf(stat, size);
   const step = Math.floor(((shownValue(stat, value) - from) / (to - from)) * RAMP.length);
   return RAMP[Math.min(Math.max(step, 0), RAMP.length - 1)]!;
 }
 
 /** A statistic's value in words: "11.3 d", "8 %", "never". */
-export function valueText(stat: string, value: number | null): string {
+export function valueText(stat: string, value: number | null, size: EventSize): string {
   if (value === null) return stat === "limit" ? "not known" : "never";
-  const { unit, digits } = SCALES[stat]!;
-  return `${shownValue(stat, value).toFixed(digits)} ${unit}`;
+  const { unit, digits } = scaleOf(stat, size);
+  return `${shownValue(stat, value).toFixed(digits)} ${unit}`.trimEnd();
 }
 
 /** The legend: each colour with the value its step starts at. */
-export function legend(stat: string): { color: string; from: string }[] {
-  const { from, to, unit } = SCALES[stat]!;
-  return RAMP.map((color, k) => ({ color, from: `${Math.round(from + ((to - from) * k) / RAMP.length)}${k ? "" : ` ${unit}`}` }));
+export function legend(stat: string, size: EventSize): { color: string; from: string }[] {
+  const { from, to, unit, digits } = scaleOf(stat, size);
+  const start = (k: number) => (from + ((to - from) * k) / RAMP.length).toFixed(stat === "limit" ? digits : 0);
+  return RAMP.map((color, k) => ({ color, from: `${start(k)}${k ? "" : ` ${unit}`}`.trimEnd() }));
 }
 
 /** The address parameter the shell reads to open an app's tab. */
@@ -157,14 +162,14 @@ export function counted({ zoom, sensors, size }: Pick<ExplorerState, "zoom" | "s
 }
 
 /** How weak a leak the counted sensors see, in a line: of the one whose plumes say most. */
-export function reachText(sensors: string[], size: Size, reach: Reach | null, searched: string[]): string {
+export function reachText(sensors: string[], size: Size, reach: Reach | null, searched: string[], eventSize: EventSize): string {
   const here = (reach?.sensors ?? []).filter((r) => sensors.includes(r.sensor));
   const names = sensors.filter((s) => searched.includes(s) || here.some((r) => r.sensor === s && r.plumes));
   if (!names.length) return "Counting every satellite searched.";
   const told = here.filter((r) => r.plumes && r.fine === (size === "small")).sort((a, b) => b.plumes - a.plumes)[0];
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   const about = told && Number(told.strength.toPrecision(2)).toLocaleString();
-  return `Counting ${list}.${told ? ` Nine in ten of the plumes reported from ${told.sensor} are above ${about} kg/h.` : ""}`;
+  return `Counting ${list}.${told ? ` Nine in ten of the plumes reported from ${told.sensor} are above ${about}${eventSize ? ` ${eventSize.unit}` : ""}.` : ""}`;
 }
 
 type SeenPass = SourceLooks["passes"][number];

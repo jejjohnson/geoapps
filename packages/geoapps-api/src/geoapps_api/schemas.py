@@ -82,7 +82,9 @@ class WatchIn(BaseModel):
     name: str
     geometry: dict[str, Any] = Field(description="Polygon in EPSG:4326")
     kind: str | None = None
-    min_q_kg_h: float | None = Field(default=None, ge=0)
+    min_size: float | None = Field(
+        default=None, ge=0, description="In the unit of the kind's size, so it needs a kind"
+    )
 
 
 class WatchOut(BaseModel):
@@ -135,12 +137,24 @@ class JobOut(BaseModel):
     finished_at: str | None = None
 
 
+class SizeOut(BaseModel):
+    """How to read an event's size: which mark it is, and its unit."""
+
+    mark: str
+    name: str = Field(description='What people call it, e.g. "Flux"')
+    unit: str
+    typical: float = Field(description="What the queue and the map weigh a size against")
+    sigma_mark: str | None
+    digits: int = Field(description="Decimals a size is shown with")
+
+
 class KindOut(BaseModel):
     name: str
     title: str
     geometry: str
     validation: str
     entities: list[str]
+    size: SizeOut | None = Field(description="None for a kind that has no size")
     marks_schema: dict[str, Any]
 
 
@@ -271,8 +285,8 @@ class EventOut(BaseModel):
     t_c: str = Field(description="Last detection")
     t_d: str | None = Field(description="First clear look after the event, if observed")
     n_detections: int
-    q_mean_kg_h: float | None
-    q_sigma_kg_h: float | None
+    size_mean: float | None = Field(description="Mean size, in the unit of the kind's size")
+    size_sigma: float | None
     source_id: int | None = None
     kind: str | None = None
 
@@ -281,8 +295,8 @@ class SourceDetection(BaseModel):
     id: int
     status: str
     observed_at: str
-    q_kg_h: float | None
-    q_sigma_kg_h: float | None
+    size: float | None = Field(description="In the unit of the kind's size")
+    size_sigma: float | None
     sensor_id: int | None
     event_id: int | None
 
@@ -501,7 +515,7 @@ class SourcePassOut(BaseModel):
     look: LookName
     kind: NumKind
     scene_cloud: float | None = Field(description="%, a catalog fact")
-    strength: float | None = Field(description="Its plume's, in the kind's limit mark")
+    strength: float | None = Field(description="Its plume's, in the unit of the kind's size")
 
 
 class LastPlume(BaseModel):
@@ -509,7 +523,7 @@ class LastPlume(BaseModel):
 
     t: datetime
     sensor: str
-    strength: float | None = Field(description="In the kind's limit mark (kg/h for methane)")
+    strength: float | None = Field(description="In the unit of the kind's size")
     able: list[str] = Field(description="The sensors that report plumes this weak, and its own")
     looks_after: Num = Field(description="Their clear looks since, up to the newest plume anywhere")
     looks_too_recent: Num = Field(description="Those after it, which may not be reported on yet")
@@ -527,6 +541,7 @@ class SourceLooks(BaseModel):
     """One source over a window: where it stands, and every overpass."""
 
     row: SourceRow
+    event_kind: str
     passes: list[SourcePassOut] = Field(description="Of every sensor in the window, oldest first")
     since: PassesSince
     last_plume: LastPlume | None = Field(description="Before the window's end")
@@ -536,12 +551,15 @@ class SensorReachOut(BaseModel):
     """How weak a plume a sensor reports in practice."""
 
     sensor: str
-    strength: float = Field(description="Nine in ten of its plumes are stronger (limit mark)")
+    strength: float = Field(
+        description="Nine in ten of its plumes are stronger, in the unit of the kind's size"
+    )
     plumes: int = Field(description="Validated ones in the area")
     fine: bool = Field(description="Over the world, it sees what the event kind counts as small")
 
 
 class Reach(BaseModel):
+    event_kind: str | None = Field(description="Of most sources; None without any")
     sensors: list[SensorReachOut]
     newest_plume: datetime | None = Field(description="The newest validated plume anywhere")
 

@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { api, type AlertOut, type BBox } from "../../api/client";
+import { api, type AlertOut, type BBox, type KindOut } from "../../api/client";
+import { sizeName, sizeOfKind, sizeText } from "../../text";
 
 type Props = {
   alerts: AlertOut[];
   bounds: BBox | null;
+  kinds: KindOut[];
   onChanged: (message: string) => void;
   onFocusDetection: (id: number) => void;
   onFocusSource: (id: number) => void;
@@ -21,20 +23,22 @@ function whyOverdue(a: AlertOut): string {
 }
 
 /** Watchlist: watches over an area, and the alerts a confirmed plume or an overdue source raises. */
-export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection, onFocusSource }: Props) {
+export function AlertsPanel({ alerts, bounds, kinds, onChanged, onFocusDetection, onFocusSource }: Props) {
   const [name, setName] = useState("");
-  const [minQ, setMinQ] = useState("");
+  const [minSize, setMinSize] = useState("");
+  const [chosen, setChosen] = useState<string | null>(null);
+  const kind = kinds.find((k) => k.name === chosen) ?? kinds[0];
   const [error, setError] = useState<string | null>(null);
 
   async function watchView() {
-    if (!bounds) return;
+    if (!bounds || !kind) return;
     const [w, s, e, n] = bounds;
     setError(null);
     try {
       await api.createWatch({
         name: name || "My view",
-        kind: "ch4_plume",
-        min_q_kg_h: minQ ? Number(minQ) : null,
+        kind: kind.name,
+        min_size: kind.size && minSize ? Number(minSize) : null,
         geometry: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
       });
       setName("");
@@ -56,14 +60,34 @@ export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection, onFoc
           <strong>Watch this view</strong>
         </div>
         <input className="input" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input
-          className="input"
-          placeholder="Minimum flux, kg/h (optional)"
-          inputMode="decimal"
-          value={minQ}
-          onChange={(e) => setMinQ(e.target.value)}
-        />
-        <button className="btn" onClick={watchView} disabled={!bounds}>
+        {kinds.length > 1 && (
+          <select
+            className="input"
+            aria-label="What to watch for"
+            value={kind?.name}
+            onChange={(e) => {
+              setChosen(e.target.value);
+              // a minimum typed for one kind is in another unit than the next one's
+              setMinSize("");
+            }}
+          >
+            {kinds.map((k) => (
+              <option key={k.name} value={k.name}>
+                {k.title}
+              </option>
+            ))}
+          </select>
+        )}
+        {kind?.size && (
+          <input
+            className="input"
+            placeholder={`Minimum ${sizeName(kind.size)}, ${kind.size.unit} (optional)`}
+            inputMode="decimal"
+            value={minSize}
+            onChange={(e) => setMinSize(e.target.value)}
+          />
+        )}
+        <button className="btn" onClick={watchView} disabled={!bounds || !kind}>
           Create watch
         </button>
         {error && <p className="error">{error}</p>}
@@ -86,7 +110,7 @@ export function AlertsPanel({ alerts, bounds, onChanged, onFocusDetection, onFoc
               <span className={`pill pill-${a.state}`}>{a.state}</span>
             </div>
             <div className="muted">
-              {a.watch.name as string} · {a.source ? whyOverdue(a) : `${Math.round(Number(a.detection?.q_kg_h ?? 0))} kg/h`}
+              {a.watch.name as string} · {a.source ? whyOverdue(a) : sizeText(a.detection?.size, sizeOfKind(kinds, a.detection?.kind))}
             </div>
             {a.state !== "dismissed" && a.state !== "kept" && (
               <div className="row wrap">

@@ -143,7 +143,6 @@ from geoapps_db.repo.ref import (
 from geoapps_db.repo.review import (
     BETA,
     LAMBDA_HOURS,
-    Q_REF_KG_H,
     TAU_HOURS,
     NotReviewable,
     VerdictResult,
@@ -169,7 +168,6 @@ __all__ = [
     "BETA",
     "EVENT_GAP_DAYS",
     "LAMBDA_HOURS",
-    "Q_REF_KG_H",
     "TAU_HOURS",
     "UNSEEN_AT_SOURCE",
     "CoverageArea",

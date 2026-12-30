@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from geoapps_core import (
+    EventKind,
     LabelView,
     Rung,
     Status,
@@ -34,39 +35,47 @@ from geoapps_db.models import (
     Sensor,
     Watch,
 )
-from geoapps_db.repo._util import as_geojson, collection, geom, iso
+from geoapps_db.repo._util import as_geojson, collection, geom, iso, sized
 
 # Queue settings (E5). Hours; tuned per instance later through configuration.
 TAU_HOURS = 72.0
 LAMBDA_HOURS = 48.0
 BETA = 1.0
-Q_REF_KG_H = 100.0
 
 
-def _would_notify(session: Session, kind: str, geom_expr, q: float | None) -> bool:
+def _large_enough(size: float | None):
+    # a watch with a minimum names its kind, so both sides are in that kind's unit; a size nobody
+    # measured passes no minimum above 0
+    return or_(Watch.min_size.is_(None), Watch.min_size <= (size or 0.0))
+
+
+def _would_notify(session: Session, kind: str, geom_expr, size: float | None) -> bool:
     """n_d: would validating this detection fire at least one watch rule?"""
     stmt = select(func.count(Watch.id)).where(
         gf.ST_Intersects(Watch.geom, geom_expr),
         or_(Watch.kind.is_(None), Watch.kind == kind),
-        or_(Watch.min_q_kg_h.is_(None), Watch.min_q_kg_h <= (q or 0.0)),
+        _large_enough(size),
     )
     return (session.scalar(stmt) or 0) > 0
 
 
-def queue_priority(marks: dict[str, Any], age_h: float, would_notify: bool) -> float:
-    # π_d = p_d · v_d · g(Q̂_d) · (1 + β n_d) · u(a_d); an unquantified plume ranks as Q̂ = Q_ref
-    q = marks.get("q_kg_h")
+def queue_priority(
+    kind: EventKind, marks: dict[str, Any], age_h: float, would_notify: bool
+) -> float:
+    # π_d = p_d · v_d · g(Ŝ_d) · (1 + β n_d) · u(a_d); an event nobody measured ranks as Ŝ = S_ref
+    s_ref = kind.size.typical if kind.size else 1.0
+    s = kind.size_of(marks)
     return float(
         priority(
             [marks.get("p", 1.0)],
             [marks.get("viability", 1.0)],
-            [Q_REF_KG_H if q is None else q],
+            [s_ref if s is None else s],
             [int(would_notify)],
             [age_h],
             tau=TAU_HOURS,
             lam=LAMBDA_HOURS,
             beta=BETA,
-            q_ref=Q_REF_KG_H,
+            size_ref=s_ref,
         )[0]
     )
 
@@ -106,7 +115,7 @@ def add_detection(
         geom_expr = gf.ST_Multi(gf.ST_CollectionExtract(gf.ST_MakeValid(geom_expr), 3))
     now = now or datetime.now(UTC)
     age_h = max((now - observed_at).total_seconds() / 3600.0, 0.0)
-    n_d = _would_notify(session, kind, geom_expr, marks.get("q_kg_h"))
+    n_d = _would_notify(session, kind, geom_expr, event_kind.size_of(marks))
     det = Detection(
         kind=kind,
         status=Status.PREDICTED.value,
@@ -117,7 +126,7 @@ def add_detection(
         origin=geom(origin) if origin else None,
         marks=marks,
         attrs=attrs or {},
-        priority=queue_priority(marks, age_h, n_d),
+        priority=queue_priority(event_kind, marks, age_h, n_d),
         sensor_id=sensor_id,
         source_id=source_id,
         dataset_id=dataset_id,
@@ -148,6 +157,7 @@ def _detection_feature(d: Detection, g: dict, sensor: str | None) -> dict[str, A
             "dataset_id": d.dataset_id,
             "pixel_size_m": d.pixel_size_m,
             **d.marks,
+            **sized(d.kind, d.marks),
         },
     }
 
@@ -470,14 +480,14 @@ def discard_draft(session: Session, detection_id: int, *, analyst: str) -> bool:
 
 def _raise_alerts(session: Session, det: Detection) -> int:
     """Evaluate watch rules on a confirmed plume; one alert per (watch, detection) (G5, #129)."""
-    q = (det.marks or {}).get("q_kg_h")
+    size = get_kind(det.kind).size_of(det.marks or {})
     watch_ids = session.scalars(
         select(Watch.id).where(
             gf.ST_Intersects(
                 Watch.geom, select(Detection.geom).where(Detection.id == det.id).scalar_subquery()
             ),
             or_(Watch.kind.is_(None), Watch.kind == det.kind),
-            or_(Watch.min_q_kg_h.is_(None), Watch.min_q_kg_h <= (q or 0.0)),
+            _large_enough(size),
         )
     ).all()
     raised = 0
@@ -550,11 +560,15 @@ def refresh_imported_detection(
         raise LookupError(f"detection {detection_id} not found")
     if det.status != Status.PREDICTED.value:
         return False
-    det.marks = get_kind(det.kind).validate_marks(marks)
+    kind = get_kind(det.kind)
+    det.marks = kind.validate_marks(marks)
     det.attrs = attrs
     age_h = max(((now or datetime.now(UTC)) - det.observed_at).total_seconds() / 3600.0, 0.0)
     det.priority = queue_priority(
-        det.marks, age_h, _would_notify(session, det.kind, det.geom, det.marks.get("q_kg_h"))
+        kind,
+        det.marks,
+        age_h,
+        _would_notify(session, det.kind, det.geom, kind.size_of(det.marks)),
     )
     session.flush()
     return True

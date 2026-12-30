@@ -71,6 +71,7 @@ current).
 | Name | Kind | What it does |
 |---|---|---|
 | `EventKind` | class | EventKind(name: str, title: str, geometry: Literal['Point', 'Polygon'], marks: type[pydantic.main.BaseModel], link: Literal['same_source', 'overlap', 'overla... |
+| `Size` | class | How large an event of a kind is: the mark that measures it, and how to read the number. |
 | `extend_kind` | function | Change the policies of a registered kind, for a plug-in that does not own it. |
 | `get_kind` | function |  |
 | `kinds` | function |  |
@@ -249,7 +250,7 @@ current).
 |---|---|---|
 | `Alert` | class | One alert per (watch, detection) (G5), or per spell without a clear look at a source (#102). |
 | `Outbox` | class | Delivery queue: a worker sends and marks rows, so a crash never sends twice (G2). |
-| `Watch` | class | A watch rule over an area (G3): any validated detection of a kind, optionally above a flux. |
+| `Watch` | class | A watch rule over an area (G3): any validated detection of a kind, optionally above a size. |
 
 ### ref: things in the world we observe or that registries list. (`geoapps_db.models.ref`)
 
@@ -565,7 +566,7 @@ current).
 | Name | Kind | What it does |
 |---|---|---|
 | `add_feedback` | function |  |
-| `create_watch` | function |  |
+| `create_watch` | function | A watch over an area; ``min_size`` is in its kind's unit, so it needs a kind that has a size. |
 | `list_alerts` | function |  |
 | `list_feedback` | function |  |
 | `raise_monitoring_alerts` | function | Alert every watch over a source that is overdue from o = 3, or whose target is broken (#102). |
@@ -620,7 +621,6 @@ current).
 | `BETA` | constant | Re-exported from `builtins`. |
 | `EVENT_GAP_DAYS` | constant | Re-exported from `builtins`. |
 | `LAMBDA_HOURS` | constant | Re-exported from `builtins`. |
-| `Q_REF_KG_H` | constant | Re-exported from `builtins`. |
 | `TAU_HOURS` | constant | Re-exported from `builtins`. |
 | `UNSEEN_AT_SOURCE` | constant | Re-exported from `builtins`. |
 
@@ -661,7 +661,6 @@ current).
 |---|---|---|
 | `BETA` | constant | Re-exported from `builtins`. |
 | `LAMBDA_HOURS` | constant | Re-exported from `builtins`. |
-| `Q_REF_KG_H` | constant | Re-exported from `builtins`. |
 | `TAU_HOURS` | constant | Re-exported from `builtins`. |
 
 ## `geoapps_db.session`
@@ -1013,6 +1012,7 @@ current).
 | `SensorOut` | class | !!! abstract "Usage Documentation" [Models](../concepts/models.md) |
 | `SensorReachOut` | class | How weak a plume a sensor reports in practice. |
 | `SensorSwitch` | class | !!! abstract "Usage Documentation" [Models](../concepts/models.md) |
+| `SizeOut` | class | How to read an event's size: which mark it is, and its unit. |
 | `SourceDetail` | class | !!! abstract "Usage Documentation" [Models](../concepts/models.md) |
 | `SourceDetection` | class | !!! abstract "Usage Documentation" [Models](../concepts/models.md) |
 | `SourceLooks` | class | One source over a window: where it stands, and every overpass. |

@@ -4,7 +4,7 @@ import { api, type BBox, type Reach, type SatelliteOut, type SourceLooks } from 
 import type { MapStage, ShellContext, StagePick } from "../../context";
 import { Credits } from "../../Credits";
 import { ProvenanceBadge } from "../../Provenance";
-import { count, dayText, kgh } from "../../text";
+import { count, dayText, sizeName, sizeOfKind, sizeText, type Size } from "../../text";
 import { toDay, type Days } from "../../time";
 import { HowItWorks } from "./HowItWorks";
 import { PassStrip } from "./PassStrip";
@@ -83,6 +83,7 @@ export function SourceView({ shell, id, region, window: days, sensors, reach, se
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="empty">Loading…</p>;
   const { row, passes } = data;
+  const size = sizeOfKind(shell.kinds, data.event_kind);
   // the last day counted: the window's, or a search's that stopped before
   const end = toDay(Date.parse(row.searched_to) - 1);
   const looks = row.valid.value;
@@ -115,9 +116,9 @@ export function SourceView({ shell, id, region, window: days, sensors, reach, se
         </div>
       )}
       <p className="summary">{whySince(data)}</p>
-      <p className="summary">{quiet(data, reach)}</p>
+      <p className="summary">{quiet(data, reach, size)}</p>
       <h3 className="subtitle">Every pass in the window</h3>
-      <PassStrip passes={passes} window={days} counted={sensors} picked={picked} onPick={setPicked} shown={shown} />
+      <PassStrip passes={passes} size={size} window={days} counted={sensors} picked={picked} onPick={setPicked} shown={shown} />
       <dl className="marks">
         <dt>Clear looks in the window</dt>
         <dd className="num">{looks}</dd>
@@ -169,9 +170,9 @@ function whySince({ row, since }: SourceLooks): string {
 }
 
 /** Whether it may have stopped, from the clear looks after its last plume. */
-function quiet({ last_plume: plume }: SourceLooks, reach: Reach | null): string {
+function quiet({ last_plume: plume }: SourceLooks, reach: Reach | null, size: Size): string {
   if (!plume) return "No plume has been reported here up to the end of the window.";
-  const last = `Last plume: ${dayText(plume.t)}, ${kgh(plume.strength, "no flux given")} (${plume.sensor}). After it, `;
+  const last = `Last plume: ${dayText(plume.t)}, ${sizeText(plume.strength, size, `no ${sizeName(size)} given`)} (${plume.sensor}). After it, `;
   const n = plume.looks_after.value;
   const able = `by the satellites that can see a leak that size (${plume.able.join(", ")})`;
   if (n) {

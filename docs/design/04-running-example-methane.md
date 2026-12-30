@@ -30,7 +30,7 @@ link        same_source: detections at one source chain into events
 entities    source → facility → asset → operator, government
 ```
 
-An unquantified plume ranks in the validation queue as if Q̂ = Q_ref, so it is neither buried nor promoted.
+An unquantified plume ranks in the validation queue as if Q̂ were the kind's typical flux, 100 kg/h, so it is neither buried nor promoted.
 
 ## 3. Public data: the Eye on Methane plumes
 

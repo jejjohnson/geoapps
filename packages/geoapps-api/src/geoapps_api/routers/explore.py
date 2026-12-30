@@ -394,7 +394,7 @@ def explore_reach(session: DB, region: RegionArea):
     sources has no kind, so it lists no sensor.
     """
     kinds = Counter(s["event_kind"] for s in repo.region_sources(session, region.area))
-    sensors = []
+    kind, sensors = None, []
     if kinds:
         kind = get_kind(kinds.most_common(1)[0][0])
         sensors = [
@@ -406,7 +406,11 @@ def explore_reach(session: DB, region: RegionArea):
             )
             for r in repo.sensor_reach(session, kind.name, area=region.area)
         ]
-    return S.Reach(sensors=sensors, newest_plume=repo.newest_plume(session))
+    return S.Reach(
+        event_kind=None if kind is None else kind.name,
+        sensors=sensors,
+        newest_plume=repo.newest_plume(session),
+    )
 
 
 @router.get("/api/explore/source/{source_id}", response_model=S.SourceLooks)
@@ -438,6 +442,7 @@ def explore_source(
     )
     return S.SourceLooks(
         row=row,
+        event_kind=source["event_kind"],
         passes=[
             S.SourcePassOut(
                 t=p.t,

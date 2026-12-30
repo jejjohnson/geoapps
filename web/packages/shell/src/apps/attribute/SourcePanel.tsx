@@ -4,14 +4,14 @@ import type { BBox, DatasetOut, Feature, FeatureCollection } from "../../api/cli
 import type { MapStage, ShellContext, StagePick } from "../../context";
 import { Credits } from "../../Credits";
 import { geometryBounds } from "../../map/MapView";
-import { count, dayText, kgh } from "../../text";
+import { count, dayText, inDigits, sharedSize, sizeName, sizeText, type Size } from "../../text";
 import { TimeBar } from "../../TimeBar";
 import { addDays, toDay } from "../../time";
 import { FilterBox } from "./FilterBox";
-import { FluxChart } from "./FluxChart";
+import { SizeChart } from "./SizeChart";
 import { SourceRecord } from "./SourceRecord";
 import {
-  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, showing, sourcesOf, within,
+  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, relativeSize, showing, sourcesOf, within,
   type Active, type Days, type Grouping, type Hidden, type Order,
 } from "./view";
 
@@ -28,7 +28,8 @@ const STEPS = [
   { from: 25, color: "#6d0f38" },
 ];
 
-const markRadius = (q: number | null) => (q === null ? 9 : Math.min(26, 9 + Math.sqrt(q) / 14));
+/** Of a source on the map, by how many times the typical size its mean is. */
+const markRadius = (relative: number | null) => (relative === null ? 9 : Math.min(26, 9 + Math.sqrt(relative) / 1.4));
 const collection = (features: Feature[]): FeatureCollection => ({ type: "FeatureCollection", features });
 const boxAround = (active: Active[]) => geometryBounds(active.map((a) => ({ type: "Point", coordinates: a.source.at }))) as BBox | null;
 
@@ -48,7 +49,7 @@ let left: View = {
   by: "country",
   group: null,
   window: null,
-  order: "flux",
+  order: "size",
   hidden: { statuses: ["rejected"], sectors: [], sensors: [] },
   loose: false,
 };
@@ -69,7 +70,8 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
   const rejected = hidden.statuses.filter((s) => s === "rejected");
 
   // ── what the window holds ─────────────────────────────────────────────────
-  const sources = useMemo(() => sourcesOf(shell.sources.features), [shell.sources]);
+  const sources = useMemo(() => sourcesOf(shell.sources.features, shell.kinds), [shell.sources, shell.kinds]);
+  const size = useMemo(() => sharedSize([...sources.values()].map((s) => s.size)), [sources]);
   const everyPlume = useMemo(() => plumesOf(shell.detections.features), [shell.detections]);
   const plumes = useMemo(() => kept(everyPlume, sources, hidden), [everyPlume, sources, hidden]);
   const range = useMemo(() => barRange(everyPlume, toDay(Date.now())), [everyPlume]);
@@ -174,14 +176,14 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
         level === "group"
           ? inGroup.map((a, i) =>
               point(a.source.id, a.source.at, {
-                label: `${a.source.name} · ${kgh(a.q)} · ${count(a.plumes.length, "plume")}`,
-                ...(i < shown ? { rank: i + 1, radius: markRadius(a.q) } : {}),
+                label: `${a.source.name} · ${sizeText(a.mean, a.source.size)} · ${count(a.plumes.length, "plume")}`,
+                ...(i < shown ? { rank: i + 1, radius: markRadius(relativeSize(a)) } : {}),
               }),
             )
           : [],
       ),
       outlines: collection(
-        drawn.map((p) => ({ type: "Feature", id: p.id, geometry: p.geometry, properties: { selected: p === plume, label: `${toDay(p.t)} · ${kgh(p.q)}` } })),
+        drawn.map((p) => ({ type: "Feature", id: p.id, geometry: p.geometry, properties: { selected: p === plume, label: `${toDay(p.t)} · ${sizeText(p.size, source?.size ?? null)}` } })),
       ),
       origin: source && level === "source" ? source.at : null,
       dots: collection(level === "world" ? free.flatMap((p) => dotOf(p)) : []),
@@ -255,7 +257,7 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
       {level === "group" && (
         <>
           <Heading title={`${groupLabel(by, group!)}: ${count(inGroup.length, "source")}`} below={`${count(inGroup.reduce((n, a) => n + a.plumes.length, 0), "plume")}, ${windowText}`} />
-          <Choice label="Order" options={{ flux: "Largest mean flux", plumes: "Most plumes" }} value={order} onChange={(to) => change({ order: to })} />
+          <Choice label="Order" options={{ size: `Largest mean ${sizeName(size)}`, plumes: "Most plumes" }} value={order} onChange={(to) => change({ order: to })} />
           {inGroup.length === 0 && <p className="empty">No plumes from a source here in this window. Move the time bar, or change the filters.</p>}
           <ol className="ranks">
             {inGroup.slice(0, shown).map((a, i) => (
@@ -267,7 +269,7 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
                     <small className="ellipsis">{a.source.name}</small>
                   </span>
                   <span className="num">
-                    {kgh(a.q)}
+                    {sizeText(a.mean, a.source.size)}
                     <small>{count(a.plumes.length, "plume")}</small>
                   </span>
                 </button>
@@ -293,8 +295,8 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
                 </button>
                 <div className="reading">
                   <strong className="num">
-                    {kgh(plume.q)}
-                    {plume.q !== null && plume.sigma !== null && ` ± ${Math.round(plume.sigma).toLocaleString()}`}
+                    {sizeText(plume.size, source.size)}
+                    {plume.size !== null && plume.sigma !== null && ` ± ${inDigits(plume.sigma, source.size)}`}
                   </strong>
                   <span className="muted">
                     {toDay(plume.t)}, {plume.sensor}
@@ -308,7 +310,7 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
               <p className="hint">
                 Plume {own.indexOf(plume) + 1} of {own.length} in this window
               </p>
-              <FluxChart plumes={own} window={days} selected={plume.id} onPick={setSelected} />
+              <SizeChart plumes={own} size={source.size} window={days} selected={plume.id} onPick={setSelected} />
               {own.length > 1 && (
                 <button className={allOutlines ? "btn btn-on" : "btn"} aria-pressed={allOutlines} onClick={() => setAllOutlines(!allOutlines)}>
                   {allOutlines ? "Show only this outline" : `Show all ${own.length} outlines`}
@@ -323,7 +325,7 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
             own={own.length}
             onOpen={(window) => change({ window, hidden: { statuses: rejected, sectors: [], sensors: [] } })}
           />
-          <SourceRecord id={source.id} onChanged={shell.changed} />
+          <SourceRecord id={source.id} kinds={shell.kinds} onChanged={shell.changed} />
         </>
       )}
 
@@ -339,7 +341,7 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
               onLoose={(to) => change({ loose: to })}
               onFind={openSource}
             />
-            <Legend level={level} datasets={shell.datasets} />
+            <Legend level={level} size={size} datasets={shell.datasets} />
           </>,
           shell.mapSlot,
         )}
@@ -398,7 +400,7 @@ function FullRecord({ all, own, onOpen }: { all: { t: number }[]; own: number; o
   );
 }
 
-function Legend({ level, datasets }: { level: "world" | "group" | "source"; datasets: DatasetOut[] }) {
+function Legend({ level, size, datasets }: { level: "world" | "group" | "source"; size: Size; datasets: DatasetOut[] }) {
   return (
     <div className="legend stage-legend">
       {level === "world" && (
@@ -417,14 +419,16 @@ function Legend({ level, datasets }: { level: "world" | "group" | "source"; data
           </div>
         </>
       )}
-      {level === "group" && (
+      {level === "group" && size && (
         <>
-          <span>Mean flux, kg/h</span>
+          <span>
+            Mean {sizeName(size)}, {size.unit}
+          </span>
           <div className="sizes">
-            {[1000, 10000].map((q) => (
-              <span key={q}>
-                <i style={{ width: 2 * markRadius(q), height: 2 * markRadius(q) }} />
-                {q.toLocaleString()}
+            {[10, 100].map((relative) => (
+              <span key={relative}>
+                <i style={{ width: 2 * markRadius(relative), height: 2 * markRadius(relative) }} />
+                {(relative * size.typical).toLocaleString()}
               </span>
             ))}
           </div>

@@ -143,6 +143,12 @@ def test_full_loop(client, flow_runs):
         == 201
     )
 
+    # a minimum is in the kind's unit, so it needs the kind
+    bounded = {"name": "large", "geometry": area, "min_size": 1e9}
+    assert client.post("/api/watches", json=bounded, headers=hdr).status_code == 422
+    bounded["kind"] = "ch4_plume"
+    assert client.post("/api/watches", json=bounded, headers=hdr).status_code == 201
+
     top, second = queue[0]["id"], queue[1]["id"]
     # an unsigned draft moves nothing, and only its author sees it
     draft = {"geometry": queue[0]["geometry"], "note": "half done"}
@@ -214,7 +220,8 @@ def test_full_loop(client, flow_runs):
     validated = client.get("/api/detections", params={"status": "validated"}).json()["features"]
     assert [f["id"] for f in validated] == [top]
     assert client.get("/api/sources").json()["features"]
-    assert "ch4_plume" in [k["name"] for k in client.get("/api/kinds").json()]
+    sizes = {k["name"]: k["size"] for k in client.get("/api/kinds").json()}
+    assert (sizes["ch4_plume"]["name"], sizes["ch4_plume"]["unit"]) == ("Flux", "kg/h")
 
     # the dismissal came back as feedback, and the confirmed plume opened an event at its source
     fb = client.get("/api/feedback").json()

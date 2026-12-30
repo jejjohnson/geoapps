@@ -3,6 +3,7 @@
 import importlib
 import math
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from threading import Event
 
 import numpy as np
@@ -11,6 +12,7 @@ import pytest
 
 from geoapps_core import (
     EventKind,
+    Size,
     Status,
     Verdict,
     alert_mask,
@@ -144,6 +146,20 @@ def test_l2_unset_marks_are_dropped_and_points_allowed():
     assert _BLOB.accepts_geometry("Point")
     assert _BLOB.accepts_geometry("MultiPolygon")
     assert not _BLOB.accepts_geometry("LineString")
+
+
+def test_l_a_kind_names_its_size():
+    """The shared code reads a size through the kind, and a kind that names no mark is refused."""
+    area = Size(mark="area_km2", name="Area", unit="km²", typical=10.0)
+    blob = replace(_BLOB, size=area)
+    assert blob.size_of({"area_km2": 2.5}) == 2.5
+    assert blob.size_of({}) is None and blob.size_sigma_of({"area_km2": 2.5}) is None
+    assert _BLOB.size_of({"area_km2": 2.5}) is None  # a kind may have no size
+    for wrong in ({"mark": "flux"}, {"sigma_mark": "flux"}):
+        with pytest.raises(ValueError, match="flux"):
+            replace(_BLOB, size=replace(area, **wrong))
+    with pytest.raises(ValueError, match="above 0"):
+        replace(area, typical=0.0)
 
 
 def test_l_kinds_are_found_through_their_entry_point(monkeypatch):

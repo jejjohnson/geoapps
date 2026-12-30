@@ -99,7 +99,7 @@ def test_events_chain_by_gap_and_close(session):
     assert (
         first["t_a"] is None and first["t_d"] is None
     )  # no observations: bounds unknown, not zero
-    assert first["q_mean_kg_h"] == pytest.approx(1080, abs=15)  # inverse-variance mean
+    assert first["size_mean"] == pytest.approx(1080, abs=15)  # inverse-variance mean
     # the source's history follows its non-rejected detections
     repo.refresh_source_seen(session, [src.id])
     session.refresh(src)

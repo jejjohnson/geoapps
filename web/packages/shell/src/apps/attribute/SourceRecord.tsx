@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { api, type Proposal, type SourceDetail } from "../../api/client";
-import { kgh } from "../../text";
+import { api, type KindOut, type Proposal, type SourceDetail } from "../../api/client";
+import { sizeOfKind, sizeText } from "../../text";
 
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : "—");
 
 /** One source's events and who is behind it, folded until asked for. */
-export function SourceRecord({ id, onChanged }: { id: number; onChanged: (message: string) => void }) {
+export function SourceRecord({ id, kinds, onChanged }: { id: number; kinds: KindOut[]; onChanged: (message: string) => void }) {
   const [detail, setDetail] = useState<SourceDetail | null>(null);
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function SourceRecord({ id, onChanged }: { id: number; onChanged: (messag
                   {e.t_c !== e.t_b && <> → {day(e.t_c)}</>}
                 </td>
                 <td>{e.n_detections}×</td>
-                <td>{kgh(e.q_mean_kg_h, "—")}</td>
+                <td>{sizeText(e.size_mean, sizeOfKind(kinds, e.kind), "—")}</td>
                 <td>
                   <span className={`pill pill-${e.status === "open" ? "raised" : "seen"}`}>{e.status}</span>
                 </td>

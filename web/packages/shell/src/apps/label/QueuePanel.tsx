@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, type Feature } from "../../api/client";
+import { api, ApiError, type Feature, type KindOut } from "../../api/client";
+import { inDigits, sizeOfKind, sizeText } from "../../text";
 
 type Props = {
   queue: Feature[];
+  kinds: KindOut[];
   selectedId: number | null;
   onSelect: (id: number) => void;
   onOpenSource: (id: number) => void;
@@ -18,12 +20,13 @@ function ageHours(iso: unknown): string {
 }
 
 /** Labeller: the analyst's validation queue, highest priority first. A human verdict is final. */
-export function QueuePanel({ queue, selectedId, onSelect, onOpenSource, onChanged }: Props) {
+export function QueuePanel({ queue, kinds, selectedId, onSelect, onOpenSource, onChanged }: Props) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const idx = queue.findIndex((f) => f.id === selectedId);
   const current = idx >= 0 ? queue[idx] : null;
+  const size = sizeOfKind(kinds, current?.properties?.kind);
 
   async function decide(verdict: "confirm" | "reject") {
     if (!current || busy) return;
@@ -69,11 +72,11 @@ export function QueuePanel({ queue, selectedId, onSelect, onOpenSource, onChange
             <span className="pill pill-predicted">predicted</span>
           </div>
           <dl className="marks">
-            <dt>Flux</dt>
+            <dt>{size?.name ?? "Size"}</dt>
             <dd>
-              {current.properties?.q_kg_h == null
-                ? "not quantified"
-                : `${fmt(current.properties?.q_kg_h)} ± ${fmt(current.properties?.q_sigma_kg_h)} kg/h`}
+              {typeof current.properties?.size === "number" ? inDigits(current.properties.size, size) : "not quantified"}
+              {typeof current.properties?.size === "number" &&
+                ` ± ${typeof current.properties.size_sigma === "number" ? inDigits(current.properties.size_sigma, size) : "—"} ${size?.unit ?? ""}`}
             </dd>
             <dt>Sensor</dt>
             <dd>{String(current.properties?.sensor ?? "—")}</dd>
@@ -128,7 +131,7 @@ export function QueuePanel({ queue, selectedId, onSelect, onOpenSource, onChange
         {queue.map((f) => (
           <li key={f.id} className={f.id === selectedId ? "sel" : ""} onClick={() => onSelect(f.id as number)}>
             <span className="mono">#{f.id}</span>
-            <span>{f.properties?.q_kg_h == null ? "—" : `${fmt(f.properties?.q_kg_h)} kg/h`}</span>
+            <span>{sizeText(f.properties?.size, sizeOfKind(kinds, f.properties?.kind), "—")}</span>
             <span className="muted">{ageHours(f.properties?.observed_at)}</span>
             <span className="prio">{fmt(f.properties?.priority, 2)}</span>
           </li>
