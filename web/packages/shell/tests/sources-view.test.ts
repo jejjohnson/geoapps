@@ -7,8 +7,9 @@ import {
 } from "../src/apps/attribute/view.ts";
 import { AREA, FLUX } from "./sizes.ts";
 
+const KINDS = [{ name: "plume", size: FLUX }, { name: "patch", size: AREA }] as KindOut[];
 const source = (id: number, lon: number, lat: number, properties = {}) => ({
-  type: "Feature" as const, id, geometry: { type: "Point", coordinates: [lon, lat] }, properties: { name: `S${id}`, ...properties },
+  type: "Feature" as const, id, geometry: { type: "Point", coordinates: [lon, lat] }, properties: { name: `S${id}`, event_kind: "plume", ...properties },
 });
 const plume = (id: number, source_id: number | null, day: string, size: number | null, properties = {}) => ({
   type: "Feature" as const, id, geometry: null, properties: { source_id, observed_at: `${day}T10:00:00Z`, size, status: "validated", sensor: "EMIT", ...properties },
@@ -19,7 +20,7 @@ const sources = sourcesOf([
   source(2, -103.4, 31.9, { country: "United States", basin: "Permian", sector: "Oil and Gas" }),
   source(3, 54, 39, { country: "Turkmenistan", basin: "South Caspian", sector: "Oil and Gas" }),
   source(4, 77, 28, { country: "India", basin: null, sector: "Waste" }),
-], []);
+], KINDS);
 // newest first, as the API sends them
 const plumes = plumesOf([
   plume(16, null, "2026-11-23", 9000),
@@ -63,8 +64,7 @@ test("a source's size is the mean over its measured plumes, and one never measur
 });
 
 test("sources of two kinds rank by how many times their own typical size they are", () => {
-  const kinds = [{ name: "plume", size: FLUX }, { name: "patch", size: AREA }] as KindOut[];
-  const two = sourcesOf([source(1, 0, 0, { event_kind: "plume" }), source(2, 1, 1, { event_kind: "patch" })], kinds);
+  const two = sourcesOf([source(1, 0, 0, { event_kind: "plume" }), source(2, 1, 1, { event_kind: "patch" })], KINDS);
   // 500 kg/h is 5 times the typical flux, and 80 km² 8 times the typical area
   const active = activeSources(plumesOf([plume(1, 1, "2026-01-01", 500), plume(2, 2, "2026-01-01", 80)]), two);
   assert.deepEqual(ranked(active, "size").map((a) => a.source.id), [2, 1]);

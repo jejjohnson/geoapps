@@ -11,7 +11,7 @@ import { FilterBox } from "./FilterBox";
 import { SizeChart } from "./SizeChart";
 import { SourceRecord } from "./SourceRecord";
 import {
-  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, relativeSize, showing, sourcesOf, within,
+  activeSources, around, barRange, groupLabel, groups, hexagons, kept, nearest, perMonth, plumesOf, presets, ranked, relativeMean, showing, sourcesOf, within,
   type Active, type Days, type Grouping, type Hidden, type Order,
 } from "./view";
 
@@ -177,7 +177,7 @@ export function SourcePanel({ shell }: { shell: ShellContext }) {
           ? inGroup.map((a, i) =>
               point(a.source.id, a.source.at, {
                 label: `${a.source.name} · ${sizeText(a.mean, a.source.size)} · ${count(a.plumes.length, "plume")}`,
-                ...(i < shown ? { rank: i + 1, radius: markRadius(relativeSize(a)) } : {}),
+                ...(i < shown ? { rank: i + 1, radius: markRadius(relativeMean(a)) } : {}),
               }),
             )
           : [],

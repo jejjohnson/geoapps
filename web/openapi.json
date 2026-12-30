@@ -4436,7 +4436,7 @@
             },
             "type": "object",
             "title": "Detection Limits",
-            "description": "Nominal limit per kind, in its limit mark"
+            "description": "Nominal limit per kind, in the unit of its size"
           },
           "n_detections": {
             "type": "integer",
@@ -5345,6 +5345,7 @@
             "description": "In the unit of the kind's size, so it needs a kind"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "name",

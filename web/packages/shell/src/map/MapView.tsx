@@ -1,9 +1,10 @@
 import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef } from "react";
-import type { BBox, Feature, FeatureCollection, KindOut } from "../api/client";
+import type { BBox, FeatureCollection, KindOut } from "../api/client";
 import type { CellLayer, MapStage, StagePick, TileLayer } from "../context";
 import { env } from "../env";
+import { relativeSize, sizeOfKind } from "../text";
 import { basemapStyle, type BasemapId } from "./basemaps";
 
 export const STATUS_COLOR = { predicted: "#d97706", validated: "#059669", rejected: "#9ca3af" } as const;
@@ -90,12 +91,7 @@ function prepared(fc: FeatureCollection, kinds: KindOut[]): FeatureCollection {
     const b = geometryBounds(g);
     return b !== null && Math.max(b[2] - b[0], b[3] - b[1]) > WIDE_DEG;
   };
-  const typical = new Map(kinds.map((k) => [k.name, k.size?.typical]));
-  const relative = (p: Feature["properties"]) => {
-    const unit = typical.get(String(p?.kind));
-    return typeof p?.size === "number" && unit ? p.size / unit : null;
-  };
-  return { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, wide: wide(f.geometry), relative_size: relative(f.properties) } })) };
+  return { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, wide: wide(f.geometry), relative_size: relativeSize(f.properties?.size, sizeOfKind(kinds, f.properties?.kind)) } })) };
 }
 
 /**

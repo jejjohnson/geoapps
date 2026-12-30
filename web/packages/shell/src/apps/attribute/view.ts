@@ -1,7 +1,7 @@
 // What the Sources app shows at each level (the world, a country or a basin, a source), under
 // one time window. Pure functions: tests/sources-view.test.ts runs them without a browser.
 import type { Feature, KindOut } from "../../api/client";
-import { sizeOfKind, type Size } from "../../text";
+import { relativeSize, sizeOfKind, type Size } from "../../text";
 import { addDays, fromDay, monthsIn, toDay, type Days } from "../../time";
 
 /** How the world is divided: every source is in one country, and in one basin or in none. */
@@ -129,12 +129,12 @@ export function activeSources(plumes: Plume[], sources: Map<number, Source>): Ac
   });
 }
 
-/** How many times its kind's typical size a source's mean is, which compares kinds of any unit. */
-export const relativeSize = (a: Active): number | null => (a.mean === null ? null : a.mean / (a.source.size?.typical ?? 1));
+/** A source's mean against its kind's typical size. */
+export const relativeMean = (a: Active): number | null => relativeSize(a.mean, a.source.size);
 
 /** Largest first; a source whose size was never measured comes after those with one. */
 export function ranked(active: Active[], order: Order): Active[] {
-  const bySize = (a: Active, b: Active) => (relativeSize(b) ?? -1) - (relativeSize(a) ?? -1);
+  const bySize = (a: Active, b: Active) => (relativeMean(b) ?? -1) - (relativeMean(a) ?? -1);
   const byCount = (a: Active, b: Active) => b.plumes.length - a.plumes.length;
   const [first, then] = order === "size" ? [bySize, byCount] : [byCount, bySize];
   return [...active].sort((a, b) => first(a, b) || then(a, b) || a.source.id - b.source.id);

@@ -392,7 +392,7 @@ def persistence(
 
     Without a threshold, every valid look counts, which mixes sensors of very different
     sensitivity; with one, a look counts only if its detection limit L ≤ q (in the kind's
-    limit mark), so a site watched by a coarse sensor does not look less persistent.
+    size), so a site watched by a coarse sensor does not look less persistent.
 
     Only review decides what a look saw (E4): a look counts as a detection when its plume was
     validated, as clear when it had none or its plume was rejected, and not at all while its

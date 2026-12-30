@@ -4,7 +4,7 @@ contract the TypeScript client is generated from (gate D1)."""
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Feature(BaseModel):
@@ -79,6 +79,9 @@ class DraftOut(BaseModel):
 
 
 class WatchIn(BaseModel):
+    # a misspelt minimum is refused: ignored, it would leave a watch that alerts on everything
+    model_config = ConfigDict(extra="forbid")
+
     name: str
     geometry: dict[str, Any] = Field(description="Polygon in EPSG:4326")
     kind: str | None = None
@@ -262,7 +265,7 @@ class SensorOut(BaseModel):
     overpass_local_time: str | None
     n_bands: int | None
     detection_limits: dict[str, float] = Field(
-        description="Nominal limit per kind, in its limit mark"
+        description="Nominal limit per kind, in the unit of its size"
     )
     n_detections: int
 

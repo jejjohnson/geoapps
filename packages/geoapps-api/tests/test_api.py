@@ -147,6 +147,8 @@ def test_full_loop(client, flow_runs):
     bounded = {"name": "large", "geometry": area, "min_size": 1e9}
     assert client.post("/api/watches", json=bounded, headers=hdr).status_code == 422
     bounded["kind"] = "ch4_plume"
+    old = {"name": "old", "geometry": area, "kind": "ch4_plume", "min_q_kg_h": 1e9}
+    assert client.post("/api/watches", json=old, headers=hdr).status_code == 422
     assert client.post("/api/watches", json=bounded, headers=hdr).status_code == 201
 
     top, second = queue[0]["id"], queue[1]["id"]

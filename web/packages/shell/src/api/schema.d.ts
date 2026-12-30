@@ -1525,7 +1525,7 @@ export interface components {
             n_bands: number | null;
             /**
              * Detection Limits
-             * @description Nominal limit per kind, in its limit mark
+             * @description Nominal limit per kind, in the unit of its size
              */
             detection_limits: {
                 [key: string]: number;

@@ -9,6 +9,9 @@ export const sizeOfKind = (kinds: KindOut[], name: unknown): Size => kinds.find(
 /** What a size is called inside a sentence: "flux", "area", or "size" where no kind says. */
 export const sizeName = (size: Size): string => size?.name.toLowerCase() ?? "size";
 
+/** How many times its kind's typical size a value is, which compares kinds of any unit; null if nobody measured it. */
+export const relativeSize = (value: unknown, size: Size): number | null => (typeof value === "number" && size ? value / size.typical : null);
+
 /** The one size these all have, or null when they differ and no one unit fits. */
 export const sharedSize = (sizes: Size[]): Size => (new Set(sizes).size === 1 ? sizes[0]! : null);
 
