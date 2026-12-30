@@ -476,8 +476,8 @@ erDiagram
         timestamptz t_d
         text status
         int n_detections
-        float q_mean_kg_h
-        float q_sigma_kg_h
+        float size_mean
+        float size_sigma
         timestamptz created_at
     }
     monitor_location {
@@ -611,7 +611,7 @@ erDiagram
         text name
         geometry geom
         text kind
-        float min_q_kg_h
+        float min_size
         timestamptz created_at
     }
     ref_source
@@ -722,8 +722,8 @@ erDiagram
 
 - `location`: id, name, area, status, source_id, facility_id, sensors, revisit_days, radius_m, params (the chain's overrides here, such as τ and the minimum plume size; null for the defaults). An area names no source and every source inside it is looked at; a point names its source, and its area is a buffer of radius_m around it, redrawn when the source moves (`repo.add_point`, `repo.move_source`). A source is monitored by the union of the sensors of its points and the areas covering it (`repo.source_sensors`)
 - `location_status`: location_id, status, at, by, reason (one row per transition)
-- `observation`: id, location_id, source_id (the source looked at: a scene over an area records a look at each source inside it, `repo.add_looks`; null for an area with no source, and for looks recorded before #95, which `repo.source_looks` reads through their point), sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
-- `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, q_mean_kg_h, q_sigma_kg_h, run_id
+- `observation`: id, location_id, source_id (the source looked at: a scene over an area records a look at each source inside it, `repo.add_looks`; null for an area with no source, and for looks recorded before #95, which `repo.source_looks` reads through their point), sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the unit of the kind's size), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
+- `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, size_mean, size_sigma (in the unit of the kind's size), run_id
 - `persistence_estimate`: source_id, period_start, period_end, model_version_id, run_id, pi_on with pi_on_lo and pi_on_hi (level in params), n_looks, n_valid, params; one per source, period and model version. It sits in `monitor` beside the looks it is fitted from, not in the planned `analysis` schema (§11), which holds totals
 - `catalog_scene`: id, catalog, collection, sensor (the monitoring name) and scene_id (unique together), t_start, t_end, footprint, scene_cloud (percent over the whole scene; null when the catalog gives none). Metadata only: no pixels, and no `ref.sensor` row needed
 - `coverage_extent`: location_id or ref_area_id, sensor, first_day, last_day, searched_at: the days a sensor's catalogs were searched over an area, without holes. It is what separates "nothing passed" from "nobody looked it up"
@@ -743,7 +743,7 @@ From a detection, `repo.detection_lineage` gives its run, recipe hash, model has
 
 ### notify
 
-- `watch`: id, owner, name, geom (a polygon), kind, min_q_kg_h
+- `watch`: id, owner, name, geom (a polygon), kind, min_size (in the unit of the kind's size, so it needs a kind)
 - `alert`: id, watch_id, rule (detection, overdue, target), state (raised, seen, kept, dismissed), reason. A plume's alert has a detection_id (one per watch and detection); an overdue source's, or a broken target's, has a source_id, since (the last clear look it counts from, one alert per watch, source, rule and spell) and value (o, or the target's days)
 - `outbox`: id, alert_id, channel, payload, attempts, sent_at; written for `in_app` only, with no worker that sends
 - `feedback`: id, author, about (alert, detection, attribution, facility), about_id, kind, body, action, created_at. Dismissing an alert writes one.

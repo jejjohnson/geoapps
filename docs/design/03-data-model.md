@@ -192,8 +192,8 @@ A source found by a detection is watched *because* of that detection, so countin
 
 - `location`: id, name, area, status, source_id, facility_id, sensors, revisit_days, radius_m, params (the chain's overrides here, such as τ and the minimum plume size; null for the defaults). An area names no source and every source inside it is looked at; a point names its source, and its area is a buffer of radius_m around it, redrawn when the source moves (`repo.add_point`, `repo.move_source`). A source is monitored by the union of the sensors of its points and the areas covering it (`repo.source_sensors`)
 - `location_status`: location_id, status, at, by, reason (one row per transition)
-- `observation`: id, location_id, source_id (the source looked at: a scene over an area records a look at each source inside it, `repo.add_looks`; null for an area with no source, and for looks recorded before #95, which `repo.source_looks` reads through their point), sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the kind's limit mark), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
-- `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, q_mean_kg_h, q_sigma_kg_h, run_id
+- `observation`: id, location_id, source_id (the source looked at: a scene over an area records a look at each source inside it, `repo.add_looks`; null for an area with no source, and for looks recorded before #95, which `repo.source_looks` reads through their point), sensor_id, scene_id, observed_at, valid_fraction, detection_limit (in the unit of the kind's size), pixel_size_m, detection_id, run_id, invalid_reason (null for a usable look), conditions (wind, albedo and whatever else set detectability, as JSON on the look rather than a table of its own, since they are read with it and differ by sensor)
+- `event`: id, kind, source_id, location_id, t_a, t_b, t_c, t_d, status, n_detections, size_mean, size_sigma (in the unit of the kind's size), run_id
 - `persistence_estimate`: source_id, period_start, period_end, model_version_id, run_id, pi_on with pi_on_lo and pi_on_hi (level in params), n_looks, n_valid, params; one per source, period and model version. It sits in `monitor` beside the looks it is fitted from, not in the planned `analysis` schema (§11), which holds totals
 - `catalog_scene`: id, catalog, collection, sensor (the monitoring name) and scene_id (unique together), t_start, t_end, footprint, scene_cloud (percent over the whole scene; null when the catalog gives none). Metadata only: no pixels, and no `ref.sensor` row needed
 - `coverage_extent`: location_id or ref_area_id, sensor, first_day, last_day, searched_at: the days a sensor's catalogs were searched over an area, without holes. It is what separates "nothing passed" from "nobody looked it up"
@@ -290,7 +290,7 @@ ESTIMATE        names its level, threshold, sensors
                 and coverage
 ```
 
-**The detection limit is the scale that matters most.** Each kind names a `limit_mark`, the mark a detection limit is expressed in (`q_kg_h` for plumes). A look with limit L could have seen any snapshot with that mark ≥ L. Persistence is then defined per size q, over the looks able to see it:
+**The detection limit is the scale that matters most.** Each kind names its `size`, the mark a detection limit is compared with (`q_kg_h` for plumes). A look with limit L could have seen any snapshot of size ≥ L. Persistence is then defined per size q, over the looks able to see it:
 
 ```
 # Shapes: N looks at one location; each with limit Lₙ and an indicator dₙ ∈ {0, 1}
@@ -316,7 +316,7 @@ A 30 m plume keeps the defaults and points at a well pad; a 5.5 km blob searches
 
 **Other kinds have the same issue.** Flood extents from 10 m radar and 250 m optical differ along every edge; return periods from a 1 km radar grid are more extreme than from a 10 km satellite product. Rain estimates therefore record their grid as part of the threshold, and flood snapshots their pixel size.
 
-**What is in the schema now, and what waits.** Pixel size on observations and detections, the sensor's scale fields, the renamed `detection_limit`, `limit_mark` on kinds, `detection_relation` and the scaled attribution radius exist (they arrived in migration 0003; since 15 Dec 2026 every table is in the one initial migration, see below). Detection probability as a curve π_k(q) per sensor rather than a single limit, fusion across scales, and top-down inversions are science for analysis jobs and xtremax's thinned point process, not schema.
+**What is in the schema now, and what waits.** Pixel size on observations and detections, the sensor's scale fields, the renamed `detection_limit`, `size` on kinds (`limit_mark` until 30 Dec 2026), `detection_relation` and the scaled attribution radius exist (they arrived in migration 0003; since 15 Dec 2026 every table is in the one initial migration, see below). Detection probability as a curve π_k(q) per sensor rather than a single limit, fusion across scales, and top-down inversions are science for analysis jobs and xtremax's thinned point process, not schema.
 
 ## 13. Carried over from the campaign drafts
 

@@ -25,9 +25,9 @@ def create_watch(body: S.WatchIn, session: DB, user: User):
             name=body.name,
             geometry=body.geometry,
             kind=body.kind,
-            min_q_kg_h=body.min_q_kg_h,
+            min_size=body.min_size,
         )
-    except KeyError as exc:
+    except (KeyError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from None
     return S.WatchOut(id=w.id)
 

@@ -1,10 +1,13 @@
 """The methane plume kind: its marks (gate L2) and how the platform finds it."""
 
+import math
+
 import pydantic
 import pytest
 
 from geoapps_ch4_plume import CH4_PLUME
 from geoapps_core import get_kind, kinds
+from geoapps_db import repo
 
 
 def test_l2_plume_marks_validated():
@@ -28,9 +31,22 @@ def test_unquantified_plume_and_point_geometry_allowed():
     assert not CH4_PLUME.accepts_geometry("LineString")
 
 
-def test_kind_names_its_limit_mark():
-    assert CH4_PLUME.limit_mark == "q_kg_h"
-    assert CH4_PLUME.limit_mark in CH4_PLUME.marks.model_fields
+def test_a_plume_is_sized_by_its_flux():
+    marks = CH4_PLUME.validate_marks({"q_kg_h": 850.0, "q_sigma_kg_h": 210.0, "p": 0.9})
+    assert (CH4_PLUME.size_of(marks), CH4_PLUME.size_sigma_of(marks)) == (850.0, 210.0)
+    assert CH4_PLUME.size.unit == "kg/h"
+
+
+def test_the_queue_weighs_a_plume_against_100_kg_h():
+    """π = p · v · log(1 + Q / 100) · (1 + n) for a fresh plume; one without a flux is as 100 kg/h."""
+    marks = {"p": 0.9, "viability": 0.8, "q_kg_h": 850.0}
+    pi = 0.9 * 0.8 * math.log(1 + 8.5)
+    assert repo.queue_priority(CH4_PLUME, marks, 0.0, False) == pytest.approx(pi)
+    assert repo.queue_priority(CH4_PLUME, marks, 0.0, True) == pytest.approx(2 * pi)
+    unquantified = {"p": 0.9, "viability": 0.8}
+    assert repo.queue_priority(CH4_PLUME, unquantified, 0.0, False) == pytest.approx(
+        0.72 * math.log(2)
+    )
 
 
 def test_found_through_its_entry_points():

@@ -6,6 +6,7 @@ import {
   clearShots, colorOf, counted, decode, encode, initialState, legend, longestFirst, looksPerMonth, medianWait, NEVER, open, presets, reachText, shotOf, sinceColor, SINCE, unseenCounts, valueText, waited, type ExplorerState,
 } from "../src/apps/explore/state.ts";
 import { moveWindow } from "../src/time.ts";
+import { AREA, FLUX } from "./sizes.ts";
 
 const TODAY = "2026-12-16";
 
@@ -37,6 +38,13 @@ test("the presets end today, and a season is the last full one", () => {
   assert.deepEqual(season("2027-03-01"), ["2026-12-01", "2027-03-01"]);
 });
 
+test("a detection limit's colours run over the range of its kind's sizes, in its unit", () => {
+  assert.deepEqual(legend("limit", FLUX).map((s) => s.from), ["80 kg/h", "664", "1248", "1832", "2416"]);
+  assert.equal(valueText("limit", 612.4, FLUX), "612 kg/h");
+  assert.deepEqual(legend("limit", AREA).map((s) => s.from), ["8.0 km²", "66.4", "124.8", "183.2", "241.6"]);
+  assert.equal(colorOf("limit", 100, AREA), legend("limit", AREA)[1]!.color);
+});
+
 test("another zoom keeps the window and the sensors", () => {
   const globe = { ...initialState(TODAY), sensors: ["EMIT"], stat: "gap" };
   const region = open(globe, { zoom: "region", region: "location:1" });
@@ -59,13 +67,13 @@ test("dragging the window keeps it in range and at least a day long", () => {
 });
 
 test("a cell's colour is its step in the legend, and never has its own", () => {
-  const steps = legend("revisit").map((s) => s.color);
-  assert.equal(colorOf("revisit", 2), steps[0]);
-  assert.equal(colorOf("revisit", 11), steps[1]);
-  assert.equal(colorOf("revisit", 400), steps[4]);
-  assert.equal(colorOf("unseen", 1), legend("unseen")[4]!.color);
-  assert.equal(colorOf("revisit", null), NEVER);
-  assert.deepEqual([valueText("unseen", 0.08), valueText("revisit", 8.18), valueText("gap", null)], ["8 %", "8.2 d", "never"]);
+  const steps = legend("revisit", FLUX).map((s) => s.color);
+  assert.equal(colorOf("revisit", 2, FLUX), steps[0]);
+  assert.equal(colorOf("revisit", 11, FLUX), steps[1]);
+  assert.equal(colorOf("revisit", 400, FLUX), steps[4]);
+  assert.equal(colorOf("unseen", 1, FLUX), legend("unseen", FLUX)[4]!.color);
+  assert.equal(colorOf("revisit", null, FLUX), NEVER);
+  assert.deepEqual([valueText("unseen", 0.08, FLUX), valueText("revisit", 8.18, FLUX), valueText("gap", null, FLUX)], ["8 %", "8.2 d", "never"]);
 });
 
 const REACH: Reach = {
@@ -91,8 +99,8 @@ test("the size of a leak picks the satellites that can see it, unless some are n
 
 test("the line under the groups names the satellites that saw anything, and how weak a leak", () => {
   // PRISMA has no catalog and no plume here, so it is not named
-  assert.equal(reachText(["EnMAP", "PRISMA", "EMIT"], "small", REACH, ["EMIT", "EnMAP"]), "Counting EnMAP and EMIT. Nine in ten of the plumes reported from EMIT are above 610 kg/h.");
-  assert.match(reachText(["EMIT", "Sentinel-2", "Landsat"], "large", REACH, []), /from Sentinel-2 are above 2,400 kg\/h/);
+  assert.equal(reachText(["EnMAP", "PRISMA", "EMIT"], "small", REACH, ["EMIT", "EnMAP"], FLUX), "Counting EnMAP and EMIT. Nine in ten of the plumes reported from EMIT are above 610 kg/h.");
+  assert.match(reachText(["EMIT", "Sentinel-2", "Landsat"], "large", REACH, [], FLUX), /from Sentinel-2 are above 2,400 kg\/h/);
 });
 
 const row = (id: number, days: number | null) => ({ id, since_clear: days === null ? null : { value: days, kind: "estimate", rests_on: "x" } }) as SourceRow;

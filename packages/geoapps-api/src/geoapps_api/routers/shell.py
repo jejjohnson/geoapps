@@ -1,5 +1,6 @@
 """What every app reads: health, counts, the instance's config, the event kinds, sensors and datasets (for map credits)."""
 
+from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter
@@ -43,6 +44,7 @@ def list_kinds():
             geometry=k.geometry,
             validation=k.validation,
             entities=list(k.entities),
+            size=None if k.size is None else S.SizeOut(**asdict(k.size)),
             marks_schema=k.marks.model_json_schema(),
         )
         for k in all_kinds()

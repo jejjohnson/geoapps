@@ -223,12 +223,12 @@ i.dot-not_searched { opacity: 0.5; }
 details.card { display: block; }
 details.card > summary { font-weight: 650; }
 details.card[open] > * + * { margin-top: 8px; }
-.flux, .tb { width: 100%; display: block; }
-.flux { cursor: pointer; flex: none; }
-.flux text, .tb text { fill: var(--muted); font-size: 12px; }
-.flux-dot { fill: var(--mark); stroke: var(--mark); opacity: 0.5; }
-.flux-dot.on { opacity: 1; }
-.flux-dot circle { stroke: var(--panel); }
+.sizes-chart, .tb { width: 100%; display: block; }
+.sizes-chart { cursor: pointer; flex: none; }
+.sizes-chart text, .tb text { fill: var(--muted); font-size: 12px; }
+.size-dot { fill: var(--mark); stroke: var(--mark); opacity: 0.5; }
+.size-dot.on { opacity: 1; }
+.size-dot circle { stroke: var(--panel); }
 .filterbox { position: absolute; left: 12px; top: 10px; z-index: 2; max-width: calc(100% - 24px); }
 .filterbox > .btn { background: var(--panel); min-height: 36px; }
 .filters {

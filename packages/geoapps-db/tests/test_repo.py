@@ -92,9 +92,8 @@ def test_e4_only_validated_reaches_alerts(session):
 
 
 def test_watch_flux_threshold_and_kind(session):
-    repo.create_watch(
-        session, owner="eman", name="big only", geometry=square(-103.5, 31.9, 0.05), min_q_kg_h=1000
-    )
+    pad = {"owner": "eman", "geometry": square(-103.5, 31.9, 0.05)}
+    repo.create_watch(session, **pad, name="big only", kind="ch4_plume", min_size=1000)
     det = add(session)  # 850 kg/h, below the threshold
     repo.record_verdict(session, det.id, verdict="confirm", analyst="eman")
     assert repo.record_verdict(session, det.id, verdict="confirm", analyst="ana").alerts_raised == 0

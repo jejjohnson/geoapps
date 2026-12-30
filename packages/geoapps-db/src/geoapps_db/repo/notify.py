@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from geoapps_core import ALERT_FROM, SAME_PASS, get_kind
 from geoapps_db.models import Alert, Detection, Feedback, Outbox, Source, Watch
-from geoapps_db.repo._util import as_geojson, collection, geom, iso
+from geoapps_db.repo._util import as_geojson, collection, geom, iso, sized
 from geoapps_db.repo.coverage import SourceState
 
 
@@ -20,11 +20,17 @@ def create_watch(
     name: str,
     geometry: dict[str, Any],
     kind: str | None = None,
-    min_q_kg_h: float | None = None,
+    min_size: float | None = None,
 ) -> Watch:
-    if kind is not None:
-        get_kind(kind)
-    watch = Watch(owner=owner, name=name, geom=geom(geometry), kind=kind, min_q_kg_h=min_q_kg_h)
+    """A watch over an area; ``min_size`` is in its kind's unit, so it needs a kind that has a size."""
+    size = None if kind is None else get_kind(kind).size
+    if min_size is not None and size is None:
+        raise ValueError(
+            "a minimum size needs an event kind to give its unit"
+            if kind is None
+            else f"{kind!r} has no size, so a watch of it takes no minimum"
+        )
+    watch = Watch(owner=owner, name=name, geom=geom(geometry), kind=kind, min_size=min_size)
     session.add(watch)
     session.flush()
     return watch
@@ -43,7 +49,7 @@ def watches_geojson(session: Session, owner: str | None = None) -> dict[str, Any
                 "owner": w.owner,
                 "name": w.name,
                 "kind": w.kind,
-                "min_q_kg_h": w.min_q_kg_h,
+                "min_size": w.min_size,
             },
         }
         for w, g in session.execute(stmt).all()
@@ -88,6 +94,7 @@ def list_alerts(
                 "observed_at": iso(obs),
                 "source_id": source_id,
                 **(marks or {}),
+                **sized(kind, marks),
             },
             "source": None if a.source_id is None else {"id": a.source_id, "name": source},
             "since": iso(a.since),

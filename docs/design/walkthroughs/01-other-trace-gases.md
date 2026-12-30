@@ -88,8 +88,7 @@ A typical watch: "any validated NO₂ plume at facilities in this country above 
 ## 8. In geoapps today
 
 - **Works now:** the data model, validation, events by gap rule, attribution and watches, unchanged.
-- **To add:** one `register_kind` per gas with its marks; an importer for TROPOMI L2 columns (or a plume list); unit-aware display; the cross-sectional flux operator in GeoStack (plumax).
-- **Watch out:** the watch rule's `min_q_kg_h` field is methane-shaped; watches should compare against the kind's own flux mark.
+- **To add:** one `register_kind` per gas with its marks and its flux as the `size`, which gives watches, the queue and the screen its unit; an importer for TROPOMI L2 columns (or a plume list); the cross-sectional flux operator in GeoStack (plumax).
 
 ## 9. Open questions
 

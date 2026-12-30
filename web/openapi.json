@@ -3076,7 +3076,7 @@
             "type": "integer",
             "title": "N Detections"
           },
-          "q_mean_kg_h": {
+          "size_mean": {
             "anyOf": [
               {
                 "type": "number"
@@ -3085,9 +3085,10 @@
                 "type": "null"
               }
             ],
-            "title": "Q Mean Kg H"
+            "title": "Size Mean",
+            "description": "Mean size, in the unit of the kind's size"
           },
-          "q_sigma_kg_h": {
+          "size_sigma": {
             "anyOf": [
               {
                 "type": "number"
@@ -3096,7 +3097,7 @@
                 "type": "null"
               }
             ],
-            "title": "Q Sigma Kg H"
+            "title": "Size Sigma"
           },
           "source_id": {
             "anyOf": [
@@ -3130,8 +3131,8 @@
           "t_c",
           "t_d",
           "n_detections",
-          "q_mean_kg_h",
-          "q_sigma_kg_h"
+          "size_mean",
+          "size_sigma"
         ],
         "title": "EventOut"
       },
@@ -3494,6 +3495,17 @@
             "type": "array",
             "title": "Entities"
           },
+          "size": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SizeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for a kind that has no size"
+          },
           "marks_schema": {
             "additionalProperties": true,
             "type": "object",
@@ -3507,6 +3519,7 @@
           "geometry",
           "validation",
           "entities",
+          "size",
           "marks_schema"
         ],
         "title": "KindOut"
@@ -3562,7 +3575,7 @@
               }
             ],
             "title": "Strength",
-            "description": "In the kind's limit mark (kg/h for methane)"
+            "description": "In the unit of the kind's size"
           },
           "able": {
             "items": {
@@ -3858,6 +3871,18 @@
       },
       "Reach": {
         "properties": {
+          "event_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Kind",
+            "description": "Of most sources; None without any"
+          },
           "sensors": {
             "items": {
               "$ref": "#/components/schemas/SensorReachOut"
@@ -3881,6 +3906,7 @@
         },
         "type": "object",
         "required": [
+          "event_kind",
           "sensors",
           "newest_plume"
         ],
@@ -4410,7 +4436,7 @@
             },
             "type": "object",
             "title": "Detection Limits",
-            "description": "Nominal limit per kind, in its limit mark"
+            "description": "Nominal limit per kind, in the unit of its size"
           },
           "n_detections": {
             "type": "integer",
@@ -4442,7 +4468,7 @@
           "strength": {
             "type": "number",
             "title": "Strength",
-            "description": "Nine in ten of its plumes are stronger (limit mark)"
+            "description": "Nine in ten of its plumes are stronger, in the unit of the kind's size"
           },
           "plumes": {
             "type": "integer",
@@ -4484,6 +4510,55 @@
           "on"
         ],
         "title": "SensorSwitch"
+      },
+      "SizeOut": {
+        "properties": {
+          "mark": {
+            "type": "string",
+            "title": "Mark"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "What people call it, e.g. \"Flux\""
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "typical": {
+            "type": "number",
+            "title": "Typical",
+            "description": "What the queue and the map weigh a size against"
+          },
+          "sigma_mark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigma Mark"
+          },
+          "digits": {
+            "type": "integer",
+            "title": "Digits",
+            "description": "Decimals a size is shown with"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mark",
+          "name",
+          "unit",
+          "typical",
+          "sigma_mark",
+          "digits"
+        ],
+        "title": "SizeOut",
+        "description": "How to read an event's size: which mark it is, and its unit."
       },
       "SourceDetail": {
         "properties": {
@@ -4630,7 +4705,7 @@
             "type": "string",
             "title": "Observed At"
           },
-          "q_kg_h": {
+          "size": {
             "anyOf": [
               {
                 "type": "number"
@@ -4639,9 +4714,10 @@
                 "type": "null"
               }
             ],
-            "title": "Q Kg H"
+            "title": "Size",
+            "description": "In the unit of the kind's size"
           },
-          "q_sigma_kg_h": {
+          "size_sigma": {
             "anyOf": [
               {
                 "type": "number"
@@ -4650,7 +4726,7 @@
                 "type": "null"
               }
             ],
-            "title": "Q Sigma Kg H"
+            "title": "Size Sigma"
           },
           "sensor_id": {
             "anyOf": [
@@ -4680,8 +4756,8 @@
           "id",
           "status",
           "observed_at",
-          "q_kg_h",
-          "q_sigma_kg_h",
+          "size",
+          "size_sigma",
           "sensor_id",
           "event_id"
         ],
@@ -4691,6 +4767,10 @@
         "properties": {
           "row": {
             "$ref": "#/components/schemas/SourceRow"
+          },
+          "event_kind": {
+            "type": "string",
+            "title": "Event Kind"
           },
           "passes": {
             "items": {
@@ -4718,6 +4798,7 @@
         "type": "object",
         "required": [
           "row",
+          "event_kind",
           "passes",
           "since",
           "last_plume"
@@ -4781,7 +4862,7 @@
               }
             ],
             "title": "Strength",
-            "description": "Its plume's, in the kind's limit mark"
+            "description": "Its plume's, in the unit of the kind's size"
           }
         },
         "type": "object",
@@ -5250,7 +5331,7 @@
             ],
             "title": "Kind"
           },
-          "min_q_kg_h": {
+          "min_size": {
             "anyOf": [
               {
                 "type": "number",
@@ -5260,9 +5341,11 @@
                 "type": "null"
               }
             ],
-            "title": "Min Q Kg H"
+            "title": "Min Size",
+            "description": "In the unit of the kind's size, so it needs a kind"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "required": [
           "name",

@@ -66,7 +66,7 @@ from geoapps_core.kinds import PublishPolicy, extend_kind
 extend_kind("ch4_plume", publish=PublishPolicy(allowed=True, delay_hours=72))
 ```
 
-`extend_kind(name, **changes)` replaces the registered kind with `dataclasses.replace(kind, **changes)`. Only the policy fields may change (`title`, `validation`, `publish`). The marks, the geometry, the link rule, the entities and the limit mark define the rows a kind writes, so changing them from outside would make the same table mean different things on two instances; `extend_kind` refuses them. Extensions load after every kind, and extending a kind that is not installed is an error rather than a silent no-op. When two extensions change the same field the one loaded last wins, and entry-point order is nothing to build on, so plug-ins should not overlap.
+`extend_kind(name, **changes)` replaces the registered kind with `dataclasses.replace(kind, **changes)`. Only the policy fields may change (`title`, `validation`, `publish`). The marks, the geometry, the link rule, the entities and the size define the rows a kind writes, so changing them from outside would make the same table mean different things on two instances; `extend_kind` refuses them. Extensions load after every kind, and extending a kind that is not installed is an error rather than a silent no-op. When two extensions change the same field the one loaded last wins, and entry-point order is nothing to build on, so plug-ins should not overlap.
 
 ### Routers
 
@@ -106,7 +106,7 @@ registerApp(...coreApps);
 registerApp({ id: "outreach", label: "Outreach", Panel: OutreachPanel });
 ```
 
-Each panel receives a `ShellContext`: the configuration, the user, the map's bounds and zoom, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets), the selection, and `select`, `setSelected`, `selectSource`, `focus`, `setTab`, `changed(message)`, `say(message)`, the map overlays (`setScenes`, `setCogTiles`, `setCells`), and `setStage`, which draws the panel's own layers in place of the shared ones until it is set to null. A panel may also draw over the map and along the bottom of the page, with a React portal into `mapSlot` and `bottomSlot`. Apps are drawn in registration order, with Jobs last, which belongs to the shell. geoapps' own `web/` is then the smallest plug-in of all, the four core apps and nothing else. A plug-in's web build is its own Vite app, and generates its types from the OpenAPI schema of an API with the plug-in installed.
+Each panel receives a `ShellContext`: the configuration, the user, the map's bounds and zoom, the shared layers (detections, the queue, sources, facilities, watches, alerts, datasets), the installed event kinds, the selection, and `select`, `setSelected`, `selectSource`, `focus`, `setTab`, `changed(message)`, `say(message)`, the map overlays (`setScenes`, `setCogTiles`, `setCells`), and `setStage`, which draws the panel's own layers in place of the shared ones until it is set to null. A panel may also draw over the map and along the bottom of the page, with a React portal into `mapSlot` and `bottomSlot`. Apps are drawn in registration order, with Jobs last, which belongs to the shell. geoapps' own `web/` is then the smallest plug-in of all, the four core apps and nothing else. A plug-in's web build is its own Vite app, and generates its types from the OpenAPI schema of an API with the plug-in installed.
 
 ## What a plug-in may not do
 

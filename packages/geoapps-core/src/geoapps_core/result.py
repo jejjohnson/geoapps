@@ -69,7 +69,7 @@ class Look(BaseModel):
     detection_limit: float | None = Field(
         default=None,
         ge=0,
-        description="Smallest value of the kind's limit mark this look could see here",
+        description="Smallest size this look could see here, in the unit of the kind's size",
     )
     pixel_size_m: float | None = Field(default=None, gt=0)
     conditions: dict[str, Any] = Field(

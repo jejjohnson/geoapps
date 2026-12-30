@@ -984,10 +984,13 @@ export interface components {
             t_d: string | null;
             /** N Detections */
             n_detections: number;
-            /** Q Mean Kg H */
-            q_mean_kg_h: number | null;
-            /** Q Sigma Kg H */
-            q_sigma_kg_h: number | null;
+            /**
+             * Size Mean
+             * @description Mean size, in the unit of the kind's size
+             */
+            size_mean: number | null;
+            /** Size Sigma */
+            size_sigma: number | null;
             /** Source Id */
             source_id?: number | null;
             /** Kind */
@@ -1134,6 +1137,8 @@ export interface components {
             validation: string;
             /** Entities */
             entities: string[];
+            /** @description None for a kind that has no size */
+            size: components["schemas"]["SizeOut"] | null;
             /** Marks Schema */
             marks_schema: {
                 [key: string]: unknown;
@@ -1169,7 +1174,7 @@ export interface components {
             sensor: string;
             /**
              * Strength
-             * @description In the kind's limit mark (kg/h for methane)
+             * @description In the unit of the kind's size
              */
             strength: number | null;
             /**
@@ -1297,6 +1302,11 @@ export interface components {
         };
         /** Reach */
         Reach: {
+            /**
+             * Event Kind
+             * @description Of most sources; None without any
+             */
+            event_kind: string | null;
             /** Sensors */
             sensors: components["schemas"]["SensorReachOut"][];
             /**
@@ -1515,7 +1525,7 @@ export interface components {
             n_bands: number | null;
             /**
              * Detection Limits
-             * @description Nominal limit per kind, in its limit mark
+             * @description Nominal limit per kind, in the unit of its size
              */
             detection_limits: {
                 [key: string]: number;
@@ -1532,7 +1542,7 @@ export interface components {
             sensor: string;
             /**
              * Strength
-             * @description Nine in ten of its plumes are stronger (limit mark)
+             * @description Nine in ten of its plumes are stronger, in the unit of the kind's size
              */
             strength: number;
             /**
@@ -1552,6 +1562,33 @@ export interface components {
             sensor: string;
             /** On */
             on: boolean;
+        };
+        /**
+         * SizeOut
+         * @description How to read an event's size: which mark it is, and its unit.
+         */
+        SizeOut: {
+            /** Mark */
+            mark: string;
+            /**
+             * Name
+             * @description What people call it, e.g. "Flux"
+             */
+            name: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Typical
+             * @description What the queue and the map weigh a size against
+             */
+            typical: number;
+            /** Sigma Mark */
+            sigma_mark: string | null;
+            /**
+             * Digits
+             * @description Decimals a size is shown with
+             */
+            digits: number;
         };
         /** SourceDetail */
         SourceDetail: {
@@ -1597,10 +1634,13 @@ export interface components {
             status: string;
             /** Observed At */
             observed_at: string;
-            /** Q Kg H */
-            q_kg_h: number | null;
-            /** Q Sigma Kg H */
-            q_sigma_kg_h: number | null;
+            /**
+             * Size
+             * @description In the unit of the kind's size
+             */
+            size: number | null;
+            /** Size Sigma */
+            size_sigma: number | null;
             /** Sensor Id */
             sensor_id: number | null;
             /** Event Id */
@@ -1612,6 +1652,8 @@ export interface components {
          */
         SourceLooks: {
             row: components["schemas"]["SourceRow"];
+            /** Event Kind */
+            event_kind: string;
             /**
              * Passes
              * @description Of every sensor in the window, oldest first
@@ -1650,7 +1692,7 @@ export interface components {
             scene_cloud: number | null;
             /**
              * Strength
-             * @description Its plume's, in the kind's limit mark
+             * @description Its plume's, in the unit of the kind's size
              */
             strength: number | null;
         };
@@ -1810,8 +1852,11 @@ export interface components {
             };
             /** Kind */
             kind?: string | null;
-            /** Min Q Kg H */
-            min_q_kg_h?: number | null;
+            /**
+             * Min Size
+             * @description In the unit of the kind's size, so it needs a kind
+             */
+            min_size?: number | null;
         };
         /** WatchOut */
         WatchOut: {

@@ -1,15 +1,18 @@
 // The Sources app's levels and time bar; run with `npm test` in web/.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { KindOut } from "../src/api/client.ts";
 import {
   activeSources, around, barRange, groups, hexagons, kept, nearest, NO_GROUP, perMonth, plumesOf, presets, ranked, showing, sourcesOf, within,
 } from "../src/apps/attribute/view.ts";
+import { AREA, FLUX } from "./sizes.ts";
 
+const KINDS = [{ name: "plume", size: FLUX }, { name: "patch", size: AREA }] as KindOut[];
 const source = (id: number, lon: number, lat: number, properties = {}) => ({
-  type: "Feature" as const, id, geometry: { type: "Point", coordinates: [lon, lat] }, properties: { name: `S${id}`, ...properties },
+  type: "Feature" as const, id, geometry: { type: "Point", coordinates: [lon, lat] }, properties: { name: `S${id}`, event_kind: "plume", ...properties },
 });
-const plume = (id: number, source_id: number | null, day: string, q_kg_h: number | null, properties = {}) => ({
-  type: "Feature" as const, id, geometry: null, properties: { source_id, observed_at: `${day}T10:00:00Z`, q_kg_h, status: "validated", sensor: "EMIT", ...properties },
+const plume = (id: number, source_id: number | null, day: string, size: number | null, properties = {}) => ({
+  type: "Feature" as const, id, geometry: null, properties: { source_id, observed_at: `${day}T10:00:00Z`, size, status: "validated", sensor: "EMIT", ...properties },
 });
 
 const sources = sourcesOf([
@@ -17,7 +20,7 @@ const sources = sourcesOf([
   source(2, -103.4, 31.9, { country: "United States", basin: "Permian", sector: "Oil and Gas" }),
   source(3, 54, 39, { country: "Turkmenistan", basin: "South Caspian", sector: "Oil and Gas" }),
   source(4, 77, 28, { country: "India", basin: null, sector: "Waste" }),
-]);
+], KINDS);
 // newest first, as the API sends them
 const plumes = plumesOf([
   plume(16, null, "2026-11-23", 9000),
@@ -53,11 +56,18 @@ test("filters leave out statuses, sensors and the sources' sectors", () => {
   assert.deepEqual(ids(kept(plumes, sources, { statuses: ["rejected"], sectors: ["Waste"], sensors: ["Sentinel-2"] })), [10, 12, 14, 16]);
 });
 
-test("a source's flux is the mean over its quantified plumes, and one never quantified ranks last", () => {
+test("a source's size is the mean over its measured plumes, and one never measured ranks last", () => {
   const active = activeSources(plumes, sources);
   assert.equal(active.length, 4); // the plume with no source is under none
-  assert.deepEqual(ranked(active, "flux").map((a) => [a.source.id, a.q]), [[2, 2000], [4, 500], [1, 300], [3, null]]);
+  assert.deepEqual(ranked(active, "size").map((a) => [a.source.id, a.mean]), [[2, 2000], [4, 500], [1, 300], [3, null]]);
   assert.deepEqual(ranked(active, "plumes").map((a) => a.source.id), [2, 1, 4, 3]);
+});
+
+test("sources of two kinds rank by how many times their own typical size they are", () => {
+  const two = sourcesOf([source(1, 0, 0, { event_kind: "plume" }), source(2, 1, 1, { event_kind: "patch" })], KINDS);
+  // 500 kg/h is 5 times the typical flux, and 80 km² 8 times the typical area
+  const active = activeSources(plumesOf([plume(1, 1, "2026-01-01", 500), plume(2, 2, "2026-01-01", 80)]), two);
+  assert.deepEqual(ranked(active, "size").map((a) => a.source.id), [2, 1]);
 });
 
 test("sources outside every basin are a group of their own, listed last", () => {

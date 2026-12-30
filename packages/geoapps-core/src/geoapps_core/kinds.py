@@ -1,8 +1,8 @@
 """Event kinds (workstream L).
 
 The core stores detections, events and labels without knowing what they
-measure. Each phenomenon plugs in as an ``EventKind``: its marks schema, how
-detections join into events, which entities it may be attributed to, and its
+measure. Each phenomenon plugs in as an ``EventKind``: its marks schema, which mark
+is its size, how detections join into events, which entities it may be attributed to, and its
 publication policy. Core tables and apps never branch on a kind's name.
 
 Each kind is a package of its own under ``kinds/`` that registers itself
@@ -16,10 +16,11 @@ A plug-in may change the policies of a kind it does not own through the
 asks ``get_kind`` rather than holding the module's constant.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from importlib.metadata import entry_points
 from threading import RLock
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -36,6 +37,26 @@ class PublishPolicy:
 
 
 @dataclass(frozen=True)
+class Size:
+    """How large an event of a kind is: the mark that measures it, and how to read the number.
+
+    The queue, watches, events, the map and the labels on screen read this, so none of them
+    knows a kind's unit. A look's detection limit is in the same unit.
+    """
+
+    mark: str  # "q_kg_h"
+    name: str  # what people call it: "Flux", "Area"
+    unit: str  # as shown after a number: "kg/h", "km²"
+    typical: float  # S_ref: the queue weighs an event, and the map draws it, against this size
+    sigma_mark: str | None = None  # the mark that holds its uncertainty
+    digits: int = 0  # decimals a size is shown with
+
+    def __post_init__(self) -> None:
+        if not self.typical > 0:
+            raise ValueError(f"a typical size must be above 0, not {self.typical}")
+
+
+@dataclass(frozen=True)
 class EventKind:
     name: str  # "ch4_plume", "oil_spill", ...
     title: str
@@ -45,16 +66,33 @@ class EventKind:
     entities: tuple[str, ...]  # node types it may be attributed to
     validation: Validation = "per_snapshot"
     publish: PublishPolicy = field(default_factory=PublishPolicy)
-    # the mark a look's detection limit is expressed in (e.g. q_kg_h): a look with limit L
-    # could have seen any snapshot whose limit_mark ≥ L, which is what persistence counts
-    limit_mark: str | None = None
-    # a sensor whose events, taken over the world, reach below this, in limit_mark, is one that sees
-    # small events;
-    # None where the kind draws no such line
+    # which mark is the event's size; None where the kind has none, and then a watch of it takes no
+    # minimum and the queue does not weigh it. A look with detection limit L could have seen any
+    # snapshot of size ≥ L, which is what persistence counts
+    size: Size | None = None
+    # a sensor whose events, taken over the world, reach below this size is one that sees small
+    # events; None where the kind draws no such line
     fine_below: float | None = None
     # two analysts' outlines agree, so a second verdict confirms the first, when
     # IoU(a, b) ≥ agreement_iou (#129); 0.5 is the label carry-over threshold (E1)
     agreement_iou: float = 0.5
+
+    def __post_init__(self) -> None:
+        if self.size is None:
+            return
+        for mark in (self.size.mark, self.size.sigma_mark):
+            if mark is not None and mark not in self.marks.model_fields:
+                raise ValueError(f"the size of {self.name!r} names {mark!r}, which is not a mark")
+
+    def size_of(self, marks: Mapping[str, Any]) -> float | None:
+        """How large an event with these marks is, in ``size.unit``; None if nobody measured it."""
+        return None if self.size is None else marks.get(self.size.mark)
+
+    def size_sigma_of(self, marks: Mapping[str, Any]) -> float | None:
+        """The uncertainty of ``size_of``, in the same unit."""
+        if self.size is None or self.size.sigma_mark is None:
+            return None
+        return marks.get(self.size.sigma_mark)
 
     def validate_marks(self, marks: dict) -> dict:
         """Raise pydantic.ValidationError if the marks do not fit this kind; drop unset fields."""
@@ -108,7 +146,7 @@ def extend_kind(name: str, **changes) -> EventKind:
     """Change the policies of a registered kind, for a plug-in that does not own it.
 
     Only ``POLICY_FIELDS`` may change. The marks, geometry, link rule, entities and
-    limit mark define what the kind stores, so changing them from outside would make
+    size define what the kind stores, so changing them from outside would make
     one kind name mean different rows on two instances.
 
     Raises:

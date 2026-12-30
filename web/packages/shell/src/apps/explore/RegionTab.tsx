@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { api, type SatelliteOut, type Reach } from "../../api/client";
 import type { ShellContext } from "../../context";
+import type { Size } from "../../text";
 import { NumberWithBadge } from "../../Provenance";
 import { CellMap } from "./CellMap";
 import { ScenesView } from "./ScenesView";
@@ -18,6 +19,8 @@ type Props = {
   /** Whether those are known: the region's plumes say which sensors see small leaks. */
   ready: boolean;
   reach: Reach | null;
+  /** How a detection limit is read. */
+  size: Size;
   /** Which satellites count, in a line. */
   counting: string;
   /** The sensors whose catalogs were searched: the ones that can be switched on. */
@@ -30,7 +33,7 @@ type Props = {
 };
 
 /** A region: which of its sources were seen, how well it is seen and what monitors it, or its overpasses. */
-export function RegionTab({ shell, state, ready, reach, counting, searched, satellites, onSource, onStat, onMonitored }: Props) {
+export function RegionTab({ shell, state, ready, reach, size, counting, searched, satellites, onSource, onStat, onMonitored }: Props) {
   const { region, t0, t1, sensors, stat } = state;
   const [view, setView] = useState<keyof typeof VIEWS>("sources");
   const [picked, setPicked] = useState<string | null>(null);
@@ -131,7 +134,7 @@ export function RegionTab({ shell, state, ready, reach, counting, searched, sate
       {view === "scenes" && <ScenesView shell={shell} state={state} satellites={satellites} />}
       {view === "statistics" && (
         <>
-          <CellMap shell={shell} state={state} map={seen?.map ?? null} picked={picked} onPick={onPick} onStat={onStat} />
+          <CellMap shell={shell} state={state} map={seen?.map ?? null} size={size} picked={picked} onPick={onPick} onStat={onStat} />
           {rows ? <SourceTable rows={rows} onSource={onSource} /> : !rowsError && <p className="empty">Loading…</p>}
         </>
       )}

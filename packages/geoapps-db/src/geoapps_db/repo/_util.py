@@ -9,6 +9,8 @@ from geoalchemy2 import functions as gf
 from sqlalchemy import cast, func
 from sqlalchemy.dialects.postgresql import JSON
 
+from geoapps_core import get_kind
+
 
 def geom(geojson: dict[str, Any]):
     """GeoJSON dict (EPSG:4326) → a PostGIS geometry expression."""
@@ -36,3 +38,12 @@ def iso(t: datetime | None) -> str | None:
 
 def collection(features) -> dict[str, Any]:
     return {"type": "FeatureCollection", "features": list(features)}
+
+
+def sized(kind: str, marks: dict[str, Any] | None) -> dict[str, float | None]:
+    """A detection's size and its uncertainty under names every kind shares, for the wire."""
+    try:
+        found = get_kind(kind)
+    except KeyError:  # rows of a kind that is no longer installed are still listed
+        return {"size": None, "size_sigma": None}
+    return {"size": found.size_of(marks or {}), "size_sigma": found.size_sigma_of(marks or {})}

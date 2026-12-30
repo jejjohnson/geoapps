@@ -4,13 +4,14 @@ from datetime import datetime
 from typing import Any
 
 from geoalchemy2 import Geography
-from sqlalchemy import case, cast, func, select, update
+from sqlalchemy import case, cast, func, null, select, update
 from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from geoapps_core import kinds
 from geoapps_db.models import Detection, Event, Facility, RefArea, Sensor, Source
-from geoapps_db.repo._util import as_geojson, collection, geography_at, geom, iso, point
+from geoapps_db.repo._util import as_geojson, collection, geography_at, geom, iso, point, sized
 from geoapps_db.repo.core import add_xref, xref_lookup
 
 
@@ -128,6 +129,16 @@ def refresh_source_seen(session: Session, source_ids: list[int] | None = None) -
     )
 
 
+def _size():
+    """A detection's size in SQL, in its kind's unit; NULL where the kind has none."""
+    whens = [
+        (Detection.kind == k.name, Detection.marks[k.size.mark].as_float())
+        for k in kinds()
+        if k.size
+    ]
+    return case(*whens) if whens else null()
+
+
 def _source_stats():
     return (
         select(
@@ -135,9 +146,7 @@ def _source_stats():
             func.count().label("n"),
             func.count().filter(Detection.status == "validated").label("n_validated"),
             func.count().filter(Detection.status == "predicted").label("n_predicted"),
-            func.max(
-                case((Detection.status != "rejected", (Detection.marks["q_kg_h"].as_float())))
-            ).label("q_max"),
+            func.max(case((Detection.status != "rejected", _size()))).label("size_max"),
         )
         .where(Detection.source_id.is_not(None))
         .group_by(Detection.source_id)
@@ -167,7 +176,7 @@ def sources_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
             st.c.n,
             st.c.n_validated,
             st.c.n_predicted,
-            st.c.q_max,
+            st.c.size_max,
             _source_basin(),
         )
         .outerjoin(st, st.c.source_id == Source.id)
@@ -181,6 +190,7 @@ def sources_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
             "geometry": g,
             "properties": {
                 "name": s.name,
+                "event_kind": s.event_kind,
                 "source_type": s.source_type,
                 "sector": s.sector,
                 "country": s.country,
@@ -191,10 +201,10 @@ def sources_geojson(session: Session, limit: int = 20000) -> dict[str, Any]:
                 "n_detections": n or 0,
                 "n_validated": nv or 0,
                 "n_predicted": npd or 0,
-                "q_max_kg_h": q,
+                "size_max": size_max,
             },
         }
-        for s, g, n, nv, npd, q, basin_name in rows
+        for s, g, n, nv, npd, size_max, basin_name in rows
     )
 
 
@@ -216,6 +226,7 @@ def source_detail(session: Session, source_id: int) -> dict[str, Any] | None:
     dets = session.execute(
         select(
             Detection.id,
+            Detection.kind,
             Detection.status,
             Detection.observed_at,
             Detection.marks,
@@ -245,8 +256,7 @@ def source_detail(session: Session, source_id: int) -> dict[str, Any] | None:
                 "id": d.id,
                 "status": d.status,
                 "observed_at": iso(d.observed_at),
-                "q_kg_h": (d.marks or {}).get("q_kg_h"),
-                "q_sigma_kg_h": (d.marks or {}).get("q_sigma_kg_h"),
+                **sized(d.kind, d.marks),
                 "sensor_id": d.sensor_id,
                 "event_id": d.event_id,
             }
@@ -261,14 +271,15 @@ def source_detail(session: Session, source_id: int) -> dict[str, Any] | None:
 def event_dict(e: Event) -> dict[str, Any]:
     return {
         "id": e.id,
+        "kind": e.kind,
         "status": e.status,
         "t_a": iso(e.t_a),
         "t_b": iso(e.t_b),
         "t_c": iso(e.t_c),
         "t_d": iso(e.t_d),
         "n_detections": e.n_detections,
-        "q_mean_kg_h": e.q_mean_kg_h,
-        "q_sigma_kg_h": e.q_sigma_kg_h,
+        "size_mean": e.size_mean,
+        "size_sigma": e.size_sigma,
     }
 
 

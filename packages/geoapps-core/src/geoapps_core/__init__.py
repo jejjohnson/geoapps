@@ -41,7 +41,7 @@ from geoapps_core.coverage import (
 )
 from geoapps_core.events import RateEstimate, bounds, chain_by_gap, inverse_variance_mean
 from geoapps_core.frames import FrameSpan, clip_spans, disk_sees, parse_spans, split_view
-from geoapps_core.kinds import EventKind, extend_kind, get_kind, kinds, register_kind
+from geoapps_core.kinds import EventKind, Size, extend_kind, get_kind, kinds, register_kind
 from geoapps_core.masks import iou, label_carries_over
 from geoapps_core.monitoring import (
     ALERT_FROM,
@@ -101,6 +101,7 @@ __all__ = [
     "RecipeRef",
     "Rung",
     "SceneResult",
+    "Size",
     "SnapshotRef",
     "SourceLook",
     "Status",

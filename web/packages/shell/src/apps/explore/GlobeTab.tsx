@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { api, type RegionOut } from "../../api/client";
 import type { ShellContext } from "../../context";
+import type { Size } from "../../text";
 import { CellMap } from "./CellMap";
 import type { ExplorerState } from "./state";
 import { useLoad } from "./useLoad";
@@ -8,13 +9,15 @@ import { useLoad } from "./useLoad";
 type Props = {
   shell: ShellContext;
   state: ExplorerState;
+  /** How a detection limit is read. */
+  size: Size;
   regions: RegionOut[];
   onRegion: (r: RegionOut) => void;
   onStat: (stat: string) => void;
 };
 
 /** The globe: coverage everywhere a catalog was searched; a click on a cell opens its region. */
-export function GlobeTab({ shell, state, regions, onRegion, onStat }: Props) {
+export function GlobeTab({ shell, state, size, regions, onRegion, onStat }: Props) {
   const { t0, t1, sensors, stat } = state;
   const { data, error } = useLoad(
     () => api.explorerCoverage({ t0, t1, sensors, stat }),
@@ -35,7 +38,7 @@ export function GlobeTab({ shell, state, regions, onRegion, onStat }: Props) {
   return (
     <>
       {error && <p className="error">{error}</p>}
-      <CellMap shell={shell} state={state} map={data} picked={picked} onPick={onPick} onStat={onStat} />
+      <CellMap shell={shell} state={state} map={data} size={size} picked={picked} onPick={onPick} onStat={onStat} />
       {regionsAt(picked).length > 0 && (
         <ul className="list">
           {regionsAt(picked).map((r) => (

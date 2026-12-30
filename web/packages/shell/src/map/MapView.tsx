@@ -1,9 +1,10 @@
 import maplibregl, { type GeoJSONSource, type MapGeoJSONFeature, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef } from "react";
-import type { BBox, FeatureCollection } from "../api/client";
+import type { BBox, FeatureCollection, KindOut } from "../api/client";
 import type { CellLayer, MapStage, StagePick, TileLayer } from "../context";
 import { env } from "../env";
+import { relativeSize, sizeOfKind } from "../text";
 import { basemapStyle, type BasemapId } from "./basemaps";
 
 export const STATUS_COLOR = { predicted: "#d97706", validated: "#059669", rejected: "#9ca3af" } as const;
@@ -56,6 +57,7 @@ function numberImage(n: string): ImageData {
 type Props = {
   basemap: BasemapId;
   detections: FeatureCollection;
+  kinds: KindOut[];
   sources: FeatureCollection;
   facilities: FeatureCollection;
   watches: FeatureCollection;
@@ -80,25 +82,28 @@ const asGeo = (fc: FeatureCollection) => fc as unknown as GeoJSON.FeatureCollect
 const WIDE_DEG = 0.2;
 const WIDE_MAX_ZOOM = 10;
 
-/** The detections with ``wide`` on each: whether its outline is wider than ``WIDE_DEG``. */
-function markWide(fc: FeatureCollection): FeatureCollection {
+/**
+ * The detections with, on each, ``wide``: whether its outline is wider than ``WIDE_DEG``, and
+ * ``relative_size``: how many times its kind's typical size it is, or null for one nobody measured.
+ */
+function prepared(fc: FeatureCollection, kinds: KindOut[]): FeatureCollection {
   const wide = (g: unknown) => {
     const b = geometryBounds(g);
     return b !== null && Math.max(b[2] - b[0], b[3] - b[1]) > WIDE_DEG;
   };
-  return { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, wide: wide(f.geometry) } })) };
+  return { ...fc, features: fc.features.map((f) => ({ ...f, properties: { ...f.properties, wide: wide(f.geometry), relative_size: relativeSize(f.properties?.size, sizeOfKind(kinds, f.properties?.kind)) } })) };
 }
 
 /**
- * A point plume's radius in pixels: it grows with flux, and with the zoom up to 9; an
- * unquantified plume draws at the size of a 300 kg/h one.
+ * A point plume's radius in pixels: it grows with how many times its kind's typical size
+ * it is, and with the zoom up to 9; one nobody measured draws as three times the typical size.
  */
 function plumeRadius(margin: number): maplibregl.ExpressionSpecification {
-  const flux: maplibregl.ExpressionSpecification = [
-    "interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "q_kg_h"], 300]],
-    0, 3, 30, 5, 100, 9, 250, 15,
+  const size: maplibregl.ExpressionSpecification = [
+    "interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "relative_size"], 3]],
+    0, 3, 3, 5, 10, 9, 25, 15,
   ];
-  return ["interpolate", ["linear"], ["zoom"], 3, ["+", margin, ["*", 0.25, flux]], 9, ["+", margin, flux]];
+  return ["interpolate", ["linear"], ["zoom"], 3, ["+", margin, ["*", 0.25, size]], 9, ["+", margin, size]];
 }
 
 /** A source's radius in pixels: it grows with the times it was seen, and with the zoom up to 9. */
@@ -116,7 +121,7 @@ export function MapView(p: Props) {
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
   const latest = useRef(p);
-  const detections = useMemo(() => markWide(p.detections), [p.detections]);
+  const detections = useMemo(() => prepared(p.detections, p.kinds), [p.detections, p.kinds]);
   latest.current = { ...p, detections };
   // what each map source holds, so a selection does not send thousands of outlines again
   const held = useRef(new Map<string, FeatureCollection | null>());
@@ -416,7 +421,7 @@ export function MapView(p: Props) {
   }, [p.basemap]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(sync, [p.detections, p.sources, p.facilities, p.watches, p.scenes, p.cells, p.stage, p.selectedId, p.selectedSourceId]);
+  useEffect(sync, [detections, p.sources, p.facilities, p.watches, p.scenes, p.cells, p.stage, p.selectedId, p.selectedSourceId]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncCog, [p.cogTiles]);
 

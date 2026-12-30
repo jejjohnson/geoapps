@@ -25,16 +25,22 @@ FEEDBACK_ABOUT = ("alert", "detection", "attribution", "facility", "source")
 
 
 class Watch(IdMixin, CreatedMixin, Base):
-    """A watch rule over an area (G3): any validated detection of a kind, optionally above a flux."""
+    """A watch rule over an area (G3): any validated detection of a kind, optionally above a size.
+
+    The size is in the kind's unit, so a watch with a minimum names its kind.
+    """
 
     __tablename__ = "watch"
-    __table_args__ = {"schema": "notify"}
+    __table_args__ = (
+        CheckConstraint("min_size IS NULL OR kind IS NOT NULL", name="min_size"),
+        {"schema": "notify"},
+    )
 
     owner: Mapped[str] = mapped_column(String(128), index=True)
     name: Mapped[str] = mapped_column(String(256))
     geom = mapped_column(Geometry("POLYGON", srid=4326, spatial_index=True), nullable=False)
     kind: Mapped[str | None] = mapped_column(String(64))
-    min_q_kg_h: Mapped[float | None] = mapped_column(Float)
+    min_size: Mapped[float | None] = mapped_column(Float)
 
 
 class Alert(IdMixin, CreatedMixin, Base):

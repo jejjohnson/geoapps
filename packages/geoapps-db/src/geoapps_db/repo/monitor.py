@@ -10,7 +10,13 @@ from geoalchemy2 import Geography, Geometry
 from sqlalchemy import and_, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from geoapps_core import bounds, chain_by_gap, inverse_variance_mean, persistence_posterior
+from geoapps_core import (
+    bounds,
+    chain_by_gap,
+    get_kind,
+    inverse_variance_mean,
+    persistence_posterior,
+)
 from geoapps_db.models import (
     CoverageExtent,
     Detection,
@@ -386,7 +392,7 @@ def persistence(
 
     Without a threshold, every valid look counts, which mixes sensors of very different
     sensitivity; with one, a look counts only if its detection limit L ≤ q (in the kind's
-    limit mark), so a site watched by a coarse sensor does not look less persistent.
+    size), so a site watched by a coarse sensor does not look less persistent.
 
     Only review decides what a look saw (E4): a look counts as a detection when its plume was
     validated, as clear when it had none or its plume was rejected, and not at all while its
@@ -600,13 +606,16 @@ def rechain_events(
         members = [d for d, i in zip(dets, idx, strict=True) if i == k]
         t_b, t_c = members[0].observed_at, members[-1].observed_at
         t_a, t_d = bounds(_days(t_b), _days(t_c), c)
-        q = [m.marks.get("q_kg_h", np.nan) for m in members]
-        s = [m.marks.get("q_sigma_kg_h", np.nan) for m in members]
-        rate = inverse_variance_mean(np.array(q, dtype=float), np.array(s, dtype=float))
+        kind = get_kind(members[0].kind)
+        # float arrays, where a size or σ nobody gave (None) is NaN
+        s = np.array([kind.size_of(m.marks) for m in members], dtype=float)  # (Kₖ,)
+        sigma = np.array([kind.size_sigma_of(m.marks) for m in members], dtype=float)  # (Kₖ,)
+        mean = inverse_variance_mean(s, sigma)
+        digits = kind.size.digits + 1 if kind.size else 0  # one more than is shown
         # closed once a clear look follows it, or once the gap has passed with nothing new
         closed = t_d is not None or (now - t_c) > timedelta(days=gap_days)
         ev = Event(
-            kind=members[0].kind,
+            kind=kind.name,
             source_id=source_id,
             t_a=_from_days(t_a),
             t_b=t_b,
@@ -614,8 +623,8 @@ def rechain_events(
             t_d=_from_days(t_d),
             status="closed" if closed else "open",
             n_detections=len(members),
-            q_mean_kg_h=None if rate is None else round(rate.mean, 1),
-            q_sigma_kg_h=None if rate is None or rate.sigma is None else round(rate.sigma, 1),
+            size_mean=None if mean is None else round(mean.mean, digits),
+            size_sigma=None if mean is None or mean.sigma is None else round(mean.sigma, digits),
         )
         session.add(ev)
         session.flush()
@@ -647,9 +656,7 @@ def list_events(
     stmt = select(Event).order_by(Event.t_c.desc()).limit(limit)
     if status:
         stmt = stmt.where(Event.status == status)
-    return [
-        {**event_dict(e), "source_id": e.source_id, "kind": e.kind} for e in session.scalars(stmt)
-    ]
+    return [{**event_dict(e), "source_id": e.source_id} for e in session.scalars(stmt)]
 
 
 def area_around(session: Session, *, lon: float, lat: float, radius_m: float) -> dict[str, Any]:
